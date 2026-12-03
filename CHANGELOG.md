@@ -173,7 +173,7 @@ Tested on a real 50,000-line monorepo (FastAPI, React/TypeScript, Modal) with 6,
 
 ### Website
 
-- The project website moved to https://docanchor.pages.dev/ on Cloudflare Pages and deploys on
+- The project website moved to https://archlens-docs.pages.dev/ on Cloudflare Pages and deploys on
   every push that changes `site/`. The GitHub Pages address is retired.
 
 ## 0.3.0 - 2026-11-08

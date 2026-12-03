@@ -164,8 +164,9 @@ def load_config(root: Path, environ=None) -> tuple[dict, list[str]]:
         ])
     if explicit and not user_path.is_file():
         raise DocanchorError(f"{variable} does not name a readable file: {user_path}")
-    project_path = first_present([contained(root, ".docanchor.json", "project config"),
-                                  contained(root, LEGACY_PROJECT_CONFIG, "project config")])
+    project_path = contained(root, ".docanchor.json", "project config")
+    if not (project_path.exists() or project_path.is_symlink()):
+        project_path = contained(root, LEGACY_PROJECT_CONFIG, "project config")
     for path in (user_path, project_path):
         if path.exists() or path.is_symlink():
             config.update(validate_config(read_json(path), str(path)))
@@ -1558,6 +1559,18 @@ def save_state(docs: Path, state: dict):
     (docs / LEGACY_STATE_FILE).unlink(missing_ok=True)
 
 
+def legacy_state_removal(root: Path, docs: Path) -> str | None:
+    """The old state file when sync removed it but Git still tracks it, so the user stages the removal."""
+    path = docs / LEGACY_STATE_FILE
+    if path.exists() or not in_git(root):
+        return None
+    relative = path.relative_to(root).as_posix()
+    try:
+        return relative if git(root, "ls-files", "--", relative).strip() else None
+    except DocanchorError:
+        return None
+
+
 def page_changes(root: Path, coverage: Coverage, page_id: str, current: dict, record: dict) -> list[dict]:
     """Classify changes: cited evidence makes a page stale; other covered files need review."""
     old = record["files"]
@@ -1693,6 +1706,8 @@ def sync_pages(root: Path, config: dict, ids: list[str], every: bool, fresh: boo
             state["pages"][page["id"]] = entry
     save_state(docs, state)
     report = {"command": "sync", "root": str(root), "synced": sorted(selected), "stateFile": (docs / STATE_FILE).relative_to(root).as_posix()}
+    if legacy := legacy_state_removal(root, docs):
+        report["legacyStateRemoved"] = legacy
     if config.get("contextFile"):
         report["contextFile"] = write_context(root, config, contained(root, config["contextFile"], "contextFile"))
     return report
@@ -2342,7 +2357,10 @@ def precommit(root: Path, config: dict, stale_mode: str = "fail", style_gate: bo
         elif entry["state"] in {"stale", "unsynced"}:
             report["alreadyStale"] += 1
     report["staleMode"] = stale_mode
-    report["stateFile"] = (contained(root, config["docsRoot"], "docsRoot") / STATE_FILE).relative_to(root).as_posix()
+    docs = contained(root, config["docsRoot"], "docsRoot")
+    report["stateFile"] = (docs / STATE_FILE).relative_to(root).as_posix()
+    if tracked and (legacy := legacy_state_removal(root, docs)):
+        report["legacyStateRemoved"] = legacy
     report["failed"] = bool(report["fixed"] or report["findings"] or (report["stale"] and stale_mode == "fail"))
     return report
 
@@ -2356,6 +2374,8 @@ def print_precommit(report: dict):
             print(f"FIXED {item['page']}: {item['path']}#L{item['from'][0]}-L{item['from'][1]} -> #L{item['to'][0]}-L{item['to'][1]}")
     if report["fixed"]:
         print(f"Docanchor rewrote {len(report['fixed'])} moved link(s). Stage those pages and {report['stateFile']}, then commit again.")
+    if report.get("legacyStateRemoved"):
+        print(f"Docanchor renamed the old state file. Stage the removal too: git rm --cached {report['legacyStateRemoved']}")
     for finding in report["findings"][:10]:
         print(f"{finding['severity'].upper()} {finding['path']}:{finding['line']} [{finding['code']}] {finding['message']}")
     if len(report["findings"]) > 10:
@@ -2806,6 +2826,8 @@ def print_report(report: dict, as_json: bool):
             print(f"MISSING {name}: no such function or class in {report['file']}")
     elif report["command"] == "sync":
         print(f"Synced {len(report['synced'])} page(s): {', '.join(report['synced'])}")
+        if report.get("legacyStateRemoved"):
+            print(f"Renamed the old state file. Stage the removal too: git rm --cached {report['legacyStateRemoved']}")
         if report.get("contextFile"):
             print(f"Refreshed context block in {report['contextFile']}")
     else:

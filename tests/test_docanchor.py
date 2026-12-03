@@ -138,6 +138,15 @@ class ConfigurationTests(Fixture):
         with patch.object(Path, "home", return_value=self.root / "home"):
             self.assertEqual(docanchor.load_config(self.root, {"XDG_CONFIG_HOME": str(self.root / "xdg")})[0]["maxDiagramNodes"], 6)
 
+    def test_leftover_archlens_config_is_ignored_when_the_new_one_exists(self):
+        write_json(self.root / ".docanchor.json", {"styleTarget": 0.8})
+        with tempfile.TemporaryDirectory() as outside:
+            try:
+                (self.root / ".archlens.json").symlink_to(Path(outside) / "config.json")
+            except OSError as exc:
+                self.skipTest(f"Symlinks unavailable: {exc}")
+            self.assertEqual(docanchor.load_config(self.root, self.env)[0]["styleTarget"], 0.8)
+
     def test_invalid_settings(self):
         cases = [
             {"docsRoot": "../outside"}, {"docsRoot": "C:\\outside"},
@@ -559,9 +568,16 @@ class FreshnessTests(Fixture):
         self.assertEqual(self.state()["counts"]["fresh"], 1)
         findings = docanchor.check_documents(self.root, self.config)["findings"]
         self.assertEqual([(f["severity"], f["code"]) for f in findings], [("info", "legacy-name")])
-        docanchor.sync_pages(self.root, self.config, [], True)
+        self.git("add", ".")
+        self.git("commit", "-qm", "old state name")
+        report = docanchor.sync_pages(self.root, self.config, [], True)
         self.assertTrue(new.is_file())
         self.assertFalse(old.exists())
+        legacy = "docs/architecture/.archlens-state.json"
+        self.assertEqual(report["legacyStateRemoved"], legacy)
+        self.assertEqual(docanchor.precommit(self.root, self.config, "off")["legacyStateRemoved"], legacy)
+        self.git("rm", "-q", "--cached", legacy)
+        self.assertNotIn("legacyStateRemoved", docanchor.sync_pages(self.root, self.config, [], True))
 
     def test_archlens_context_block_is_replaced_not_duplicated(self):
         target = self.root / "AGENTS.md"

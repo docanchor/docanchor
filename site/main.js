@@ -1,10 +1,10 @@
-/* Archlens site. Vanilla JS, no dependencies. Every feature degrades to static content. */
+/* Docanchor site. Vanilla JS, no dependencies. Every feature degrades to static content. */
 (function () {
   "use strict";
 
   var doc = document;
   var root = doc.documentElement;
-  var REPO = "https://github.com/tushar-mahalya/archlens/blob/main/";
+  var REPO = "https://github.com/docanchor/docanchor/blob/main/";
   var EX = REPO + "examples/order-service/";
   var reduceMQ = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
   function reduced() { return !!(reduceMQ && reduceMQ.matches); }
@@ -89,7 +89,7 @@
     btn.hidden = false;
     btn.addEventListener("click", function () {
       var next = currentTheme() === "dark" ? "light" : "dark";
-      function apply() { root.setAttribute("data-theme", next); store("archlens-theme", next); syncThemeUI(); }
+      function apply() { root.setAttribute("data-theme", next); store("docanchor-theme", next); syncThemeUI(); }
       if (reduced() || !doc.startViewTransition) { apply(); return; }
       var r = btn.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
       root.style.setProperty("--vt-x", x.toFixed(0) + "px");
@@ -272,7 +272,7 @@
           }, reduced() ? 0 : i * STAGGER);
         });
         if (reduced()) setBytes(mapBytes(), false);
-        say("stale", '<span class="log-k">Stop hook</span>Archlens: 4 handbook page(s) cite code you changed (README.md, context.md, runtime/submit-order.md, data.md). They update when Claude commits, or run /archlens:update to refresh them.<span class="log-sub"><span class="log-k">status</span>STALE docs/architecture/runtime/submit-order.md [FLOW-001] evidence-changed order_service.py#L20-L38 (submit_order); review: modified order_service.py<br>REVIEW docs/architecture/decisions/ADR-001.md [ADR-001] review: modified order_service.py</span>');
+        say("stale", '<span class="log-k">Stop hook</span>Docanchor: 4 handbook page(s) cite code you changed (README.md, context.md, runtime/submit-order.md, data.md). They update when Claude commits, or run /docanchor:update to refresh them.<span class="log-sub"><span class="log-k">status</span>STALE docs/architecture/runtime/submit-order.md [FLOW-001] evidence-changed order_service.py#L20-L38 (submit_order); review: modified order_service.py<br>REVIEW docs/architecture/decisions/ADR-001.md [ADR-001] review: modified order_service.py</span>');
         state = "stale";
         btnUpdate.disabled = false;
         moveFocus(btnEdit, btnUpdate);
@@ -284,7 +284,7 @@
       state = "busy";
       var my = ++runId, alive = function () { return my === runId; };
       btnUpdate.disabled = true;
-      say("stale", '<span class="log-k">commit gate</span>Archlens: this commit would leave handbook pages stale: README.md, context.md, runtime/submit-order.md, data.md. Before committing, invoke the archlens:update skill with pages INDEX CONTEXT FLOW-001 DATA; it runs in an isolated task. Then stage the updated pages and the handbook\'s .archlens-state.json, and run the commit again. …');
+      say("stale", '<span class="log-k">commit gate</span>Docanchor: this commit would leave handbook pages stale: README.md, context.md, runtime/submit-order.md, data.md. Before committing, invoke the docanchor:update skill with pages INDEX CONTEXT FLOW-001 DATA; it runs in an isolated task. Then stage the updated pages and the handbook\'s .docanchor-state.json, and run the commit again. …');
       wait(1400).then(function () {
         if (!alive()) return;
         say("", '<span class="log-k">update</span>Isolated task: reads the diff of order_service.py and the 4 stale pages, then edits only the prose the change made wrong.');
@@ -311,7 +311,7 @@
         count.textContent = "0 stale";
         count.classList.remove("is-stale");
         setBytes(mapBytes(), true);
-        say("synced", '<span class="log-k">commit</span>Rule 3 rewritten in runtime/submit-order.md, and the 4 reviewed pages synced with <code>sync --page</code>. The commit runs again: order_service.py, the page, and .archlens-state.json land together. The map is back to 6 pages, 0 stale.');
+        say("synced", '<span class="log-k">commit</span>Rule 3 rewritten in runtime/submit-order.md, and the 4 reviewed pages synced with <code>sync --page</code>. The commit runs again: order_service.py, the page, and .docanchor-state.json land together. The map is back to 6 pages, 0 stale.');
         state = "updated";
         moveFocus(btnUpdate, btnReset);
       });
@@ -355,7 +355,7 @@
       if (e.key === "Enter" || e.key === " ") { e.preventDefault(); edit(); }
     });
     setBytes(mapBytes(), false);
-    window.__archlensMapBytes = mapBytes;
+    window.__docanchorMapBytes = mapBytes;
 
     /* leader line from the edited code to the rule it documents */
     var coupler = $(".coupler", fig), rowHot = $(".row-hot", fig);

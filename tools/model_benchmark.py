@@ -3,11 +3,11 @@
 Conditions, all on the same snapshot of a repository:
   no-handbook  the architecture handbook folder is removed
   handbook     the handbook exists, but no plugin tells the agent about it
-  archlens     the handbook plus the Archlens plugin (session map from the hook)
+  docanchor     the handbook plus the Docanchor plugin (session map from the hook)
 
 Each answer is graded blind by a separate model call against an answer key.
 This spends real model usage. Usage:
-  python tools/model_benchmark.py --questions benchmarks/questions/archlens.json --reps 2
+  python tools/model_benchmark.py --questions benchmarks/questions/docanchor.json --reps 2
 """
 
 from __future__ import annotations
@@ -27,8 +27,8 @@ import tempfile
 
 
 ROOT = Path(__file__).resolve().parents[1]
-PLUGIN = ROOT / "plugins/archlens"
-CONDITIONS = ("no-handbook", "handbook", "archlens")
+PLUGIN = ROOT / "plugins/docanchor"
+CONDITIONS = ("no-handbook", "handbook", "docanchor")
 ANSWER_PROMPT = (
     "Answer this question about the repository in the current directory. "
     "Use the available read-only tools as needed. Reply in at most 150 words and cite file paths.\n\nQuestion: {q}"
@@ -56,7 +56,7 @@ def run(cmd: list[str], cwd: Path, timeout: int = 420) -> dict:
 
 def snapshot(repo: Path, docs: str, keep_docs: bool, plugin_script: Path) -> Path:
     """Copy tracked and untracked files into a fresh Git repository."""
-    target = Path(tempfile.mkdtemp(prefix="archlens-eval-")).resolve()
+    target = Path(tempfile.mkdtemp(prefix="docanchor-eval-")).resolve()
     listing = subprocess.check_output(["git", "-C", str(repo), "ls-files", "-co", "--exclude-standard", "-z"])
     for name in (n.decode() for n in listing.split(b"\0") if n):
         source = repo / name
@@ -206,18 +206,18 @@ def main(argv=None) -> int:
         return 0
     spec = json.loads(args.questions.read_text(encoding="utf-8"))
     conditions = [c for c in args.conditions.split(",") if c in CONDITIONS]
-    script = PLUGIN / "scripts/archlens.py"
+    script = PLUGIN / "scripts/docanchor.py"
     workspaces = {
         "no-handbook": snapshot(args.repo, args.docs, False, script),
         "handbook": snapshot(args.repo, args.docs, True, script),
     }
-    workspaces["archlens"] = workspaces["handbook"]
+    workspaces["docanchor"] = workspaces["handbook"]
     jobs = [(c, q, r) for c in conditions for q in spec["questions"] for r in range(args.reps)]
     random.Random(7).shuffle(jobs)
 
     def work(job):
         condition, question, rep = job
-        result = ask(workspaces[condition], question["question"], args.model, condition == "archlens")
+        result = ask(workspaces[condition], question["question"], args.model, condition == "docanchor")
         answer = str(result.get("result", ""))
         row = {"condition": condition, "question": question["id"], "rep": rep, "answer": answer, **metrics(result)}
         row["grade"] = judge(question, answer, args.judge, workspaces["no-handbook"])

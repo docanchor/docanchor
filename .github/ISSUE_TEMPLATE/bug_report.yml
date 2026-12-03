@@ -7,7 +7,7 @@ body:
     attributes:
       value: |
         Thank you for the report. Do not include credentials, private source code, or customer data.
-        For a security issue, use [private vulnerability reporting](https://github.com/tushar-mahalya/archlens/security/advisories/new) instead.
+        For a security issue, use [private vulnerability reporting](https://github.com/docanchor/docanchor/security/advisories/new) instead.
   - type: dropdown
     id: distribution
     attributes:
@@ -29,7 +29,7 @@ body:
   - type: input
     id: version
     attributes:
-      label: Archlens version
+      label: Docanchor version
       placeholder: "0.5.0"
     validations:
       required: true
@@ -42,7 +42,7 @@ body:
     id: steps
     attributes:
       label: Steps to reproduce
-      description: Give the exact command or workflow, for example `/archlens:check` or `archlens.py check --root . --strict`.
+      description: Give the exact command or workflow, for example `/docanchor:check` or `docanchor.py check --root . --strict`.
     validations:
       required: true
   - type: textarea

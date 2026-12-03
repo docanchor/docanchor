@@ -1,7 +1,7 @@
 """Hook latency as Claude Code sees it: one real process per tool call. No model calls.
 
 Usage: python tools/hook_benchmark.py [--root PROJECT] [--entry FILE] [--runs 9]
---entry tests another hook entry, such as an older release's archlens.py with `hook`.
+--entry tests another hook entry, such as an older release's docanchor.py with `hook`.
 """
 
 from __future__ import annotations
@@ -18,7 +18,7 @@ import time
 
 
 ROOT = Path(__file__).resolve().parents[1]
-ENTRY = ROOT / "plugins/archlens/scripts/hook.py"
+ENTRY = ROOT / "plugins/docanchor/scripts/hook.py"
 
 
 def measure(command: list[str], payload: dict, env: dict, runs: int) -> int:
@@ -43,7 +43,7 @@ def main(argv=None) -> int:
     with tempfile.TemporaryDirectory() as data, tempfile.TemporaryDirectory() as empty:
         here = dict(os.environ, CLAUDE_PROJECT_DIR=str(root), CLAUDE_PLUGIN_DATA=data)
         elsewhere = dict(here, CLAUDE_PROJECT_DIR=empty)
-        documented = str(root / (args.file or "plugins/archlens/scripts/archlens.py"))
+        documented = str(root / (args.file or "plugins/docanchor/scripts/docanchor.py"))
         rows = [
             ("Bash call that is not a commit", "commit-gate", {"tool_input": {"command": "ls -la"}}, here),
             ("Read or Edit of a documented file", "file-pointer", {"tool_input": {"file_path": documented}}, here),

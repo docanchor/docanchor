@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="960" height="370" viewBox="0 0 960 370" role="img" aria-labelledby="t d">
-<title id="t">Archlens benchmark: answer quality and cost</title>
-<desc id="d">No handbook: recall 86%, 24952 input tokens, 4.2 turns, $0.022 per answer; Handbook only: recall 84%, 23778 input tokens, 3.9 turns, $0.020 per answer; Archlens: recall 89%, 17253 input tokens, 3.1 turns, $0.015 per answer.</desc>
+<title id="t">Docanchor benchmark: answer quality and cost</title>
+<desc id="d">No handbook: recall 86%, 24952 input tokens, 4.2 turns, $0.022 per answer; Handbook only: recall 84%, 23778 input tokens, 3.9 turns, $0.020 per answer; Docanchor: recall 89%, 17253 input tokens, 3.1 turns, $0.015 per answer.</desc>
 <style>
   .surface { fill: none; }
   .title { font: 600 15px ui-sans-serif, -apple-system, 'Segoe UI', sans-serif; fill: #0b0b0b; }
@@ -38,7 +38,7 @@
 <line class="ci" x1="314.8" y1="118.0" x2="314.8" y2="128.0"/>
 <line class="ci" x1="351.8" y1="118.0" x2="351.8" y2="128.0"/>
 <text class="value" x="359.8" y="127">84%</text>
-<text class="label focus" x="130" y="157" text-anchor="end">Archlens</text>
+<text class="label focus" x="130" y="157" text-anchor="end">Docanchor</text>
 <rect class="bar focus" x="140" y="144" width="204.9" height="18" rx="4"/>
 <line class="ci" x1="329.3" y1="153.0" x2="358.3" y2="153.0"/>
 <line class="ci" x1="329.3" y1="148.0" x2="329.3" y2="158.0"/>
@@ -53,7 +53,7 @@
 <text class="label" x="602" y="127" text-anchor="end">Handbook only</text>
 <rect class="bar" x="612" y="114" width="219.2" height="18" rx="4"/>
 <text class="value" x="839.2" y="127">23.8k</text>
-<text class="label focus" x="602" y="157" text-anchor="end">Archlens</text>
+<text class="label focus" x="602" y="157" text-anchor="end">Docanchor</text>
 <rect class="bar focus" x="612" y="144" width="159.0" height="18" rx="4"/>
 <text class="value" x="779.0" y="157">17.3k</text>
 <text class="title" x="20" y="216">Agent turns per answer</text>
@@ -65,7 +65,7 @@
 <text class="label" x="130" y="277" text-anchor="end">Handbook only</text>
 <rect class="bar" x="140" y="264" width="213.6" height="18" rx="4"/>
 <text class="value" x="361.6" y="277">3.9</text>
-<text class="label focus" x="130" y="307" text-anchor="end">Archlens</text>
+<text class="label focus" x="130" y="307" text-anchor="end">Docanchor</text>
 <rect class="bar focus" x="140" y="294" width="169.8" height="18" rx="4"/>
 <text class="value" x="317.8" y="307">3.1</text>
 <text class="title" x="492" y="216">Cost per answer</text>
@@ -77,7 +77,7 @@
 <text class="label" x="602" y="277" text-anchor="end">Handbook only</text>
 <rect class="bar" x="612" y="264" width="212.0" height="18" rx="4"/>
 <text class="value" x="832.0" y="277">$0.020</text>
-<text class="label focus" x="602" y="307" text-anchor="end">Archlens</text>
+<text class="label focus" x="602" y="307" text-anchor="end">Docanchor</text>
 <rect class="bar focus" x="612" y="294" width="161.1" height="18" rx="4"/>
 <text class="value" x="781.1" y="307">$0.015</text>
 </svg>

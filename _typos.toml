@@ -2,8 +2,8 @@
 [files]
 extend-exclude = [
   "package-lock.json",
-  # Written by `archlens.py sync`: content fingerprints, not prose.
-  "**/.archlens-state.json",
+  # Written by `docanchor.py sync`: content fingerprints, not prose.
+  "**/.docanchor-state.json",
   # Recorded model output and benchmark results.
   "benchmarks/results/",
   # Vendored or search-engine files that must stay byte-exact.

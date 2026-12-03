@@ -7,8 +7,8 @@ import sys
 
 
 ROOT = Path(__file__).resolve().parents[1]
-PLUGIN = ROOT / "plugins/archlens"
-PORTABLE = ROOT / "skills/archlens"
+PLUGIN = ROOT / "plugins/docanchor"
+PORTABLE = ROOT / "skills/docanchor"
 SKILL_LIMIT = 2600
 CONTRACT_LIMIT = 2400
 BASE_LIMIT = 5000
@@ -116,7 +116,7 @@ def audit():
         if cold_bytes > COLD_LIMITS.get(name, 0):
             errors.append(f"{name}: required cold-load references exceed the command budget")
         routes.append({
-            "command": f"/archlens:{name}", "skillBytes": len(raw),
+            "command": f"/docanchor:{name}", "skillBytes": len(raw),
             "contractBytes": contract_bytes, "baseBytes": len(raw) + contract_bytes,
             "roughBaseTokens": (len(raw) + contract_bytes + 3) // 4,
             "requiredColdBytes": cold_bytes,
@@ -170,7 +170,7 @@ def audit():
         "startup": {
             "modelInvocableDescriptionBytes": startup_bytes,
             "sessionContextBudgetBytes": defaults["contextBudget"],
-            "note": "Session context loads only in projects with an Archlens map; elsewhere hooks print nothing.",
+            "note": "Session context loads only in projects with a Docanchor map; elsewhere hooks print nothing.",
         },
         "routes": routes, "portableRoutes": portable_routes,
         "note": "Tokens are a rough bytes/4 estimate, NOT measured model tokens. Conditional reads, source, tool output, and host context are extra.",

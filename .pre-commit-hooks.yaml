@@ -1,23 +1,46 @@
-# Hooks for projects that use Archlens. Works with any coding agent or editor.
+# Hooks for projects that use Docanchor. Works with any coding agent or editor.
 # See docs/automation.md for setup.
-- id: archlens
-  name: Archlens handbook gate
+- id: docanchor
+  name: Docanchor handbook gate
   description: Rewrite moved line links, check structure, and stop when the commit changes code a page cites. No model.
-  entry: skills/archlens/scripts/archlens.py precommit --root .
+  entry: skills/docanchor/scripts/docanchor.py precommit --root .
+  language: script
+  pass_filenames: false
+  always_run: true
+- id: docanchor-check
+  name: Docanchor handbook structure
+  description: Check the handbook map, links, anchors, and Mermaid fences.
+  entry: skills/docanchor/scripts/docanchor.py check --root .
+  language: script
+  pass_filenames: false
+  always_run: true
+- id: docanchor-stale
+  name: Docanchor stale handbook pages
+  description: Fail when source covered by a handbook page changed since that page was synced.
+  entry: skills/docanchor/scripts/docanchor.py status --root . --fail-on-stale
+  language: script
+  pass_filenames: false
+  always_run: true
+  stages: [pre-push, manual]
+# Deprecated: the Archlens hook IDs. They run the same checks; switch to the IDs above.
+- id: archlens
+  name: Docanchor handbook gate (deprecated ID archlens)
+  description: Old ID of the docanchor hook.
+  entry: skills/docanchor/scripts/docanchor.py precommit --root .
   language: script
   pass_filenames: false
   always_run: true
 - id: archlens-check
-  name: Archlens handbook structure
-  description: Check the handbook map, links, anchors, and Mermaid fences.
-  entry: skills/archlens/scripts/archlens.py check --root .
+  name: Docanchor handbook structure (deprecated ID archlens-check)
+  description: Old ID of the docanchor-check hook.
+  entry: skills/docanchor/scripts/docanchor.py check --root .
   language: script
   pass_filenames: false
   always_run: true
 - id: archlens-stale
-  name: Archlens stale handbook pages
-  description: Fail when source covered by a handbook page changed since that page was synced.
-  entry: skills/archlens/scripts/archlens.py status --root . --fail-on-stale
+  name: Docanchor stale handbook pages (deprecated ID archlens-stale)
+  description: Old ID of the docanchor-stale hook.
+  entry: skills/docanchor/scripts/docanchor.py status --root . --fail-on-stale
   language: script
   pass_filenames: false
   always_run: true

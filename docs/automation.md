@@ -1,6 +1,6 @@
 # Keep the handbook current automatically
 
-Archlens separates two jobs:
+Docanchor separates two jobs:
 
 1. **Detect drift.** This is deterministic, needs no model, and costs no tokens.
    `status` compares each page's covered and linked files with the content
@@ -13,14 +13,14 @@ Pick the automation level that matches your workflow.
 | Where | Detects drift | Rewrites prose | Setup |
 |---|---|---|---|
 | Claude Code plugin | Stop hook after each turn; commit gate before each agent commit | `commit` (default) or `auto` runs the isolated update | Install the plugin |
-| Any agent that reads `AGENTS.md` | The map block tells the agent to run `status`; pair it with pre-commit or CI | Ask the agent to run the Archlens update operation | `contextFile` |
+| Any agent that reads `AGENTS.md` | The map block tells the agent to run `status`; pair it with pre-commit or CI | Ask the agent to run the Docanchor update operation | `contextFile` |
 | Git (any editor or agent) | `pre-push` hook | Developer or agent | pre-commit |
 | CI | Pull request check | Optional agent job | Workflow below |
 
 ## Claude Code
 
 The plugin hooks work after installation. Choose when stale pages are refreshed in
-`.archlens.json` or your user preferences:
+`.docanchor.json` or your user preferences:
 
 ```json
 { "autoUpdate": "commit" }
@@ -38,10 +38,10 @@ In every mode except `off`, the hooks first rewrite line links whose cited code 
 documented once, when it is done, and the docs ship in the same commit.
 Use `auto` when you want pages rewritten as you go, and `remind` when you never want
 the agent to spend tokens on docs without asking. Commits you make yourself in a terminal
-are not held; the turn-end message and the `archlens-stale` pre-push hook still catch them.
+are not held; the turn-end message and the `docanchor-stale` pre-push hook still catch them.
 
 A held commit tells the agent which pages are stale and how to finish. If the user said not to
-touch documentation, the agent runs the same commit again and Archlens lets it through.
+touch documentation, the agent runs the same commit again and Docanchor lets it through.
 There is no need to add update instructions to `CLAUDE.md`: the hooks run deterministically
 and cost no context until a page is actually stale.
 
@@ -54,30 +54,30 @@ Set a context file and write it once:
 ```
 
 ```text
-python <skill-dir>/scripts/archlens.py context --root . --write
+python <skill-dir>/scripts/docanchor.py context --root . --write
 ```
 
 The agent then sees the page map in every session. Every `sync` refreshes the block.
 The block has no stale flags, because freshness changes between commits. It tells the
-agent to run the Archlens `status` check before relying on a page, and to update stale
+agent to run the Docanchor `status` check before relying on a page, and to update stale
 pages before it commits code, in the same commit. If you also use Claude Code with `CLAUDE.md` containing `@AGENTS.md`,
 the plugin skips its own session map to avoid duplication.
 
 ## Git hooks with pre-commit
 
-Add Archlens to `.pre-commit-config.yaml`:
+Add Docanchor to `.pre-commit-config.yaml`:
 
 ```yaml
 repos:
-  - repo: https://github.com/tushar-mahalya/archlens
-    rev: v0.5.0
+  - repo: https://github.com/docanchor/docanchor
+    rev: v0.6.0
     hooks:
-      - id: archlens-check
-      - id: archlens-stale
+      - id: docanchor-check
+      - id: docanchor-stale
 ```
 
-`archlens-check` runs on every commit and fails on structural errors.
-`archlens-stale` runs on `pre-push` and fails while covered source changed
+`docanchor-check` runs on every commit and fails on structural errors.
+`docanchor-stale` runs on `pre-push` and fails while covered source changed
 after the last sync. Install both stages with `pre-commit install --hook-type pre-commit --hook-type pre-push`.
 
 ### One gate per commit
@@ -86,10 +86,10 @@ From release 0.5.0, one hook can replace both.
 
 ```yaml
     hooks:
-      - id: archlens          # add `args: [--stale, warn]` to report without failing
+      - id: docanchor          # add `args: [--stale, warn]` to report without failing
 ```
 
-The `archlens` hook runs [`precommit`](cli.md#precommit) on every commit:
+The `docanchor` hook runs [`precommit`](cli.md#precommit) on every commit:
 
 | Step | What happens | Model |
 |---|---|---|
@@ -99,13 +99,13 @@ The `archlens` hook runs [`precommit`](cli.md#precommit) on every commit:
 
 The third step is the pragmatic part. A page that was already stale does not block an unrelated
 commit, so a team can adopt the hook on a repository with old drift. To pass, check the page,
-edit it if needed, run `sync --page <ID>`, and stage the page with `.archlens-state.json`.
+edit it if needed, run `sync --page <ID>`, and stage the page with `.docanchor-state.json`.
 `args: [--style]` adds a gate on the mechanical style pass rate.
 
 ## CI
 
 This GitHub Actions job fails a pull request whose code changes leave pages stale.
-Copy `archlens.py` into your repository first, for example as `tools/archlens.py`, or
+Copy `docanchor.py` into your repository first, for example as `tools/docanchor.py`, or
 check out this repository in the job.
 
 ```yaml
@@ -121,12 +121,12 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
-      - run: python tools/archlens.py check --root . --summary
-      - run: python tools/archlens.py status --root . --fail-on-stale
+      - run: python tools/docanchor.py check --root . --summary
+      - run: python tools/docanchor.py status --root . --fail-on-stale
 ```
 
 To rewrite stale pages in CI, run your coding agent's headless mode with the
-Archlens update operation, and open a pull request for human review.
+Docanchor update operation, and open a pull request for human review.
 Never let an automated job mark pages `reviewed` or decisions `accepted`.
 
 ## Limits

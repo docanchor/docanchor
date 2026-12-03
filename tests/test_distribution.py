@@ -33,8 +33,8 @@ class DistributionTests(unittest.TestCase):
     def test_prompt_budget_rejects_a_missing_portable_route(self):
         tool = load_tool("prompt_budget")
         with tempfile.TemporaryDirectory() as folder:
-            portable = Path(folder) / "archlens"
-            shutil.copytree(ROOT / "skills/archlens", portable, ignore=shutil.ignore_patterns("__pycache__"))
+            portable = Path(folder) / "docanchor"
+            shutil.copytree(ROOT / "skills/docanchor", portable, ignore=shutil.ignore_patterns("__pycache__"))
             router = portable / "SKILL.md"
             router.write_text(router.read_text(encoding="utf-8").replace("workflows/explain.md", "missing.md"), encoding="utf-8")
             with patch.object(tool, "PORTABLE", portable):
@@ -43,9 +43,9 @@ class DistributionTests(unittest.TestCase):
     def test_portable_resources_are_current_and_self_contained(self):
         tool = load_tool("sync_portable")
         self.assertEqual(tool.audit(), [])
-        skill = ROOT / "skills/archlens"
+        skill = ROOT / "skills/docanchor"
         text = (skill / "SKILL.md").read_text(encoding="utf-8")
-        self.assertTrue(text.startswith("---\nname: archlens\n"))
+        self.assertTrue(text.startswith("---\nname: docanchor\n"))
         self.assertIn("\nlicense: MIT\n", text)
         self.assertEqual(
             (skill / "LICENSE").read_text(encoding="utf-8"),
@@ -75,7 +75,7 @@ class DistributionTests(unittest.TestCase):
 
     def test_manifest_paths_and_version(self):
         market = json.loads((ROOT / ".claude-plugin/marketplace.json").read_text())
-        self.assertEqual(market["name"], "archlens")
+        self.assertEqual(market["name"], "docanchor")
         entry = market["plugins"][0]
         plugin = ROOT / entry["source"]
         manifest = json.loads((plugin / ".claude-plugin/plugin.json").read_text())
@@ -98,16 +98,16 @@ class DistributionTests(unittest.TestCase):
             with zipfile.ZipFile(first) as archive:
                 names = archive.namelist()
                 self.assertTrue(any(name.endswith("/.claude-plugin/marketplace.json") for name in names))
-                self.assertTrue(any(name.endswith("/scripts/archlens.py") for name in names))
-                self.assertTrue(any(name.endswith("/plugins/archlens/LICENSE") for name in names))
-                self.assertTrue(any(name.endswith("/skills/archlens/LICENSE") for name in names))
-                self.assertTrue(any(name.endswith("/skills/archlens/workflows/setup.md") for name in names))
-                self.assertTrue(any(name.endswith("/plugins/archlens/hooks/hooks.json") for name in names))
+                self.assertTrue(any(name.endswith("/scripts/docanchor.py") for name in names))
+                self.assertTrue(any(name.endswith("/plugins/docanchor/LICENSE") for name in names))
+                self.assertTrue(any(name.endswith("/skills/docanchor/LICENSE") for name in names))
+                self.assertTrue(any(name.endswith("/skills/docanchor/workflows/setup.md") for name in names))
+                self.assertTrue(any(name.endswith("/plugins/docanchor/hooks/hooks.json") for name in names))
                 for community in ("CODE_OF_CONDUCT.md", "SUPPORT.md", "GOVERNANCE.md", "SECURITY.md", "CLA.md"):
                     self.assertIn(f"{first.stem}/{community}", names)
                 self.assertEqual(sum(name.endswith("/SKILL.md") for name in names), 7)
                 self.assertFalse(any("\\" in name or ".validation" in name or "__pycache__" in name for name in names))
-                for path in (ROOT / "skills/archlens").rglob("*"):
+                for path in (ROOT / "skills/docanchor").rglob("*"):
                     if path.is_file() and "__pycache__" not in path.parts:
                         self.assertIn(f"{first.stem}/{path.relative_to(ROOT).as_posix()}", names)
                 for name in names:

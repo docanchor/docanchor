@@ -1,8 +1,8 @@
-# archlens Individual Contributor License Agreement
+# docanchor Individual Contributor License Agreement
 
 > This agreement is derived from the
 > [Apache Software Foundation Individual Contributor License Agreement V2.2](https://www.apache.org/licenses/icla.pdf).
-> The terms are unchanged except that the recipient is the archlens maintainer
+> The terms are unchanged except that the recipient is the docanchor maintainer
 > instead of the Foundation, the paper form fields and email instructions are
 > replaced by signing through [CLA Assistant](https://cla-assistant.io), and
 > the clauses that refer to the Foundation's nonprofit status and to a
@@ -10,9 +10,9 @@
 >
 > You sign it once, by following the link that the CLA Assistant bot posts on
 > your first pull request. It does not change the project's
-> [MIT License](https://github.com/tushar-mahalya/archlens/blob/main/LICENSE).
+> [MIT License](https://github.com/docanchor/docanchor/blob/main/LICENSE).
 
-Thank you for your interest in archlens (the "Project"), maintained by
+Thank you for your interest in docanchor (the "Project"), maintained by
 Tushar Sharma (GitHub: [tushar-mahalya](https://github.com/tushar-mahalya))
 (the "Maintainer"). To clarify the intellectual property license granted with
 Contributions from any person or entity, the Maintainer must have on file a

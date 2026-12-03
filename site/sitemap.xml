@@ -2,11 +2,11 @@
 <!-- site-url: change <loc> when a custom domain is added (see docs/website.md). -->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://archlens-docs.pages.dev/</loc>
+    <loc>https://docanchor.pages.dev/</loc>
     <lastmod>2026-11-11</lastmod>
   </url>
   <url>
-    <loc>https://archlens-docs.pages.dev/docs/</loc>
+    <loc>https://docanchor.pages.dev/docs/</loc>
     <lastmod>2026-11-11</lastmod>
   </url>
 </urlset>

@@ -44,7 +44,7 @@ The diagram shows logical loading, not literal removal of tokens from an active 
 
 | Layer | Loading rule | Constraint |
 |---|---|---|
-| Discovery | Only `update` is model-invocable | Its description is at most 260 bytes; currently 178 bytes |
+| Discovery | Only `update` is model-invocable | Its description is at most 260 bytes; currently 180 bytes |
 | Session map | Session start, only where `map.json` exists | `contextBudget`, default 3,000 bytes; CI caps the default at 4,000 |
 | File pointer | After Read or Edit of a documented file | One line per page per session, naming the page and up to two citing sections with line ranges |
 | Section query | Only when the agent or a skill runs `query` | One line per section; text output stops at 6,000 bytes |
@@ -58,9 +58,9 @@ The diagram shows logical loading, not literal removal of tokens from an active 
 | Source evidence | Names, then selected ranges | Expand only for a named missing fact |
 | Parent result | Links and conclusions | 200 words; explain can use 500 |
 
-`claude plugin details` reports about 315 always-on tokens for Archlens because it counts all six
+`claude plugin details` reports about 315 always-on tokens for Docanchor because it counts all six
 skill descriptions. Five skills set `disable-model-invocation: true`, which keeps their descriptions
-out of normal model context, so only the 178-byte `update` description loads in every session.
+out of normal model context, so only the 180-byte `update` description loads in every session.
 
 CI checks byte budgets, routes, resource paths, and forbidden eager-loading surfaces.
 It also counts setup's required configuration and workflow sections, and decide's ADR frame.
@@ -82,12 +82,12 @@ These are instructions to the model, not enforced read limits.
 
 | Portable operation | Router + workflow + contract | Required cold load including named sections |
 |---|---:|---:|
-| setup | 6,362 bytes | 12,023 bytes |
-| update | 6,553 bytes | 6,553 bytes |
-| check | 5,900 bytes | 5,900 bytes |
-| explain | 5,488 bytes | 5,488 bytes |
-| decide | 5,640 bytes | 6,777 bytes |
-| learn | 3,758 bytes | 3,758 bytes |
+| setup | 6,368 bytes | 12,031 bytes |
+| update | 6,559 bytes | 6,559 bytes |
+| check | 5,904 bytes | 5,904 bytes |
+| explain | 5,491 bytes | 5,491 bytes |
+| decide | 5,645 bytes | 6,782 bytes |
+| learn | 3,762 bytes | 3,762 bytes |
 
 These are current UTF-8 byte counts with LF line endings, not measured tokens. Conditional source,
 template sections, tool output, and host context add to them. CI limits the
@@ -126,13 +126,13 @@ This limits duplicate setup and repeated instructions.
 We use the host's general-purpose agent rather than registering more always-discoverable agents.
 Normal repository guidance and permissions remain in effect.
 
-For a tiny question, a normal chat answer can be cheaper than starting Archlens.
+For a tiny question, a normal chat answer can be cheaper than starting Docanchor.
 The commands are intended for evidence-backed architecture work, not every code lookup.
 
 ### Do not promise magical offloading
 
 A file read still costs tokens. A separate reference does not help if every command always reads it.
-Once text enters a worker, Archlens cannot force the host to evict it.
+Once text enters a worker, Docanchor cannot force the host to evict it.
 The isolation boundary ends the task; it is not an unlimited memory or cache mechanism.
 Compaction and prompt caching are controlled by the host and its provider.
 Cached input can reduce billing without reducing context size.
@@ -163,7 +163,7 @@ For a real model evaluation, use the same project revision, model, permissions, 
 5. Draft a decision with missing approval evidence.
 6. Repeat check with a large synthetic handbook.
 
-Compare a fresh baseline without Archlens, this version, and any proposed prompt change.
+Compare a fresh baseline without Docanchor, this version, and any proposed prompt change.
 Record input/output tokens, cached tokens separately, tool-output volume, latency,
 loaded references, files changed, missed facts, and false claims.
 Repeat runs; keep quality requirements fixed.

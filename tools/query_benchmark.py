@@ -1,4 +1,4 @@
-"""Deterministic retrieval benchmark for `archlens.py query`. No model calls.
+"""Deterministic retrieval benchmark for `docanchor.py query`. No model calls.
 
 For each benchmark question it compares three ways to load handbook context:
 the top sections that `query` returns, the whole pages those sections are in,
@@ -21,8 +21,8 @@ import sys
 
 
 ROOT = Path(__file__).resolve().parents[1]
-SCRIPT = ROOT / "plugins/archlens/scripts/archlens.py"
-QUESTIONS = ROOT / "benchmarks/questions/archlens.json"
+SCRIPT = ROOT / "plugins/docanchor/scripts/docanchor.py"
+QUESTIONS = ROOT / "benchmarks/questions/docanchor.json"
 
 
 def load(path: Path, name: str):
@@ -32,27 +32,27 @@ def load(path: Path, name: str):
     return module
 
 
-archlens = load(SCRIPT, "archlens")
+docanchor = load(SCRIPT, "docanchor")
 
 
 def recall(key_terms: set[str], text: str) -> float:
-    return len(key_terms & set(archlens.search_tokens(text))) / len(key_terms) if key_terms else 0.0
+    return len(key_terms & set(docanchor.search_tokens(text))) / len(key_terms) if key_terms else 0.0
 
 
 def run(tops: list[int], root: Path = ROOT, questions: Path = QUESTIONS) -> dict:
     root = root.resolve()
-    config, _ = archlens.load_config(root)
-    _, pages = archlens.load_map(root, config)
-    texts = {archlens.page_file(root, page): page["_file"].read_text(encoding="utf-8") for page in pages}
+    config, _ = docanchor.load_config(root)
+    _, pages = docanchor.load_map(root, config)
+    texts = {docanchor.page_file(root, page): page["_file"].read_text(encoding="utf-8") for page in pages}
     everything = "\n".join(texts.values())
     rows = []
     asked = json.loads(questions.read_text(encoding="utf-8"))
     for item in asked["questions"]:
-        key_terms = set(archlens.search_tokens(" ".join(item["key"])))
+        key_terms = set(docanchor.search_tokens(" ".join(item["key"])))
         row = {"id": item["id"], "keyTerms": len(key_terms),
                "handbook": {"bytes": len(everything.encode("utf-8")), "recall": round(recall(key_terms, everything), 3)}}
         for top in tops:
-            report = archlens.query_handbook(root, config, item["question"].split(), limit=top)
+            report = docanchor.query_handbook(root, config, item["question"].split(), limit=top)
             sections, whole = [], {}
             for record in report["results"]:
                 lines = texts[record["page"]].splitlines()

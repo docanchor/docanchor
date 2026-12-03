@@ -1,5 +1,5 @@
 {
-  "name": "archlens",
+  "name": "docanchor",
   "owner": {
     "name": "Tushar Sharma",
     "url": "https://github.com/tushar-mahalya"
@@ -10,8 +10,8 @@
   },
   "plugins": [
     {
-      "name": "archlens",
-      "source": "./plugins/archlens",
+      "name": "docanchor",
+      "source": "./plugins/docanchor",
       "description": "Living architecture docs: drift detection, a compact agent context map, Mermaid, decision records, and a codebase tutor.",
       "category": "documentation"
     }

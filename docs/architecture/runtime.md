@@ -1,6 +1,6 @@
 # How does the handbook stay current?
 
-Archlens records what each page was last checked against.
+Docanchor records what each page was last checked against.
 It flags a page as stale when the evidence the page cites changes, and for review
 when only other covered files change. An agent then fixes those pages and records the new baseline.
 
@@ -40,26 +40,26 @@ In other projects, both hooks print nothing.
 
 | Condition | Behavior | Evidence |
 |---|---|---|
-| The function or class around a cited line range changed (Python or C-family), or a linked non-code file changed | Page is stale | [page_changes](../../plugins/archlens/scripts/archlens.py) |
-| A cited range sits inside a larger function, and only other lines of that function changed | Not stale; the range's own code lines still match | [check_anchor](../../plugins/archlens/scripts/archlens.py) |
-| A whole-file link to code: bodies changed or names were added, or a declared name was removed or renamed | Review, or stale for a removed or renamed name | [outline](../../plugins/archlens/scripts/archlens.py) |
-| A linked document (Markdown and similar) was edited, or any linked file was deleted | Review for the edit; stale for the deletion | [page_changes](../../plugins/archlens/scripts/archlens.py) |
-| A cited function or text block moved | Stop hook rewrites the line link without a model; `fix-anchors` does the same on demand | [fix_anchors](../../plugins/archlens/scripts/archlens.py) |
-| Only other covered files changed, or comments and formatting inside cited code | Page needs review, not stale | [Anchor tests](../../tests/test_archlens.py#L714-L882) |
-| Change was already committed | Still stale; content IDs do not depend on a base ref | [Freshness tests](../../tests/test_archlens.py#L511-L711) |
-| Same stale set seen in this session | Stop hook stays silent | [hook_stop](../../plugins/archlens/scripts/archlens.py) |
-| `autoUpdate` is `auto` and the hook has not already blocked | Agent is asked to run update | [hook_stop](../../plugins/archlens/scripts/archlens.py) |
-| `autoUpdate` is `commit` (default) or `auto`, and an agent `git commit` would leave pages stale | Commit is held once; the agent updates the pages, stages them, and commits again | [hook_commit](../../plugins/archlens/scripts/archlens.py) |
-| `contextFile` is set | Sync rewrites the managed block, without stale flags | [write_context](../../plugins/archlens/scripts/archlens.py) |
-| The agent committed during the session | Stop hook also compares against the session's starting commit | [hook_stop](../../plugins/archlens/scripts/archlens.py) |
-| Base ref supplied to update | Impact report adds branch changes and uncovered files | [impact_report](../../plugins/archlens/scripts/archlens.py) |
-| A commit runs the `archlens` pre-commit hook, and a staged file changes cited code | Commit fails until someone checks and syncs the page; a page that was already stale gives only a note | [precommit](../../plugins/archlens/scripts/archlens.py) |
-| A reader needs one part of a page | `query` returns ranked sections, one diagram, or one table row, each with a line range | [query_handbook](../../plugins/archlens/scripts/archlens.py) |
-| Page summaries do not all fit the map budget | A folder of four or more decision records becomes one line of file names | [build_context](../../plugins/archlens/scripts/archlens.py) |
-| Hook input or configuration is invalid | Hook exits 0 with no output | [run_hook](../../plugins/archlens/scripts/archlens.py) |
-| A Bash call is not a commit, or the project has no handbook and no Archlens config | The hook entry exits before it loads the checker | [hook entry](../../plugins/archlens/scripts/hook.py) |
-| A cited file has the same content as at the last sync | `status` does not parse it | [page_changes](../../plugins/archlens/scripts/archlens.py) |
-| A comment or blank line is added inside a cited range, in any file type | Not stale; fingerprints use content lines without comments | [content_lines](../../plugins/archlens/scripts/archlens.py) |
+| The function or class around a cited line range changed (Python or C-family), or a linked non-code file changed | Page is stale | [page_changes](../../plugins/docanchor/scripts/docanchor.py) |
+| A cited range sits inside a larger function, and only other lines of that function changed | Not stale; the range's own code lines still match | [check_anchor](../../plugins/docanchor/scripts/docanchor.py) |
+| A whole-file link to code: bodies changed or names were added, or a declared name was removed or renamed | Review, or stale for a removed or renamed name | [outline](../../plugins/docanchor/scripts/docanchor.py) |
+| A linked document (Markdown and similar) was edited, or any linked file was deleted | Review for the edit; stale for the deletion | [page_changes](../../plugins/docanchor/scripts/docanchor.py) |
+| A cited function or text block moved | Stop hook rewrites the line link without a model; `fix-anchors` does the same on demand | [fix_anchors](../../plugins/docanchor/scripts/docanchor.py) |
+| Only other covered files changed, or comments and formatting inside cited code | Page needs review, not stale | [Anchor tests](../../tests/test_docanchor.py#L777-L945) |
+| Change was already committed | Still stale; content IDs do not depend on a base ref | [Freshness tests](../../tests/test_docanchor.py#L543-L774) |
+| Same stale set seen in this session | Stop hook stays silent | [hook_stop](../../plugins/docanchor/scripts/docanchor.py) |
+| `autoUpdate` is `auto` and the hook has not already blocked | Agent is asked to run update | [hook_stop](../../plugins/docanchor/scripts/docanchor.py) |
+| `autoUpdate` is `commit` (default) or `auto`, and an agent `git commit` would leave pages stale | Commit is held once; the agent updates the pages, stages them, and commits again | [hook_commit](../../plugins/docanchor/scripts/docanchor.py) |
+| `contextFile` is set | Sync rewrites the managed block, without stale flags | [write_context](../../plugins/docanchor/scripts/docanchor.py) |
+| The agent committed during the session | Stop hook also compares against the session's starting commit | [hook_stop](../../plugins/docanchor/scripts/docanchor.py) |
+| Base ref supplied to update | Impact report adds branch changes and uncovered files | [impact_report](../../plugins/docanchor/scripts/docanchor.py) |
+| A commit runs the `docanchor` pre-commit hook, and a staged file changes cited code | Commit fails until someone checks and syncs the page; a page that was already stale gives only a note | [precommit](../../plugins/docanchor/scripts/docanchor.py) |
+| A reader needs one part of a page | `query` returns ranked sections, one diagram, or one table row, each with a line range | [query_handbook](../../plugins/docanchor/scripts/docanchor.py) |
+| Page summaries do not all fit the map budget | A folder of four or more decision records becomes one line of file names | [build_context](../../plugins/docanchor/scripts/docanchor.py) |
+| Hook input or configuration is invalid | Hook exits 0 with no output | [run_hook](../../plugins/docanchor/scripts/docanchor.py) |
+| A Bash call is not a commit, or the project has no handbook and no Docanchor config | The hook entry exits before it loads the checker | [hook entry](../../plugins/docanchor/scripts/hook.py) |
+| A cited file has the same content as at the last sync | `status` does not parse it | [page_changes](../../plugins/docanchor/scripts/docanchor.py) |
+| A comment or blank line is added inside a cited range, in any file type | Not stale; fingerprints use content lines without comments | [content_lines](../../plugins/docanchor/scripts/docanchor.py) |
 
 If Python is absent, the skills use Git and the map directly and state that limit.
 Portable hosts do not run the plugin hooks. They use the `contextFile` block,

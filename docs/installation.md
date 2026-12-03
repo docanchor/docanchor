@@ -1,4 +1,4 @@
-# Install and manage Archlens
+# Install and manage Docanchor
 
 ## Choose a distribution
 
@@ -20,32 +20,32 @@ Native plugin validation and hooks are tested with Claude Code 2.1.319.
 Inside Claude Code:
 
 ```text
-/plugin marketplace add tushar-mahalya/archlens
-/plugin install archlens@archlens
+/plugin marketplace add docanchor/docanchor
+/plugin install docanchor@docanchor
 ```
 
-Choose user scope. The marketplace name and plugin name are both `archlens`.
+Choose user scope. The marketplace name and plugin name are both `docanchor`.
 Your teammates do not receive a user-scope installation automatically.
 For a team repository, choose project scope and review the resulting settings change.
 
 From a terminal, the equivalent is:
 
 ```text
-claude plugin marketplace add tushar-mahalya/archlens
-claude plugin install archlens@archlens --scope user
+claude plugin marketplace add docanchor/docanchor
+claude plugin install docanchor@docanchor --scope user
 ```
 
 ### Use a downloaded release
 
 Download and extract the release ZIP.
-The extracted `archlens-<version>` folder must contain `.claude-plugin` and `plugins`.
+The extracted `docanchor-<version>` folder must contain `.claude-plugin` and `plugins`.
 Keep that folder: local marketplaces can read directly from it.
 
 From PowerShell:
 
 ```powershell
-claude plugin marketplace add "C:\Tools\archlens-0.5.0"
-claude plugin install archlens@archlens --scope user
+claude plugin marketplace add "C:\Tools\docanchor-0.5.0"
+claude plugin install docanchor@docanchor --scope user
 ```
 
 From macOS or Linux, pass the extracted POSIX folder path instead.
@@ -56,23 +56,23 @@ Do not register the raw marketplace JSON URL; its relative plugin source needs t
 From a repository clone:
 
 ```text
-claude --plugin-dir ./plugins/archlens
+claude --plugin-dir ./plugins/docanchor
 ```
 
-Use `.\plugins\archlens` in Windows commands when appropriate.
+Use `.\plugins\docanchor` in Windows commands when appropriate.
 This loads the plugin for that session only.
 
 ### First use
 
 1. Open a small project in Claude Code.
-2. Run `/archlens:setup`. If the project already has architecture docs, setup adopts
-   them in place and fixes what the code contradicts. Use `/archlens:setup new` for a separate handbook.
+2. Run `/docanchor:setup`. If the project already has architecture docs, setup adopts
+   them in place and fixes what the code contradicts. Use `/docanchor:setup new` for a separate handbook.
 3. Review the generated pages, the edits to existing docs (`git diff`), and their evidence.
-4. Run `/archlens:explain` with a specific journey.
+4. Run `/docanchor:explain` with a specific journey.
 5. Ask Claude to change some covered code. The stop hook reports the stale pages.
-6. Ask Claude to commit. Archlens holds the commit once, the update runs in an isolated task,
-   and the docs land in the same commit. You can also run `/archlens:update` at any time.
-7. Run `/archlens:check`, then try `/archlens:learn tour`.
+6. Ask Claude to commit. Docanchor holds the commit once, the update runs in an isolated task,
+   and the docs land in the same commit. You can also run `/docanchor:update` at any time.
+7. Run `/docanchor:check`, then try `/docanchor:learn tour`.
 
 The supplied [order example](../examples/order-service/README.md) is a safe place to start.
 Setup is a writing task. Check, explain, and learn are read-only by instruction.
@@ -83,8 +83,8 @@ Keep normal tool approvals enabled.
 From a terminal:
 
 ```text
-claude plugin marketplace update archlens
-claude plugin update archlens@archlens --scope user
+claude plugin marketplace update docanchor
+claude plugin update docanchor@docanchor --scope user
 ```
 
 Restart or reload if Claude Code asks.
@@ -94,11 +94,11 @@ Plugin updates do not overwrite your project's handbook.
 ### Remove
 
 ```text
-claude plugin uninstall archlens@archlens --scope user
-claude plugin marketplace remove archlens
+claude plugin uninstall docanchor@docanchor --scope user
+claude plugin marketplace remove docanchor
 ```
 
-Removal does not delete your project documents or Archlens preference files.
+Removal does not delete your project documents or Docanchor preference files.
 Review and remove those separately only if you no longer need them.
 
 ## Portable skill with skills.sh
@@ -106,7 +106,7 @@ Review and remove those separately only if you no longer need them.
 In the project directory, install for the agent you use. This example uses Codex:
 
 ```text
-npx skills@1.7.6 add tushar-mahalya/archlens --skill archlens --agent codex --copy --yes
+npx skills@1.7.6 add docanchor/docanchor --skill docanchor --agent codex --copy --yes
 ```
 
 Replace `codex` with a selector from the table below. Omit `--agent`, `--copy`,
@@ -117,15 +117,15 @@ Review them before committing them. To install for your user account instead,
 add `--global`:
 
 ```text
-npx skills@1.7.6 add tushar-mahalya/archlens --skill archlens --agent codex --copy --global --yes
+npx skills@1.7.6 add docanchor/docanchor --skill docanchor --agent codex --copy --global --yes
 ```
 
-The CLI version above is pinned to the version exercised by Archlens CI.
+The CLI version above is pinned to the version exercised by Docanchor CI.
 The installed skill is fetched from the repository's current default branch.
 Restart the agent or reload its skills, then ask:
 
 ```text
-Use the Archlens skill to explain how an order flows through this project.
+Use the Docanchor skill to explain how an order flows through this project.
 ```
 
 Other operations are setup, update, check, decide, and learn. Specify the scenario,
@@ -161,7 +161,7 @@ and your host's skill documentation before using them.
 **Cline:** the tested CLI places Cline's copy in `.agents/skills`, but
 [Cline's documentation](https://docs.cline.bot/customization/skills) lists
 `.cline/skills` for project and user skills instead. If Cline does not discover
-Archlens, copy the **whole** installed `archlens` directory into the documented
+Docanchor, copy the **whole** installed `docanchor` directory into the documented
 `.cline/skills` location and reload Cline. A manually copied directory is not
 managed by `skills update` or `skills remove`; review and replace or remove it
 yourself when needed.
@@ -180,10 +180,10 @@ From the project directory, use `npx skills@1.7.6 check` and
 For user-level skills, use `npx skills@1.7.6 update --global`.
 These commands can update other skills in the selected scope too.
 
-Remove Archlens from the project with:
+Remove Docanchor from the project with:
 
 ```text
-npx skills@1.7.6 remove archlens --yes
+npx skills@1.7.6 remove docanchor --yes
 ```
 
 Add `--global` to remove the user-level copy instead. A shared `.agents` copy
@@ -194,7 +194,7 @@ Neither removal nor updating deletes your architecture handbook or preferences.
 
 The `skills` CLI and npm download software and repository files over the network.
 The CLI has its own telemetry and may contact security-assessment services;
-these are separate from Archlens. To opt out of CLI telemetry, set
+these are separate from Docanchor. To opt out of CLI telemetry, set
 `DISABLE_TELEMETRY=1` or `DO_NOT_TRACK=1` in the shell before running it.
 In PowerShell, for example, use `$env:DISABLE_TELEMETRY = "1"`.
 The pinned CLI also skips its security-assessment request when telemetry is
@@ -209,7 +209,7 @@ Listing is not required for a direct GitHub installation to work.
 
 | Symptom | Action |
 |---|---|
-| `/archlens:setup` is missing | Check `/plugin`, scope, and enabled status; reload or restart |
+| `/docanchor:setup` is missing | Check `/plugin`, scope, and enabled status; reload or restart |
 | Portable skill is missing | Check the selected agent and scope, restart or reload it, and verify its supported skill path |
 | Native plugin does not start automatically | Expected: Claude plugin commands are manual to limit idle context |
 | It forgot a previous discussion | Supply the relevant decision or scenario in the command |

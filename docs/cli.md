@@ -1,22 +1,22 @@
 # Optional checker CLI
 
 Requires Python 3.9+. No packages are required.
-Run `plugins/archlens/scripts/archlens.py` from a clone or an extracted release.
+Run `plugins/docanchor/scripts/docanchor.py` from a clone or an extracted release.
 The installed skills locate this script through the plugin root.
 
 ## Commands
 
 ```text
-python plugins/archlens/scripts/archlens.py config --root <project> --json
-python plugins/archlens/scripts/archlens.py check --root <project> --strict
-python plugins/archlens/scripts/archlens.py impact --root <project> --base <local-ref> --fail-on-impact
-python plugins/archlens/scripts/archlens.py status --root <project> --fail-on-stale
-python plugins/archlens/scripts/archlens.py sync --root <project> --page FLOW-001 --page DATA
-python plugins/archlens/scripts/archlens.py context --root <project> --write AGENTS.md
-python plugins/archlens/scripts/archlens.py fix-anchors --root <project>
-python plugins/archlens/scripts/archlens.py cite --root <project> src/orders.py submit_order --from docs/architecture/runtime/submit.md
-python plugins/archlens/scripts/archlens.py query --root <project> retry limit
-python plugins/archlens/scripts/archlens.py precommit --root <project>
+python plugins/docanchor/scripts/docanchor.py config --root <project> --json
+python plugins/docanchor/scripts/docanchor.py check --root <project> --strict
+python plugins/docanchor/scripts/docanchor.py impact --root <project> --base <local-ref> --fail-on-impact
+python plugins/docanchor/scripts/docanchor.py status --root <project> --fail-on-stale
+python plugins/docanchor/scripts/docanchor.py sync --root <project> --page FLOW-001 --page DATA
+python plugins/docanchor/scripts/docanchor.py context --root <project> --write AGENTS.md
+python plugins/docanchor/scripts/docanchor.py fix-anchors --root <project>
+python plugins/docanchor/scripts/docanchor.py cite --root <project> src/orders.py submit_order --from docs/architecture/runtime/submit.md
+python plugins/docanchor/scripts/docanchor.py query --root <project> retry limit
+python plugins/docanchor/scripts/docanchor.py precommit --root <project>
 ```
 
 Replace angle-bracket arguments. Quote paths containing spaces.
@@ -50,7 +50,7 @@ Checks:
   belongs to the numbered sequence diagram before it. A step number above the diagram's message
   count is a warning. A message without a step row is a note.
 - In an adopted document (a page mapped with `../`), presentation advice is a note, not a warning:
-  titles, sequence numbering, and density. Archlens does not restyle documents it did not write.
+  titles, sequence numbering, and density. Docanchor does not restyle documents it did not write.
 - Placement (warning): a handbook decision record while the project keeps decisions in another
   mapped folder, such as `docs/adr/` (`decision-split`), and a handbook that no root Markdown
   file or mapped existing document links to, when the project has a `README.md` (`unlinked-handbook`).
@@ -86,7 +86,7 @@ An unborn repository supports working-tree mode.
 
 Reports both sides of renames as changed paths.
 Includes deleted files. Does not fetch, execute diffs, or mutate the repository.
-Ignores documentation-root changes and `.archlens.json` only when selecting source candidates.
+Ignores documentation-root changes and `.docanchor.json` only when selecting source candidates.
 All changed files still appear in the full report.
 
 Matched pages remain candidates even if those pages also changed.
@@ -106,7 +106,7 @@ Committed, staged, unstaged, and untracked changes all count, without a base ref
 | `review` | Only other covered files changed. The page may still be right |
 | `unsynced` | The page has no recorded baseline yet |
 
-A line-range link such as `orders.py#L40-L62` is an anchor. Archlens records the smallest
+A line-range link such as `orders.py#L40-L62` is an anchor. Docanchor records the smallest
 function or class around the range: by syntax tree in Python, and with a comment- and
 string-aware brace reader in C-family files (`.js`, `.ts`, `.tsx`, `.go`, `.rs`, `.java`,
 `.kt`, `.cs`, `.c`, `.cpp`, `.swift`, `.php`, `.dart`, and similar). Comments, blank lines,
@@ -150,13 +150,13 @@ omit them to list the file's main symbols. `--from <page>` prints links relative
 Exits 1 when a named symbol does not exist. Read-only.
 
 ```text
-$ archlens.py cite --root . src/orders.py submit_order --from docs/architecture/runtime/submit.md
+$ docanchor.py cite --root . src/orders.py submit_order --from docs/architecture/runtime/submit.md
 [submit_order](../../../src/orders.py#L20-L38)
 ```
 
 ### sync
 
-Records the current content of each named page's covered files in `.archlens-state.json`.
+Records the current content of each named page's covered files in `.docanchor-state.json`.
 Use `--page ID` (repeatable) after you review those pages, or `--all` after setup.
 `--fresh` records every page that `status` reports fresh. No change is waiting on such a page,
 so this approves nothing. Run it once after an upgrade to move fingerprints to the current format:
@@ -177,7 +177,7 @@ and lists the remaining count only when titles alone do not fit.
 A written block has no stale flags, because freshness changes between commits; it tells
 the agent to run `status` instead.
 `--write FILE` (or `--write` with `contextFile` set) replaces only the managed
-`archlens:context` block in that file and keeps all other text.
+`docanchor:context` block in that file and keeps all other text.
 
 ### query
 
@@ -219,8 +219,8 @@ those pages in a note. With nothing staged, such as a CI run, every stale page c
 
 `--stale warn` reports step 3 without failing. `--stale off` skips it.
 To pass step 3, check the page against the change and edit the page if needed. Then run
-`sync --page <ID>` and stage the page and `.archlens-state.json`. A coding agent can do this
-with the Archlens update operation.
+`sync --page <ID>` and stage the page and `.docanchor-state.json`. A coding agent can do this
+with the Docanchor update operation.
 
 Limits: the gate reads the working tree. The pre-commit framework stashes unstaged changes first,
 so the two match. A plain Git hook sees unstaged edits too.
@@ -233,7 +233,7 @@ command is not a commit or the project has no handbook, and loads the checker as
 The pointer hook keeps a small index of each page's links in the plugin data folder until a page changes.
 `commit-gate` runs before each Bash call. It exits at once unless the command is a `git commit`,
 and with `autoUpdate` set to `commit` or `auto` it holds a commit once while it would leave pages stale.
-They read hook JSON on standard input, print nothing outside an Archlens project, and always exit 0.
+They read hook JSON on standard input, print nothing outside a Docanchor project, and always exit 0.
 `file-pointer` names the page that documents a file the agent read or edited, once per page per session.
 When the page cites the file, the pointer names up to two citing sections with their line ranges.
 

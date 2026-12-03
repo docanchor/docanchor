@@ -10,10 +10,10 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def build(output_dir=None):
-    version = json.loads((ROOT / "plugins/archlens/.claude-plugin/plugin.json").read_text())["version"]
+    version = json.loads((ROOT / "plugins/docanchor/.claude-plugin/plugin.json").read_text())["version"]
     output = Path(output_dir) if output_dir else ROOT / "dist"
     output.mkdir(parents=True, exist_ok=True)
-    archive = output / f"archlens-{version}.zip"
+    archive = output / f"docanchor-{version}.zip"
     inputs = [ROOT / name for name in (
         "README.md", "LICENSE", "CHANGELOG.md", "CONTRIBUTING.md", "CLA.md", "SECURITY.md",
         "CODE_OF_CONDUCT.md", "SUPPORT.md", "GOVERNANCE.md", "CITATION.cff",
@@ -31,7 +31,7 @@ def build(output_dir=None):
             relative = path.relative_to(ROOT).as_posix()
             if "__pycache__" in path.parts:
                 continue
-            info = zipfile.ZipInfo(f"archlens-{version}/{relative}", date_time=(2026, 1, 1, 0, 0, 0))
+            info = zipfile.ZipInfo(f"docanchor-{version}/{relative}", date_time=(2026, 1, 1, 0, 0, 0))
             info.compress_type = zipfile.ZIP_DEFLATED
             info.external_attr = 0o100644 << 16
             bundle.writestr(info, path.read_bytes())

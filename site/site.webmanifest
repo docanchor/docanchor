@@ -1,6 +1,6 @@
 {
-  "name": "Archlens",
-  "short_name": "Archlens",
+  "name": "Docanchor",
+  "short_name": "Docanchor",
   "description": "Architecture docs that stay in sync with your code.",
   "start_url": "./",
   "scope": "./",

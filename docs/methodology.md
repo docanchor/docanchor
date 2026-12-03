@@ -16,7 +16,7 @@ Make the reader's question the unit of documentation.
 | [Structurizr](https://structurizr.com/) and [LikeC4](https://likec4.dev/) | Multiple structural views from a maintained model |
 | [Vale](https://docs.vale.sh/) | Configurable prose linting, not semantic or STE certification |
 
-These sources inform the method. Archlens's limits and thresholds are local choices.
+These sources inform the method. Docanchor's limits and thresholds are local choices.
 
 ## Explain execution and data
 
@@ -44,10 +44,10 @@ Add periodic audits based on change rate and risk.
 
 ## Use an honest language target
 
-Archlens uses an ASD-STE100-inspired profile, not the copyrighted standard's dictionary.
+Docanchor uses an ASD-STE100-inspired profile, not the copyrighted standard's dictionary.
 It does not claim official "80% compliance".
 The local target is a declared sentence-level editorial pass rate.
-See the [writing rubric](../plugins/archlens/references/writing.md).
+See the [writing rubric](../plugins/docanchor/references/writing.md).
 
 Correctness, evidence, and clear access rules remain mandatory regardless of that score.
 

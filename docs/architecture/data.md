@@ -1,6 +1,6 @@
-# What data does Archlens use?
+# What data does Docanchor use?
 
-Archlens stores no central project database.
+Docanchor stores no central project database.
 The user's handbook, map, and freshness state hold durable documentation data.
 Reports are transient output unless the user or task saves them locally.
 
@@ -28,7 +28,7 @@ The checker rejects unknown keys and duplicate JSON keys.
 | User preferences | User | Local config file until the user removes it |
 | Project preferences | Project team | Version or ignore according to team policy |
 | Handbook and map | Project team | Normal repository history and review |
-| `.archlens-state.json` | Project team | Committed beside the map; rewritten by `sync`, and by `fix-anchors` or `precommit` when cited code moved |
+| `.docanchor-state.json` | Project team | Committed beside the map; rewritten by `sync`, and by `fix-anchors` or `precommit` when cited code moved. An old `.archlens-state.json` is read when this file is absent, and `sync` renames it |
 | Context block in `contextFile` | Project team | Rewritten by `sync` or `context --write`; text outside the block is kept |
 | Hook markers | Local user | Per session: the starting commit, the last reminder and commit-hold hashes, and pages and files already pointed to. Per project: an index of each page's links. All in the plugin data folder or a private temp folder |
 | Checker reports | Caller | Standard output, or an explicitly saved local file |
@@ -43,5 +43,5 @@ of the file's declared names, and a page also follows Git-reported file renames.
 The checker uses no network API and sends no telemetry.
 Source content selected by the agent follows the host's provider and retention policy.
 
-**Implementation observed:** [config, state, and reports](../../plugins/archlens/scripts/archlens.py).
+**Implementation observed:** [config, state, and reports](../../plugins/docanchor/scripts/docanchor.py).
 **Unknown:** any particular user's provider policy, storage encryption, or backup settings.

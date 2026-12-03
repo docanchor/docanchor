@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        For a usage question, ask in [Q&A](https://github.com/tushar-mahalya/archlens/discussions/categories/q-a) instead.
+        For a usage question, ask in [Q&A](https://github.com/docanchor/docanchor/discussions/categories/q-a) instead.
   - type: input
     id: location
     attributes:

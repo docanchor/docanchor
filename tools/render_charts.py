@@ -1,7 +1,7 @@
 """Render README benchmark charts as static SVG from benchmarks/results/model-sonnet.json.
 
 Small multiples, one measure per panel, so no panel needs a second axis.
-Archlens is the one highlighted series; baselines are neutral and every bar is labeled.
+Docanchor is the one highlighted series; baselines are neutral and every bar is labeled.
 Usage: python tools/render_charts.py
 """
 
@@ -15,7 +15,7 @@ from xml.sax.saxutils import escape
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "benchmarks/results/model-sonnet.json"
 TARGET = ROOT / "docs/assets/benchmark.svg"
-LABELS = {"no-handbook": "No handbook", "handbook": "Handbook only", "archlens": "Archlens"}
+LABELS = {"no-handbook": "No handbook", "handbook": "Handbook only", "docanchor": "Docanchor"}
 PANELS = [
     ("keyFactRecall", "Key facts recalled", lambda v: f"{v:.0%}", "higher is better"),
     ("inputTokens", "Input tokens per answer", lambda v: f"{v / 1000:.1f}k", "lower is better"),
@@ -46,14 +46,14 @@ STYLE = """
 
 def render(summary: list[dict], meta: dict) -> str:
     rows = {row["condition"]: row for row in summary}
-    order = [c for c in ("no-handbook", "handbook", "archlens") if c in rows]
+    order = [c for c in ("no-handbook", "handbook", "docanchor") if c in rows]
     width, panel_w, panel_h, gap = 960, 450, 128, 22
     label_w, bar_max, bar_h, row_gap = 120, 230, 18, 12
     height = 70 + 2 * (panel_h + gap)
     out = [
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}" '
         f'role="img" aria-labelledby="t d">',
-        '<title id="t">Archlens benchmark: answer quality and cost</title>',
+        '<title id="t">Docanchor benchmark: answer quality and cost</title>',
         f'<desc id="d">{escape(describe(rows, order))}</desc>',
         f"<style>{STYLE}</style>",
         f'<rect class="surface" width="{width}" height="{height}"/>',
@@ -70,7 +70,7 @@ def render(summary: list[dict], meta: dict) -> str:
         for row_index, condition in enumerate(order):
             value = rows[condition][key]
             y = y0 + 34 + row_index * (bar_h + row_gap)
-            focus = " focus" if condition == "archlens" else ""
+            focus = " focus" if condition == "docanchor" else ""
             length = max(2.0, bar_max * value / top)
             out.append(f'<text class="label{focus}" x="{base_x - 10}" y="{y + 13}" text-anchor="end">{LABELS[condition]}</text>')
             out.append(f'<rect class="bar{focus}" x="{base_x}" y="{y}" width="{length:.1f}" height="{bar_h}" rx="4"/>')

@@ -1,11 +1,11 @@
 blank_issues_enabled: false
 contact_links:
   - name: Ask a question
-    url: https://github.com/tushar-mahalya/archlens/discussions/categories/q-a
+    url: https://github.com/docanchor/docanchor/discussions/categories/q-a
     about: Get help with installation, configuration, or a workflow in Discussions Q&A.
   - name: Share an idea
-    url: https://github.com/tushar-mahalya/archlens/discussions/categories/ideas
+    url: https://github.com/docanchor/docanchor/discussions/categories/ideas
     about: Discuss early ideas before you open a feature request.
   - name: Report a security vulnerability
-    url: https://github.com/tushar-mahalya/archlens/security/advisories/new
+    url: https://github.com/docanchor/docanchor/security/advisories/new
     about: Report security issues privately. Do not open a public issue.

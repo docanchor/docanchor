@@ -3,10 +3,10 @@
 The website is the static `site/` folder: HTML, CSS, and dependency-free JavaScript.
 `index.html` is the landing page and `docs/index.html` is the guide. `main.js` holds the shared
 behavior, and `lab.js` holds the interactive examples and the in-view illustrations.
-The examples replay recorded output of `archlens.py`. When output changes, record it again:
+The examples replay recorded output of `docanchor.py`. When output changes, record it again:
 the verdicts in `lab.js` come from `status` on the order example, and the query results come
 from `query` on this repository.
-It is served at **https://archlens-docs.pages.dev/** from Cloudflare Pages (project `archlens-docs`).
+It is served at **https://docanchor.pages.dev/** from Cloudflare Pages (project `docanchor`).
 It is the only address; GitHub Pages is turned off for this repository.
 
 ## How it deploys
@@ -25,7 +25,7 @@ It needs two repository secrets. Without them it skips with a notice.
 To deploy by hand, run from the repository root after `npx wrangler@4.159.0 login`:
 
 ```text
-npx wrangler@4.159.0 pages deploy site --project-name archlens-docs --branch main
+npx wrangler@4.159.0 pages deploy site --project-name docanchor --branch main
 ```
 
 `site/_headers` sets security and cache headers on Cloudflare Pages.
@@ -41,8 +41,7 @@ of them if the site moves, for example to a custom domain:
 - `site/sitemap.xml` (`<loc>`) and `site/robots.txt` (`Sitemap:`).
 - `README.md` (Website link) and the repository's website field (`gh repo edit --homepage <url>`).
 
-A custom domain can be added later in **Workers & Pages → archlens-docs → Custom domains**.
-`archlens.sh` had no registration record on 10 November 2026.
+A custom domain can be added later in **Workers & Pages → docanchor → Custom domains**.
 
 ## Search engines and agents
 
@@ -53,23 +52,21 @@ A custom domain can be added later in **Workers & Pages → archlens-docs → Cu
   `site/af83e24b5969ec49b7603348dc2605b2.txt`. After a deployment that changes content, notify them:
 
   ```text
-  curl "https://api.indexnow.org/indexnow?url=https://archlens-docs.pages.dev/&key=af83e24b5969ec49b7603348dc2605b2"
+  curl "https://api.indexnow.org/indexnow?url=https://docanchor.pages.dev/&key=af83e24b5969ec49b7603348dc2605b2"  # gitleaks:allow (public IndexNow key, served as a file)
   ```
 
 - **Google** does not support IndexNow. The site is verified in Google Search Console as a
-  **URL prefix** property for `https://archlens-docs.pages.dev/`, with the HTML file
+  **URL prefix** property for `https://docanchor.pages.dev/`, with the HTML file
   `site/google4dcafa1fef06d189.html`. `site/_redirects` serves it at its exact URL, because
   Cloudflare Pages otherwise redirects `.html` URLs. Keep the file byte-exact and deployed;
-  removing it un-verifies the property. The sitemap to submit is `https://archlens-docs.pages.dev/sitemap.xml`.
+  removing it un-verifies the property. The sitemap to submit is `https://docanchor.pages.dev/sitemap.xml`.
 - **Bing Webmaster Tools** can import the verified site from Search Console.
 
-## Names that are already taken (checked 10 November 2026)
+## The name
 
-Other, unrelated projects use the name: the GitHub organization `archlens` (so `archlens.github.io`
-is not available), `archlens.dev`, `archlens.io`, `archlens.app`, `archlens.pages.dev`,
-`archlens.netlify.app`, and `archlens.vercel.app`. Page titles, descriptions, and `llms.txt` therefore
-lead with descriptive keywords ("living architecture docs for Claude Code"), and `llms.txt` states
-that this project is unrelated to the others, so search engines and agents can tell them apart.
+The project was called Archlens until December 2026. Other, unrelated projects use that name, so
+the site, the repository, and the plugin moved to Docanchor. The old site address,
+`https://archlens-docs.pages.dev/`, redirects to the new one.
 
 ## Checks before publishing
 

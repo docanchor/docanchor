@@ -8,14 +8,14 @@ Three questions matter for a documentation skill:
 
 All numbers below come from scripts in this repository. Rerun them before you rely on them.
 
-## 1. How Archlens compares
+## 1. How Docanchor compares
 
 Reviewed on 8 November 2026 from each project's own documentation and files.
 Star counts and vendor claims are as published, not verified by us.
 
 | Tool | How it stays current | Always-loaded cost | Accuracy safeguards | Agents |
 |---|---|---|---|---|
-| **Archlens** | Local fingerprints of cited functions, line ranges, and covered files. Hooks, pre-commit, or CI flag drift; an isolated task rewrites | 178 B description, plus a map of at most 3 KB only where a handbook exists | Evidence links, symbol-level drift, moved-anchor detection, stale prose references, "unknown" rule | Claude plugin with hooks; portable skill; `AGENTS.md` block |
+| **Docanchor** | Local fingerprints of cited functions, line ranges, and covered files. Hooks, pre-commit, or CI flag drift; an isolated task rewrites | 180 B description, plus a map of at most 3 KB only where a handbook exists | Evidence links, symbol-level drift, moved-anchor detection, stale prose references, "unknown" rule | Claude plugin with hooks; portable skill; `AGENTS.md` block |
 | [OpenWiki](https://github.com/langchain-ai/openwiki) | Claims tied to line-range evidence; clean updates skip model work. Manual run or scheduled CI PR | A managed `AGENTS.md` block; size not stated | Grounded claims with versioned evidence | Runs through the host agent's session or its own provider |
 | [repowise](https://github.com/repowise-dev/repowise) | Per-commit incremental index; path, symbol, and command drift checks | Up to 10 MCP tools | Symbol findings need proof from Git | MCP clients |
 | [Fiberplane drift](https://github.com/fiberplane/drift) | Doc anchors to `file#Symbol` with a normalized AST hash; CI fails when stale | Near zero | Symbol-level, ignores reformatting | Skill; detection only |
@@ -25,9 +25,9 @@ Star counts and vendor claims are as published, not verified by us.
 | [DeepWiki](https://docs.devin.ai/work-with-devin/deepwiki) | Hosted regeneration | MCP tools, on demand | Code links; users report stale and wrong pages | Web and MCP |
 | [Aider repo map](https://aider.chat/docs/repomap.html), [CodeGraph](https://github.com/colbymchenry/codegraph), [Serena](https://github.com/oraios/serena) | Recomputed from code | Symbol maps or MCP tools | Deterministic, but no rationale or design history | Varies |
 
-What Archlens does that none of the reviewed tools combine: a hard always-loaded budget
+What Docanchor does that none of the reviewed tools combine: a hard always-loaded budget
 enforced in CI, model-free drift detection on cited symbols, published answer-quality
-benchmarks including a failed run, and a built-in tutor for the human (`/archlens:learn`).
+benchmarks including a failed run, and a built-in tutor for the human (`/docanchor:learn`).
 
 Where others are ahead: OpenWiki and repowise have far larger communities;
 code-graph tools answer "who calls this" questions that a handbook does not;
@@ -88,10 +88,10 @@ three times each, under each condition:
 
 - **no-handbook:** `docs/architecture/` removed. The other docs remain.
 - **handbook:** the handbook exists, but nothing tells the agent about it.
-- **archlens:** the handbook plus the Archlens plugin, which loads the page map at session start.
+- **docanchor:** the handbook plus the Docanchor plugin, which loads the page map at session start.
 
 A separate Sonnet call grades each answer blind against a fixed answer key
-([questions and keys](../benchmarks/questions/archlens.json)). User settings, plugins,
+([questions and keys](../benchmarks/questions/docanchor.json)). User settings, plugins,
 and MCP servers are excluded from every session. Raw answers, grades, and usage are in
 [`benchmarks/results/model-sonnet.json`](../benchmarks/results/model-sonnet.json).
 
@@ -99,17 +99,17 @@ and MCP servers are excluded from every session. Raw answers, grades, and usage 
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
 | no-handbook | 86% (79%-94%) | 0.12 | 24,952 | 4,184 | 861 | 4.2 | $0.022 | 9.6 s |
 | handbook | 84% (76%-92%) | 0 | 23,778 | 3,493 | 858 | 3.9 | $0.020 | 9.3 s |
-| archlens | 89% (82%-95%) | 0.04 | 17,253 | 2,579 | 651 | 3.1 | $0.015 | 7.0 s |
+| docanchor | 89% (82%-95%) | 0.04 | 17,253 | 2,579 | 651 | 3.1 | $0.015 | 7.0 s |
 
 ![Benchmark chart](assets/benchmark.svg)
 
-**Result:** with Archlens, answers were at least as good (the intervals overlap) and used
+**Result:** with Docanchor, answers were at least as good (the intervals overlap) and used
 31% fewer input tokens, 26% fewer turns, 32% less cost, and 27% less time than without a handbook.
 A handbook alone saved almost nothing: the agent rarely looked for it.
 This matches Vercel's finding that always-loaded context beats on-demand discovery.
-The `archlens` sessions also had the file-pointer hook, which names a file's page when the agent opens it.
+The `docanchor` sessions also had the file-pointer hook, which names a file's page when the agent opens it.
 
-| Question | no-handbook | handbook | archlens |
+| Question | no-handbook | handbook | docanchor |
 |---|---:|---:|---:|
 | config-order | 100% | 100% | 100% |
 | hook-safety | 100% | 100% | 78% |
@@ -221,7 +221,7 @@ python tools/drift_benchmark.py
 python tools/hook_benchmark.py
 python tools/query_benchmark.py
 python tools/benchmark.py
-python tools/model_benchmark.py --questions benchmarks/questions/archlens.json --reps 3
+python tools/model_benchmark.py --questions benchmarks/questions/docanchor.json --reps 3
 python tools/model_benchmark.py --report benchmarks/results/model-sonnet.json
 python tools/render_charts.py
 ```

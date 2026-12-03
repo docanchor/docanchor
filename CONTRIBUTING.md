@@ -1,8 +1,8 @@
 # Contributing
 
-Thank you for helping improve Archlens. By taking part, you agree to follow the
+Thank you for helping improve Docanchor. By taking part, you agree to follow the
 [Code of Conduct](CODE_OF_CONDUCT.md). For questions, use
-[Discussions](https://github.com/tushar-mahalya/archlens/discussions) and see [SUPPORT.md](SUPPORT.md).
+[Discussions](https://github.com/docanchor/docanchor/discussions) and see [SUPPORT.md](SUPPORT.md).
 
 ## Workflow
 
@@ -131,8 +131,8 @@ Use Python 3.9+ for tests. The runtime checker uses only the standard library.
 ```text
 python -m unittest discover -s tests -v
 python tools/prompt_budget.py
-python plugins/archlens/scripts/archlens.py check --root examples/order-service --strict
-python plugins/archlens/scripts/archlens.py check --root . --strict
+python plugins/docanchor/scripts/docanchor.py check --root examples/order-service --strict
+python plugins/docanchor/scripts/docanchor.py check --root . --strict
 python tools/package_release.py
 ```
 
@@ -140,7 +140,7 @@ If Claude Code is available:
 
 ```text
 claude plugin validate . --strict
-claude plugin validate ./plugins/archlens --strict
+claude plugin validate ./plugins/docanchor --strict
 ```
 
 For diagram and portable installer checks, use Node 22.20+:
@@ -167,9 +167,9 @@ python tools/sync_portable.py --check
 python tools/prompt_budget.py
 ```
 
-Commit the generated files under `skills/archlens` with the source changes.
+Commit the generated files under `skills/docanchor` with the source changes.
 Do not edit generated workflows or bundled resources independently.
-Edit the portable router `skills/archlens/SKILL.md` directly when its routing changes.
+Edit the portable router `skills/docanchor/SKILL.md` directly when its routing changes.
 The generator reports unexpected generated files instead of deleting them.
 
 ## Changes
@@ -214,22 +214,22 @@ Pull requests also run **Conventional PR title**, **Dependency review**, and the
 A maintainer applies a changed definition with the GitHub CLI:
 
 ```text
-gh api repos/tushar-mahalya/archlens/rulesets --method POST --input .github/rulesets/main.json
-gh api repos/tushar-mahalya/archlens/rulesets/<id> --method PUT --input .github/rulesets/main.json
+gh api repos/docanchor/docanchor/rulesets --method POST --input .github/rulesets/main.json
+gh api repos/docanchor/docanchor/rulesets/<id> --method PUT --input .github/rulesets/main.json
 ```
 
-Use `POST` for a new ruleset and `PUT` with the existing ID (`gh api repos/tushar-mahalya/archlens/rulesets`) to update one.
+Use `POST` for a new ruleset and `PUT` with the existing ID (`gh api repos/docanchor/docanchor/rulesets`) to update one.
 
 ## Keep this project's handbook fresh
 
-This repository uses Archlens on itself. CI and the pre-push hook run
+This repository uses Docanchor on itself. CI and the pre-push hook run
 `status --fail-on-stale`, so a change to covered code fails until the affected
 pages are reviewed. After you update or confirm those pages, record them:
 
 ```text
-python plugins/archlens/scripts/archlens.py status --root .
-python plugins/archlens/scripts/archlens.py sync --root . --page ARCH-RUNTIME
+python plugins/docanchor/scripts/docanchor.py status --root .
+python plugins/docanchor/scripts/docanchor.py sync --root . --page ARCH-RUNTIME
 ```
 
 Sync only pages you checked against the new source. Commit
-`docs/architecture/.archlens-state.json` with the change.
+`docs/architecture/.docanchor-state.json` with the change.

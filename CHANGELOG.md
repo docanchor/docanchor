@@ -19,6 +19,8 @@ website to https://docanchor.pages.dev/. Old GitHub URLs redirect.
 
 ### Project
 
+- Move the website and its Cloudflare Pages deployment to
+  [docanchor/docanchor-docs](https://github.com/docanchor/docanchor-docs).
 - Review every pull request with CodeRabbit. Its settings are in `.coderabbit.yaml`.
 - Ask contributors to sign an [Individual Contributor License Agreement](CLA.md) through CLA Assistant
   before a first contribution is merged. Include `CLA.md` in release archives.

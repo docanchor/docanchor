@@ -38,12 +38,6 @@
           - .pre-commit-config.yaml
           - tools/package_release.py
 
-"area: site":
-  - changed-files:
-      - any-glob-to-any-file:
-          - site/**
-          - .github/workflows/cloudflare-pages.yml
-
 "area: bench":
   - changed-files:
       - any-glob-to-any-file:

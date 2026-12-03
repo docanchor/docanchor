@@ -43,7 +43,7 @@ There is no separate type checker. Fix findings; do not silence a check without 
 - `tests/`: unit tests (`unittest`) and the installer test (`test-skills-install.mjs`).
 - `docs/`: user documentation. `docs/architecture/` is this project's own handbook.
 - `examples/order-service/`: the example project. Its handbook is checked in CI.
-- `site/`: the static website, deployed by `.github/workflows/cloudflare-pages.yml`.
+- The website lives in its own repository, [docanchor/docanchor-docs](https://github.com/docanchor/docanchor-docs).
 - `.github/rulesets/`: branch and tag protection as code.
 
 ## Conventions

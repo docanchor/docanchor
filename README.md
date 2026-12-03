@@ -95,8 +95,8 @@ repos:
 
 Docanchor was named Archlens until December 2026. Your handbook keeps working: the checker still
 reads `.archlens.json`, `.archlens-state.json`, and the old user config names, and the next `sync`
-renames the state file (stage its removal with
-`git rm --cached docs/architecture/.archlens-state.json`). Reinstall the plugin or skill under the new name:
+renames the state file (stage the removal with the `git rm --cached` command that `sync` prints).
+Reinstall the plugin or skill under the new name:
 
 ```text
 /plugin uninstall archlens@archlens

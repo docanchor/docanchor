@@ -84,39 +84,39 @@ repos:
 
   - repo: local
     hooks:
-      - id: archlens-portable-sync
-        name: archlens portable skill is in sync
+      - id: docanchor-portable-sync
+        name: docanchor portable skill is in sync
         entry: python tools/sync_portable.py --check
         language: python
         pass_filenames: false
-        files: ^(plugins/archlens/|skills/archlens/|tools/sync_portable\.py$)
-      - id: archlens-prompt-budget
-        name: archlens prompt budgets
+        files: ^(plugins/docanchor/|skills/docanchor/|tools/sync_portable\.py$)
+      - id: docanchor-prompt-budget
+        name: docanchor prompt budgets
         entry: python tools/prompt_budget.py
         language: python
         pass_filenames: false
-        files: ^(plugins/archlens/|skills/archlens/|tools/prompt_budget\.py$|docs/context-efficiency\.md$)
-      - id: archlens-handbook-check
-        name: archlens handbook check
-        entry: python plugins/archlens/scripts/archlens.py check --root . --strict --style
+        files: ^(plugins/docanchor/|skills/docanchor/|tools/prompt_budget\.py$|docs/context-efficiency\.md$)
+      - id: docanchor-handbook-check
+        name: docanchor handbook check
+        entry: python plugins/docanchor/scripts/docanchor.py check --root . --strict --style
         language: python
         pass_filenames: false
-        files: ^(docs/|plugins/archlens/scripts/)
-      - id: archlens-handbook-freshness
-        name: archlens handbook freshness
-        entry: python plugins/archlens/scripts/archlens.py status --root . --fail-on-stale
+        files: ^(docs/|plugins/docanchor/scripts/)
+      - id: docanchor-handbook-freshness
+        name: docanchor handbook freshness
+        entry: python plugins/docanchor/scripts/docanchor.py status --root . --fail-on-stale
         language: python
         pass_filenames: false
         always_run: true
         stages: [pre-push]
-      - id: archlens-example-check
-        name: archlens example check
-        entry: python plugins/archlens/scripts/archlens.py check --root examples/order-service --strict
+      - id: docanchor-example-check
+        name: docanchor example check
+        entry: python plugins/docanchor/scripts/docanchor.py check --root examples/order-service --strict
         language: python
         pass_filenames: false
-        files: ^(examples/order-service/|plugins/archlens/scripts/)
-      - id: archlens-unit-tests
-        name: archlens unit tests
+        files: ^(examples/order-service/|plugins/docanchor/scripts/)
+      - id: docanchor-unit-tests
+        name: docanchor unit tests
         entry: python -m unittest discover -s tests
         language: python
         pass_filenames: false

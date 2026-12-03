@@ -6,8 +6,8 @@ import sys
 
 
 ROOT = Path(__file__).resolve().parents[1]
-PLUGIN = ROOT / "plugins" / "archlens"
-PORTABLE = ROOT / "skills" / "archlens"
+PLUGIN = ROOT / "plugins" / "docanchor"
+PORTABLE = ROOT / "skills" / "docanchor"
 OPERATIONS = ("setup", "update", "check", "explain", "decide", "learn")
 
 
@@ -19,12 +19,12 @@ def workflow(name):
     body = parts[2].lstrip("\n")
     body = body.replace("${CLAUDE_PLUGIN_ROOT}", "<skill-dir>")
     body = body.replace("$ARGUMENTS", "the relevant part of the user's request")
-    body = body.replace("`/archlens:setup`", "the Archlens setup operation")
+    body = body.replace("`/docanchor:setup`", "the Docanchor setup operation")
     body = body.replace(
         "Claude Code loads a short handbook map at session start. For other agents,\n   offer",
         "This host may not load a handbook map at session start.\n   Offer",
     )
-    body = body.replace("Use the Archlens block already in context", "Use an Archlens context block already loaded")
+    body = body.replace("Use the Docanchor block already in context", "Use a Docanchor context block already loaded")
     if "${CLAUDE_PLUGIN_ROOT}" in body or "$ARGUMENTS" in body:
         raise ValueError(f"{name}: a Claude-specific placeholder remains")
     return body.encode("utf-8")
@@ -34,7 +34,7 @@ def expected_files():
     files = {
         Path("LICENSE"): (PLUGIN / "LICENSE").read_bytes(),
         Path("defaults.json"): (PLUGIN / "defaults.json").read_bytes(),
-        Path("scripts/archlens.py"): (PLUGIN / "scripts" / "archlens.py").read_bytes(),
+        Path("scripts/docanchor.py"): (PLUGIN / "scripts" / "docanchor.py").read_bytes(),
     }
     for path in sorted((PLUGIN / "references").glob("*.md")):
         files[Path("references") / path.name] = path.read_bytes()

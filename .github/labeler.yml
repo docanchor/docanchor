@@ -6,19 +6,19 @@
   - changed-files:
       - any-glob-to-any-file:
           - .claude-plugin/**
-          - plugins/archlens/**
+          - plugins/docanchor/**
 
 "area: skill":
   - changed-files:
       - any-glob-to-any-file:
-          - skills/archlens/**
+          - skills/docanchor/**
           - tools/sync_portable.py
 
 "area: checker":
   - changed-files:
       - any-glob-to-any-file:
-          - plugins/archlens/scripts/**
-          - skills/archlens/scripts/**
+          - plugins/docanchor/scripts/**
+          - skills/docanchor/scripts/**
           - .pre-commit-hooks.yaml
 
 "area: docs":

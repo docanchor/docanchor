@@ -51,9 +51,9 @@ jobs:
       - run: python -m unittest discover -s tests -v
       - run: python tools/prompt_budget.py
       - run: python tools/sync_portable.py --check
-      - run: python plugins/archlens/scripts/archlens.py check --root examples/order-service --strict
-      - run: python plugins/archlens/scripts/archlens.py check --root . --strict
-      - run: python plugins/archlens/scripts/archlens.py status --root . --fail-on-stale
+      - run: python plugins/docanchor/scripts/docanchor.py check --root examples/order-service --strict
+      - run: python plugins/docanchor/scripts/docanchor.py check --root . --strict
+      - run: python plugins/docanchor/scripts/docanchor.py status --root . --fail-on-stale
       - run: python tools/package_release.py
   diagrams:
     runs-on: ubuntu-latest
@@ -103,15 +103,15 @@ jobs:
         with:
           persist-credentials: false
       - name: Set isolated Claude configuration
-        run: echo "CLAUDE_CONFIG_DIR=$RUNNER_TEMP/archlens-claude" >> "$GITHUB_ENV"
+        run: echo "CLAUDE_CONFIG_DIR=$RUNNER_TEMP/docanchor-claude" >> "$GITHUB_ENV"
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '24'
       - run: npm install --global @anthropic-ai/claude-code@2.1.318 # zizmor: ignore[adhoc-packages] exact version; a CI-only tool that stays out of package.json
       - run: claude plugin validate . --strict
-      - run: claude plugin validate ./plugins/archlens --strict
+      - run: claude plugin validate ./plugins/docanchor --strict
       - run: claude plugin marketplace add "$GITHUB_WORKSPACE"
-      - run: claude plugin install archlens@archlens --scope user
+      - run: claude plugin install docanchor@docanchor --scope user
       - run: claude plugin list --json
   ci-passed:
     name: CI passed

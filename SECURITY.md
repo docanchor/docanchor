@@ -9,7 +9,7 @@
 
 ## Report a vulnerability
 
-Report privately through [GitHub private vulnerability reporting](https://github.com/tushar-mahalya/archlens/security/advisories/new).
+Report privately through [GitHub private vulnerability reporting](https://github.com/docanchor/docanchor/security/advisories/new).
 Include the affected version, distribution (plugin, portable skill, or checker), steps to reproduce, and impact.
 Do not post exploit details, credentials, or private repository content in a public issue or discussion.
 
@@ -23,7 +23,7 @@ These are goals of a volunteer project, not contractual commitments.
 
 ## Scope and design
 
-Archlens adds instructions and an optional read-only local checker.
+Docanchor adds instructions and an optional read-only local checker.
 It has no telemetry, remote renderer, automatic hook, or permission bypass.
 Your coding agent still processes selected content under its normal provider policy.
 
@@ -47,12 +47,12 @@ Keep normal permission prompts and organizational policies in place.
 
 ## Verify a release
 
-Each release publishes `archlens-<version>.zip` and `SHA256SUMS.txt`. Check the checksum and the
+Each release publishes `docanchor-<version>.zip` and `SHA256SUMS.txt`. Check the checksum and the
 provenance attestation, which proves the archive was built by this repository's release workflow:
 
 ```text
 sha256sum --check SHA256SUMS.txt          # macOS: shasum -a 256 --check SHA256SUMS.txt
-gh attestation verify archlens-<version>.zip --repo tushar-mahalya/archlens
+gh attestation verify docanchor-<version>.zip --repo docanchor/docanchor
 ```
 
 Releases up to 0.2.0 have checksums but no attestation.

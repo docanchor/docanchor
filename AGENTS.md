@@ -4,9 +4,9 @@ Guidance for AI coding agents working in this repository. Humans: see [CONTRIBUT
 
 ## What this is
 
-Archlens keeps an architecture handbook (`docs/architecture`) in step with the code. It ships as a
+Docanchor keeps an architecture handbook (`docs/architecture`) in step with the code. It ships as a
 Claude Code plugin, a portable Agent Skill, and a local checker. The checker,
-`plugins/archlens/scripts/archlens.py`, uses only the Python standard library and supports Python 3.9+.
+`plugins/docanchor/scripts/docanchor.py`, uses only the Python standard library and supports Python 3.9+.
 It makes no model calls and no network calls. Node is for development tooling only.
 
 ## Setup
@@ -24,9 +24,9 @@ pre-commit run --all-files                    # CI runs the same hooks
 python -m unittest discover -s tests          # tests run offline
 python tools/prompt_budget.py                 # loaded-instruction budgets
 python tools/sync_portable.py --check         # portable skill matches the plugin
-python plugins/archlens/scripts/archlens.py check --root . --strict
-python plugins/archlens/scripts/archlens.py check --root examples/order-service --strict
-python plugins/archlens/scripts/archlens.py status --root . --fail-on-stale
+python plugins/docanchor/scripts/docanchor.py check --root . --strict
+python plugins/docanchor/scripts/docanchor.py check --root examples/order-service --strict
+python plugins/docanchor/scripts/docanchor.py status --root . --fail-on-stale
 npm run test:diagrams && npm run test:skills  # after diagram or installer changes
 ```
 
@@ -35,10 +35,10 @@ There is no separate type checker. Fix findings; do not silence a check without 
 
 ## Layout
 
-- `plugins/archlens/`: the native plugin and the source of truth. `scripts/archlens.py` is the
+- `plugins/docanchor/`: the native plugin and the source of truth. `scripts/docanchor.py` is the
   checker, `scripts/hook.py` is the small hook entry, `skills/` holds the six workflows, and
   `references/` holds the shared references.
-- `skills/archlens/`: the portable skill. `SKILL.md` is edited by hand. Everything else is generated.
+- `skills/docanchor/`: the portable skill. `SKILL.md` is edited by hand. Everything else is generated.
 - `tools/`: release packaging, `sync_portable.py`, `prompt_budget.py`, and benchmarks.
 - `tests/`: unit tests (`unittest`) and the installer test (`test-skills-install.mjs`).
 - `docs/`: user documentation. `docs/architecture/` is this project's own handbook.
@@ -56,18 +56,18 @@ There is no separate type checker. Fix findings; do not silence a check without 
 - Contributors sign the [CLA](CLA.md) on their first PR. You cannot sign for them.
 - Pin every GitHub Action to a full commit SHA with a version comment. Pin pre-commit hooks to a
   frozen SHA (`pre-commit autoupdate --freeze`). Give each workflow least-privilege `permissions:`.
-- This repo documents itself with Archlens. After you change covered code, run `status`, review the
+- This repo documents itself with Docanchor. After you change covered code, run `status`, review the
   affected pages, then `sync --page <ID>` for the pages you checked. Commit
-  `docs/architecture/.archlens-state.json` with the change.
+  `docs/architecture/.docanchor-state.json` with the change.
 - Write in short, concrete sentences. No marketing words and no emoji.
 
 ## Rules for agents
 
 - Do not commit or print secrets, tokens, or private data. Tests must not need the network.
-- Do not edit generated files by hand: `skills/archlens/{scripts,references,workflows}`,
-  `skills/archlens/defaults.json`, `skills/archlens/LICENSE`, `docs/architecture/.archlens-state.json`,
-  and `dist/`. Change the source under `plugins/archlens/`, then run `python tools/sync_portable.py`
-  or `archlens.py sync`.
+- Do not edit generated files by hand: `skills/docanchor/{scripts,references,workflows}`,
+  `skills/docanchor/defaults.json`, `skills/docanchor/LICENSE`, `docs/architecture/.docanchor-state.json`,
+  and `dist/`. Change the source under `plugins/docanchor/`, then run `python tools/sync_portable.py`
+  or `docanchor.py sync`.
 - Keep the checker standard-library only. Do not add a Python dependency or a custom YAML parser.
 - Keep loaded instructions small. Run `tools/prompt_budget.py` after you change any prompt text.
 - Add a regression test for each bug fix. The test must fail without the fix, and its expected

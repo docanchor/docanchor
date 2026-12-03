@@ -1,5 +1,5 @@
-/* Archlens site: interactive examples and in-view motion. No dependencies.
-   Every verdict and query result below is recorded output of archlens.py 0.5.0. */
+/* Docanchor site: interactive examples and in-view motion. No dependencies.
+   Every verdict and query result below is recorded output of docanchor.py 0.5.0. */
 (function () {
   "use strict";
   var doc = document;
@@ -144,7 +144,7 @@
     var ALL = 21365;
     var data = {
       adr: {
-        cmd: "archlens.py query why json map instead of frontmatter",
+        cmd: "docanchor.py query why json map instead of frontmatter",
         out: ["docs/architecture/decisions/ADR-002.md:12-22  Choice implemented  (510 B)",
               "    Store metadata in one `map.json` file beside the handbook.",
               "docs/architecture/decisions/ADR-002.md:24-30  Consequences  (386 B)",
@@ -153,14 +153,14 @@
         note: "Two sections answer it: 896 bytes, about a twentieth of the handbook."
       },
       file: {
-        cmd: "archlens.py query --file plugins/archlens/hooks/hooks.json",
+        cmd: "docanchor.py query --file plugins/docanchor/hooks/hooks.json",
         out: ["docs/architecture/README.md:11-38  Context and main units  (1842 B)  [flowchart]",
               "Covered without a citation: docs/architecture/runtime.md, docs/architecture/decisions/ADR-003.md"],
         sections: 1842, page: 3748,
         note: "One section cites the file. Two more pages cover it without a link."
       },
       outline: {
-        cmd: "archlens.py query --page ARCH-DIST",
+        cmd: "docanchor.py query --page ARCH-DIST",
         out: ["docs/architecture/distribution.md:1-15  How does one source become a plugin and a portable skill?  (652 B)  [flowchart]",
               "  docs/architecture/distribution.md:17-30  Generation rules  (895 B)",
               "  docs/architecture/distribution.md:32-42  Enforcement and release  (776 B)"],

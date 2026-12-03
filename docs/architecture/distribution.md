@@ -1,7 +1,7 @@
 # How does one source become a plugin and a portable skill?
 
-The Claude plugin in `plugins/archlens/` is the single source of truth.
-A generator copies it into the portable Agent Skill in `skills/archlens/`.
+The Claude plugin in `plugins/docanchor/` is the single source of truth.
+A generator copies it into the portable Agent Skill in `skills/docanchor/`.
 Tests, pre-commit, and CI fail when the two copies drift.
 
 ```mermaid
@@ -20,11 +20,11 @@ The generator is [`tools/sync_portable.py`](../../tools/sync_portable.py).
 
 | Input | Output | Change |
 |---|---|---|
-| `plugins/archlens/skills/<op>/SKILL.md` | `skills/archlens/workflows/<op>.md` | Drops frontmatter. Replaces `${CLAUDE_PLUGIN_ROOT}` with `<skill-dir>` and `$ARGUMENTS` with "the relevant part of the user's request" |
-| `/archlens:setup` in a command | Same workflow | Becomes "the Archlens setup operation" |
+| `plugins/docanchor/skills/<op>/SKILL.md` | `skills/docanchor/workflows/<op>.md` | Drops frontmatter. Replaces `${CLAUDE_PLUGIN_ROOT}` with `<skill-dir>` and `$ARGUMENTS` with "the relevant part of the user's request" |
+| `/docanchor:setup` in a command | Same workflow | Becomes "the Docanchor setup operation" |
 | Claude-only sentences, such as the session map | Same workflow | Reworded for hosts without plugin hooks |
-| `references/*.md`, `scripts/archlens.py`, `defaults.json`, `LICENSE` | Same paths | Copied byte for byte |
-| Router `skills/archlens/SKILL.md` | Not generated | Maintained by hand; links each workflow once |
+| `references/*.md`, `scripts/docanchor.py`, `defaults.json`, `LICENSE` | Same paths | Copied byte for byte |
+| Router `skills/docanchor/SKILL.md` | Not generated | Maintained by hand; links each workflow once |
 
 `--check` reports missing, stale, unexpected, and symlinked resources without writing.
 It refuses to write through a symlink.

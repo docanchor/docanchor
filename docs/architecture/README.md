@@ -1,6 +1,6 @@
-# Understand Archlens
+# Understand Docanchor
 
-Archlens provides a Claude Code plugin, a portable Agent Skill, and a local checker.
+Docanchor provides a Claude Code plugin, a portable Agent Skill, and a local checker.
 Claude Code runs six plugin commands. Five run in isolated tasks, so exploration stays out of
 the main conversation. `learn` runs inline so the user can ask follow-up questions.
 Plugin hooks load a compact handbook map, point to pages, flag stale pages,
@@ -13,7 +13,7 @@ The checker reads local files and Git state without calling a model.
 ```mermaid
 flowchart LR
     U["User"] -->|"Architecture request"| C["Coding-agent host"]
-    C -->|"Native command or portable skill"| S["Archlens workflow"]
+    C -->|"Native command or portable skill"| S["Docanchor workflow"]
     S -->|"Conditional reads"| R["Shared references"]
     S -->|"Inspect and document"| P["User project"]
     S -->|"Optional local command"| K["Python checker"]
@@ -21,20 +21,20 @@ flowchart LR
     S -->|"Short result"| U
 ```
 
-The coding agent and the user's project are outside Archlens's implementation boundary.
+The coding agent and the user's project are outside Docanchor's implementation boundary.
 The skill is instructions, not a separate security sandbox.
-There is no Archlens server or database.
+There is no Docanchor server or database.
 
 | Unit | Responsibility | Source |
 |---|---|---|
 | Marketplace | Locate the installable plugin | [Catalog](../../.claude-plugin/marketplace.json) |
-| Plugin manifest | Name, version, and distribution metadata | [Manifest](../../plugins/archlens/.claude-plugin/plugin.json) |
-| Native skills | Select one isolated Claude workflow | [Commands](../../plugins/archlens/skills) |
-| Plugin hooks | Load the map at session start, point to pages, flag stale pages at stop, hold stale commits | [Hooks](../../plugins/archlens/hooks/hooks.json), [fast entry](../../plugins/archlens/scripts/hook.py) |
-| Portable skill | Route one operation for compatible hosts | [Portable skill](../../skills/archlens/SKILL.md) |
+| Plugin manifest | Name, version, and distribution metadata | [Manifest](../../plugins/docanchor/.claude-plugin/plugin.json) |
+| Native skills | Select one isolated Claude workflow | [Commands](../../plugins/docanchor/skills) |
+| Plugin hooks | Load the map at session start, point to pages, flag stale pages at stop, hold stale commits | [Hooks](../../plugins/docanchor/hooks/hooks.json), [fast entry](../../plugins/docanchor/scripts/hook.py) |
+| Portable skill | Route one operation for compatible hosts | [Portable skill](../../skills/docanchor/SKILL.md) |
 | Generator | Keep portable resources aligned with the native plugin | [Sync tool](../../tools/sync_portable.py) |
-| References | Evidence, config, writing, and page conventions | [References](../../plugins/archlens/references) |
-| Checker | Config, structural checks, freshness, sync, context map, section queries, pre-commit gate, impact, hooks | [Python tool](../../plugins/archlens/scripts/archlens.py) |
+| References | Evidence, config, writing, and page conventions | [References](../../plugins/docanchor/references) |
+| Checker | Config, structural checks, freshness, sync, context map, section queries, pre-commit gate, impact, hooks | [Python tool](../../plugins/docanchor/scripts/docanchor.py) |
 | Budget check | Prevent instruction growth and eager-loading additions | [Budget tool](../../tools/prompt_budget.py) |
 
 ## Reading path and coverage
@@ -51,7 +51,7 @@ There is no Archlens server or database.
 | How does it compare with alternatives? | [Benchmarks](../benchmarks.md) | Small question set; one repository |
 
 **Implementation observed:** links above.
-**Test evidence:** [checker tests](../../tests/test_archlens.py#L236-L357),
+**Test evidence:** [checker tests](../../tests/test_docanchor.py#L259-L380),
 [distribution tests](../../tests/test_distribution.py), and
 [installer tests](../../tests/test-skills-install.mjs).
 These documents are drafts. No human review is claimed.

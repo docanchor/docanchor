@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+### Renamed to Docanchor
+
+Archlens is now Docanchor. The repository moved to https://github.com/docanchor/docanchor and the
+website to https://docanchor.pages.dev/. Old GitHub URLs redirect.
+
+- The plugin, marketplace, portable skill, commands, and checker use the new name: `/docanchor:setup`,
+  `docanchor.py`, `skills/docanchor/`, and `plugins/docanchor/`.
+- The checker still reads the old names when the new ones are absent: `ARCHLENS_CONFIG`,
+  `archlens.json`, `archlens/config.json`, `.archlens.json`, `.archlens-state.json`, and an
+  `archlens:context` block in `AGENTS.md`. `check` notes old files, and the next `sync` renames the
+  state file.
+- The pre-commit hook IDs are `docanchor`, `docanchor-check`, and `docanchor-stale`. The old IDs
+  still work and are deprecated.
+- To move an existing install, see [Moving from Archlens](README.md#moving-from-archlens).
+
 ### Project
 
 - Review every pull request with CodeRabbit. Its settings are in `.coderabbit.yaml`.
@@ -158,7 +173,7 @@ Tested on a real 50,000-line monorepo (FastAPI, React/TypeScript, Modal) with 6,
 
 ### Website
 
-- The project website moved to https://archlens-docs.pages.dev/ on Cloudflare Pages and deploys on
+- The project website moved to https://docanchor.pages.dev/ on Cloudflare Pages and deploys on
   every push that changes `site/`. The GitHub Pages address is retired.
 
 ## 0.3.0 - 2026-11-08

@@ -3,31 +3,31 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Archlens: living architecture docs for Claude Code and AI coding agents</title>
+<title>Docanchor: living architecture docs for Claude Code and AI coding agents</title>
 <meta name="description" content="Claude Code plugin and Agent Skill that keeps architecture docs in sync: documentation drift detection, an AGENTS.md page map, and Codex and Cursor support.">
 <meta name="theme-color" content="#F2EEE4" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0B1C33" media="(prefers-color-scheme: dark)">
 <meta name="color-scheme" content="light dark">
 <!-- SITE URL: the only absolute URLs in this file. Change all four lines marked "site-url"
      when a custom domain is added (see docs/website.md). Crawlers need an absolute og:image. -->
-<link rel="canonical" href="https://archlens-docs.pages.dev/"><!-- site-url -->
-<meta property="og:url" content="https://archlens-docs.pages.dev/"><!-- site-url -->
-<meta property="og:image" content="https://archlens-docs.pages.dev/og.png"><!-- site-url -->
-<meta name="twitter:image" content="https://archlens-docs.pages.dev/og.png"><!-- site-url -->
+<link rel="canonical" href="https://docanchor.pages.dev/"><!-- site-url -->
+<meta property="og:url" content="https://docanchor.pages.dev/"><!-- site-url -->
+<meta property="og:image" content="https://docanchor.pages.dev/og.png"><!-- site-url -->
+<meta name="twitter:image" content="https://docanchor.pages.dev/og.png"><!-- site-url -->
 <!-- site-url: the "url" in the SoftwareApplication JSON-LD below also changes with a custom domain. -->
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="Archlens">
+<meta property="og:site_name" content="Docanchor">
 <meta property="og:locale" content="en_US">
-<meta property="og:title" content="Archlens: living architecture docs for Claude Code and AI coding agents">
+<meta property="og:title" content="Docanchor: living architecture docs for Claude Code and AI coding agents">
 <meta property="og:description" content="A page map of the whole project in a few hundred tokens. Stale pages flagged by a local script, refreshed by an isolated update in the same commit as the code. Claude Code plugin and portable Agent Skill.">
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Archlens drawing sheet with a SYNCED stamp and three measured results.">
+<meta property="og:image:alt" content="Docanchor drawing sheet with a SYNCED stamp and three measured results.">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Archlens: living architecture docs for Claude Code and AI coding agents">
+<meta name="twitter:title" content="Docanchor: living architecture docs for Claude Code and AI coding agents">
 <meta name="twitter:description" content="A page map of the whole project in a few hundred tokens. Stale pages flagged by a local script, refreshed by an isolated update in the same commit as the code.">
-<meta name="twitter:image:alt" content="Archlens drawing sheet with a SYNCED stamp and three measured results.">
+<meta name="twitter:image:alt" content="Docanchor drawing sheet with a SYNCED stamp and three measured results.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="manifest" href="site.webmanifest">
 <link rel="alternate" type="text/plain" href="llms.txt" title="LLM summary">
@@ -38,8 +38,8 @@
   "SoftwareApplication",
   "SoftwareSourceCode"
  ],
- "name": "Archlens",
- "url": "https://archlens-docs.pages.dev/",
+ "name": "Docanchor",
+ "url": "https://docanchor.pages.dev/",
  "description": "Living architecture docs for Claude Code and AI coding agents. A Claude Code plugin and portable Agent Skill that keeps architecture documentation in sync with code: local documentation drift detection on cited functions and line ranges, updates in the same commit as the code, and a compact page map for agents through a session hook or AGENTS.md.",
  "applicationCategory": "DeveloperApplication",
  "operatingSystem": "macOS, Linux, Windows",
@@ -51,10 +51,10 @@
   "price": "0",
   "priceCurrency": "USD"
  },
- "codeRepository": "https://github.com/tushar-mahalya/archlens",
+ "codeRepository": "https://github.com/docanchor/docanchor",
  "programmingLanguage": "Python",
  "sameAs": [
-  "https://github.com/tushar-mahalya/archlens"
+  "https://github.com/docanchor/docanchor"
  ],
  "keywords": "Claude Code plugin, Agent Skill, architecture documentation, living documentation, documentation drift detection, AGENTS.md, Codex, Cursor, GitHub Copilot, Gemini CLI",
  "author": {
@@ -71,18 +71,18 @@
  "mainEntity": [
   {
    "@type": "Question",
-   "name": "What is Archlens?",
+   "name": "What is Docanchor?",
    "acceptedAnswer": {
     "@type": "Answer",
-    "text": "Archlens is a Claude Code plugin and a portable Agent Skill that keeps architecture docs in sync with your code. It writes a small, source-linked handbook or adopts the docs you already have. A local script flags pages whose cited code changed, and an isolated task updates them, by default in the same commit as the code. It also gives your coding agent a page map of the project in a few hundred tokens."
+    "text": "Docanchor is a Claude Code plugin and a portable Agent Skill that keeps architecture docs in sync with your code. It writes a small, source-linked handbook or adopts the docs you already have. A local script flags pages whose cited code changed, and an isolated task updates them, by default in the same commit as the code. It also gives your coding agent a page map of the project in a few hundred tokens."
    }
   },
   {
    "@type": "Question",
-   "name": "How is Archlens different from DeepWiki or OpenWiki?",
+   "name": "How is Docanchor different from DeepWiki or OpenWiki?",
    "acceptedAnswer": {
     "@type": "Answer",
-    "text": "DeepWiki regenerates a hosted wiki and serves it through the web and MCP. OpenWiki ties claims to line-range evidence and updates through a manual run or a scheduled CI pull request. Archlens keeps the docs in your repository, detects drift on the exact functions and line ranges each page cites with a local script and no model, and updates only the stale pages. Its always-loaded map has a byte budget that CI enforces. The field survey compares more tools; vendor claims there are as published."
+    "text": "DeepWiki regenerates a hosted wiki and serves it through the web and MCP. OpenWiki ties claims to line-range evidence and updates through a manual run or a scheduled CI pull request. Docanchor keeps the docs in your repository, detects drift on the exact functions and line ranges each page cites with a local script and no model, and updates only the stale pages. Its always-loaded map has a byte budget that CI enforces. The field survey compares more tools; vendor claims there are as published."
    }
   },
   {
@@ -98,7 +98,7 @@
    "name": "Does it need a server, an API key, or send telemetry?",
    "acceptedAnswer": {
     "@type": "Answer",
-    "text": "No. Archlens has no server, no telemetry, and makes no network calls. The Claude Code plugin needs no API key or Node installation; Python 3.9+ enables the hooks and checks. Your agent’s normal subscription or API usage and provider policy still apply. The skills CLI that installs the portable skill has its own telemetry; set DISABLE_TELEMETRY=1 to opt out."
+    "text": "No. Docanchor has no server, no telemetry, and makes no network calls. The Claude Code plugin needs no API key or Node installation; Python 3.9+ enables the hooks and checks. Your agent’s normal subscription or API usage and provider policy still apply. The skills CLI that installs the portable skill has its own telemetry; set DISABLE_TELEMETRY=1 to opt out."
    }
   },
   {
@@ -114,7 +114,7 @@
    "name": "Does it work with the docs I already have?",
    "acceptedAnswer": {
     "@type": "Answer",
-    "text": "Yes. In a project with architecture docs, /archlens:setup adopt, the default then, maps them where they live, fixes statements the code contradicts with minimal edits, adds pages only for real gaps, and uses your decision-record folder and numbering. Mapped docs get the same checks and freshness tracking as new pages."
+    "text": "Yes. In a project with architecture docs, /docanchor:setup adopt, the default then, maps them where they live, fixes statements the code contradicts with minimal edits, adds pages only for real gaps, and uses your decision-record folder and numbering. Mapped docs get the same checks and freshness tracking as new pages."
    }
   },
   {
@@ -122,13 +122,13 @@
    "name": "How do I install it?",
    "acceptedAnswer": {
     "@type": "Answer",
-    "text": "In Claude Code, run /plugin marketplace add tushar-mahalya/archlens, then /plugin install archlens@archlens, then /archlens:setup. For other agents, run npx skills@1.7.6 add tushar-mahalya/archlens --skill archlens --agent codex --copy --yes in the project, and replace codex with your agent."
+    "text": "In Claude Code, run /plugin marketplace add docanchor/docanchor, then /plugin install docanchor@docanchor, then /docanchor:setup. For other agents, run npx skills@1.7.6 add docanchor/docanchor --skill docanchor --agent codex --copy --yes in the project, and replace codex with your agent."
    }
   }
  ]
 }
 </script>
-<script>try{var t=localStorage.getItem("archlens-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}document.documentElement.classList.add("js")</script>
+<script>try{var t=localStorage.getItem("docanchor-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}document.documentElement.classList.add("js")</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;800;900&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&amp;display=swap">
@@ -140,9 +140,9 @@
 <a class="skip" href="#main">Skip to content</a>
 
 <header class="topbar">
-  <a class="brand" href="#a-000" aria-label="Archlens, cover sheet">
+  <a class="brand" href="#a-000" aria-label="Docanchor, cover sheet">
     <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><circle cx="14" cy="16" r="10"/><path d="M4 16h20"/><path class="brand-arrow" d="M24 9l7 7-7 7z"/></svg>
-    <span class="brand-word">Archlens</span>
+    <span class="brand-word">Docanchor</span>
     <span class="brand-rev">Rev 0.5.0</span>
   </a>
   <nav class="sheet-nav" aria-label="Sheet index">
@@ -163,7 +163,7 @@
       <span class="theme-label">Blueprint</span>
     </button>
     <a class="gh" href="docs/">Guide</a>
-    <a class="gh" href="https://github.com/tushar-mahalya/archlens"><span class="vh">Archlens source on </span>GitHub</a>
+    <a class="gh" href="https://github.com/docanchor/docanchor"><span class="vh">Docanchor source on </span>GitHub</a>
   </div>
 </header>
 
@@ -212,7 +212,7 @@
     <figcaption class="detail-head">
       <span class="bubble" aria-hidden="true"><span>1</span><span>A-000</span></span>
       <span class="detail-title" id="coupling-title">Try it: change the code, watch the page</span>
-      <span class="detail-note">Real files from <a href="https://github.com/tushar-mahalya/archlens/tree/main/examples/order-service">examples/order-service</a></span>
+      <span class="detail-note">Real files from <a href="https://github.com/docanchor/docanchor/tree/main/examples/order-service">examples/order-service</a></span>
     </figcaption>
 
     <div class="coupling-grid">
@@ -271,7 +271,7 @@
 
       <details class="panel panel-map" id="map-panel">
         <summary class="panel-head"><span class="panel-kind">Page map</span><span class="panel-path">what the agent sees at session start</span><span class="panel-meta"><span id="map-bytes">1,131</span> bytes</span></summary>
-<pre class="map" id="map-text"><span class="map-h">## Architecture handbook (Archlens)</span>
+<pre class="map" id="map-text"><span class="map-h">## Architecture handbook (Docanchor)</span>
 Pages live in `docs/architecture/` (6 pages, <span id="map-count">0 stale</span>). Use them to find the right code fast and to learn why it is built this way. Pages summarize; source is authoritative: confirm names, limits, and behavior in the linked source before you answer or change code. STALE means evidence the page cites changed after the last doc sync. After an architectural change, update the affected pages.
 
 - `README.md` Understand the order example: The library stores an order and returns its ID. [covers order_service.py]<span class="map-flag" data-flag=" STALE: 1 cited change"></span>
@@ -299,7 +299,7 @@ Pages live in `docs/architecture/` (6 pages, <span id="map-count">0 stale</span>
   </figure>
 
   <div class="title-block" aria-hidden="true">
-    <div><b>Project</b>Archlens</div><div><b>Title</b>Cover</div><div><b>Sheet</b><i>A-000</i></div><div><b>Rev</b>0.5.0</div>
+    <div><b>Project</b>Docanchor</div><div><b>Title</b>Cover</div><div><b>Sheet</b><i>A-000</i></div><div><b>Rev</b>0.5.0</div>
     <div><b>Drawn</b>agent</div><div><b>Checked</b>you</div><div class="tb-wide"><b>Scale</b>1 page = 1 question</div>
   </div>
 </div>
@@ -313,7 +313,7 @@ Pages live in `docs/architecture/` (6 pages, <span id="map-count">0 stale</span>
     <p class="sheet-id"><span class="sheet-no">A-101</span><span class="sheet-name">Why</span></p>
     <div class="sheet-heading">
       <h2 id="h-a-101">Docs rot in a week. Agents start cold every session.</h2>
-      <p class="lede">Archlens ties each page to the code it cites, so a script can tell which page drifted and your agent knows where to look.</p>
+      <p class="lede">Docanchor ties each page to the code it cites, so a script can tell which page drifted and your agent knows where to look.</p>
     </div>
   </header>
 
@@ -392,7 +392,7 @@ Pages live in `docs/architecture/` (6 pages, <span id="map-count">0 stale</span>
 
 
   <div class="title-block" aria-hidden="true">
-    <div><b>Project</b>Archlens</div><div><b>Title</b>Why</div><div><b>Sheet</b><i>A-101</i></div><div><b>Rev</b>0.5.0</div>
+    <div><b>Project</b>Docanchor</div><div><b>Title</b>Why</div><div><b>Sheet</b><i>A-101</i></div><div><b>Rev</b>0.5.0</div>
     <div><b>Drawn</b>agent</div><div><b>Checked</b>you</div><div class="tb-wide"><b>Scale</b>1 page = 1 question</div>
   </div>
 </div>
@@ -417,7 +417,7 @@ Pages live in `docs/architecture/` (6 pages, <span id="map-count">0 stale</span>
         <span class="detail-note">Hover or focus a callout</span>
       </figcaption>
       <svg class="loop-svg loop-wide" viewBox="0 0 960 470" role="img" aria-labelledby="loop-wide-t loop-wide-d">
-        <title id="loop-wide-t">The Archlens freshness loop</title>
+        <title id="loop-wide-t">The Docanchor freshness loop</title>
         <desc id="loop-wide-d">Session start loads the page map with stale flags. The agent works and edits covered code. The Stop hook flags stale pages when a turn ends, and the commit gate holds a commit that would leave pages stale. Update reviews them in an isolated task. Sync records the new baseline, code and docs commit together, and the next session starts from there.</desc>
         <g class="dimg">
           <path class="ln thin" pathLength="1" d="M24 52V22M244 52V22M24 30H244"/>
@@ -483,7 +483,7 @@ Pages live in `docs/architecture/` (6 pages, <span id="map-count">0 stale</span>
       </svg>
 
       <svg class="loop-svg loop-tall" viewBox="0 0 340 830" role="img" aria-labelledby="loop-tall-t">
-        <title id="loop-tall-t">The Archlens freshness loop, vertical layout: session start, agent works, commit gate, update, sync, then code and docs commit together and the loop returns to session start.</title>
+        <title id="loop-tall-t">The Docanchor freshness loop, vertical layout: session start, agent works, commit gate, update, sync, then code and docs commit together and the loop returns to session start.</title>
         <g class="dimg">
           <path class="ln thin" pathLength="1" d="M60 56V26M300 56V26M60 34H300"/>
           <path class="ln" pathLength="1" d="M55 39l10-10M295 39l10-10"/>
@@ -545,12 +545,12 @@ Pages live in `docs/architecture/` (6 pages, <span id="map-count">0 stale</span>
     <div>
       <h3 class="label">Six commands</h3>
       <ul class="cmds">
-        <li><code>/archlens:setup</code><span>Write a handbook, or adopt your docs</span></li>
-        <li><code>/archlens:update</code><span>Refresh stale pages</span></li>
-        <li><code>/archlens:check</code><span>Audit links, evidence, diagrams</span></li>
-        <li><code>/archlens:explain</code><span>Trace one flow with a diagram</span></li>
-        <li><code>/archlens:decide</code><span>Draft a decision record</span></li>
-        <li><code>/archlens:learn</code><span>Tour, quiz, or ask the codebase</span></li>
+        <li><code>/docanchor:setup</code><span>Write a handbook, or adopt your docs</span></li>
+        <li><code>/docanchor:update</code><span>Refresh stale pages</span></li>
+        <li><code>/docanchor:check</code><span>Audit links, evidence, diagrams</span></li>
+        <li><code>/docanchor:explain</code><span>Trace one flow with a diagram</span></li>
+        <li><code>/docanchor:decide</code><span>Draft a decision record</span></li>
+        <li><code>/docanchor:learn</code><span>Tour, quiz, or ask the codebase</span></li>
       </ul>
       <p class="small">Five run in an isolated task, so exploration never fills your conversation. <a href="docs/#commands">Command guide</a></p>
     </div>
@@ -558,7 +558,7 @@ Pages live in `docs/architecture/` (6 pages, <span id="map-count">0 stale</span>
 
 
   <div class="title-block" aria-hidden="true">
-    <div><b>Project</b>Archlens</div><div><b>Title</b>How</div><div><b>Sheet</b><i>A-201</i></div><div><b>Rev</b>0.5.0</div>
+    <div><b>Project</b>Docanchor</div><div><b>Title</b>How</div><div><b>Sheet</b><i>A-201</i></div><div><b>Rev</b>0.5.0</div>
     <div><b>Drawn</b>agent</div><div><b>Checked</b>you</div><div class="tb-wide"><b>Scale</b>1 page = 1 question</div>
   </div>
 </div>
@@ -571,7 +571,7 @@ Pages live in `docs/architecture/` (6 pages, <span id="map-count">0 stale</span>
     <p class="sheet-id"><span class="sheet-no">A-301</span><span class="sheet-name">Try</span></p>
     <div class="sheet-heading">
       <h2 id="h-a-301">Poke it. Every answer below is real output.</h2>
-      <p class="lede">Three things Archlens does that you can test here: judge an edit, find one section, and teach you the code.</p>
+      <p class="lede">Three things Docanchor does that you can test here: judge an edit, find one section, and teach you the code.</p>
     </div>
   </header>
 
@@ -608,12 +608,12 @@ Pages live in `docs/architecture/` (6 pages, <span id="map-count">0 stale</span>
             <p class="verdict-why">The page matches its baseline.</p>
           </div>
           <div class="term lab-term">
-            <p class="term-bar"><span>archlens.py status</span></p>
+            <p class="term-bar"><span>docanchor.py status</span></p>
             <pre class="term-body" id="drift-term">6 fresh, 0 stale, 0 review, 0 unsynced.</pre>
           </div>
         </div>
       </div>
-      <p class="fineprint">Verdicts are the real output of Archlens 0.5.0 for each edit on the order example. Lines 23–24 are left out of the excerpt.</p>
+      <p class="fineprint">Verdicts are the real output of Docanchor 0.5.0 for each edit on the order example. Lines 23–24 are left out of the excerpt.</p>
     </div>
 
     <div class="tabpanel lab-panel" id="lab-query" role="tabpanel" aria-labelledby="lab-tab-query" tabindex="0">
@@ -636,11 +636,11 @@ Pages live in `docs/architecture/` (6 pages, <span id="map-count">0 stale</span>
           <p class="small" id="query-note"></p>
         </div>
       </div>
-      <p class="fineprint">Real output of <code>archlens.py query</code> on the Archlens repository at 0.5.0. Word match only: no model and no embeddings.</p>
+      <p class="fineprint">Real output of <code>docanchor.py query</code> on the Docanchor repository at 0.5.0. Word match only: no model and no embeddings.</p>
     </div>
 
     <div class="tabpanel lab-panel" id="lab-learn" role="tabpanel" aria-labelledby="lab-tab-learn" tabindex="0">
-      <p class="lab-ask"><code>/archlens:learn</code> tutors you from the handbook: ask a question, take a tour, or quiz yourself.</p>
+      <p class="lab-ask"><code>/docanchor:learn</code> tutors you from the handbook: ask a question, take a tour, or quiz yourself.</p>
       <div class="split learn">
 <figure class="quiz" id="quiz" aria-labelledby="quiz-title">
       <figcaption class="detail-head">
@@ -649,9 +649,9 @@ Pages live in `docs/architecture/` (6 pages, <span id="map-count">0 stale</span>
       </figcaption>
       <p class="illustration-flag">Illustration · scripted in this page, not a live model</p>
       <div class="transcript">
-        <p class="turn turn-you"><span class="who">you</span><code>/archlens:learn quiz data flow</code></p>
+        <p class="turn turn-you"><span class="who">you</span><code>/docanchor:learn quiz data flow</code></p>
         <div class="turn turn-tutor" id="quiz-turn">
-          <span class="who">archlens</span>
+          <span class="who">docanchor</span>
           <div class="quiz-body" id="quiz-body">
             <p class="q-count">Question 1 of 3</p>
             <p class="q">A caller submits request key <code>request-1</code> twice, both times with SKU <code>BOOK</code> and quantity 2. What does the second call return?</p>
@@ -662,7 +662,7 @@ Pages live in `docs/architecture/` (6 pages, <span id="map-count">0 stale</span>
               <li>It raises <code>ValueError</code></li>
             </ol>
             <details class="static-answer"><summary>Show the graded answer</summary>
-              <p><b>B.</b> The insert uses <code>ON CONFLICT(request_key) DO NOTHING</code>, then reads the row for that key. The data matches, so the function returns the existing ID. See <a href="https://github.com/tushar-mahalya/archlens/blob/main/examples/order-service/docs/architecture/runtime/submit-order.md">runtime/submit-order.md</a>, rule 5.</p>
+              <p><b>B.</b> The insert uses <code>ON CONFLICT(request_key) DO NOTHING</code>, then reads the row for that key. The data matches, so the function returns the existing ID. See <a href="https://github.com/docanchor/docanchor/blob/main/examples/order-service/docs/architecture/runtime/submit-order.md">runtime/submit-order.md</a>, rule 5.</p>
             </details>
           </div>
         </div>
@@ -680,7 +680,7 @@ Pages live in `docs/architecture/` (6 pages, <span id="map-count">0 stale</span>
 
 
   <div class="title-block" aria-hidden="true">
-    <div><b>Project</b>Archlens</div><div><b>Title</b>Try</div><div><b>Sheet</b><i>A-301</i></div><div><b>Rev</b>0.5.0</div>
+    <div><b>Project</b>Docanchor</div><div><b>Title</b>Try</div><div><b>Sheet</b><i>A-301</i></div><div><b>Rev</b>0.5.0</div>
     <div><b>Drawn</b>agent</div><div><b>Checked</b>you</div><div class="tb-wide"><b>Scale</b>1 page = 1 question</div>
   </div>
 </div>
@@ -733,7 +733,7 @@ Pages live in `docs/architecture/` (6 pages, <span id="map-count">0 stale</span>
       <p class="stat-l">fewer input tokens</p>
       <div class="cmp" style="--r:.6915">
         <span class="cmp-k">no handbook</span><span class="cmp-bar"></span><span class="cmp-v">24,952</span>
-        <span class="cmp-k">archlens</span><span class="cmp-bar cmp-part"></span><span class="cmp-v">17,253</span>
+        <span class="cmp-k">docanchor</span><span class="cmp-bar cmp-part"></span><span class="cmp-v">17,253</span>
       </div>
     </div>
     <div class="stat">
@@ -741,7 +741,7 @@ Pages live in `docs/architecture/` (6 pages, <span id="map-count">0 stale</span>
       <p class="stat-l">fewer turns</p>
       <div class="cmp" style="--r:.7381">
         <span class="cmp-k">no handbook</span><span class="cmp-bar"></span><span class="cmp-v">4.2</span>
-        <span class="cmp-k">archlens</span><span class="cmp-bar cmp-part"></span><span class="cmp-v">3.1</span>
+        <span class="cmp-k">docanchor</span><span class="cmp-bar cmp-part"></span><span class="cmp-v">3.1</span>
       </div>
     </div>
     <div class="stat">
@@ -749,7 +749,7 @@ Pages live in `docs/architecture/` (6 pages, <span id="map-count">0 stale</span>
       <p class="stat-l">lower cost per answer</p>
       <div class="cmp" style="--r:.6818">
         <span class="cmp-k">no handbook</span><span class="cmp-bar"></span><span class="cmp-v">$0.022</span>
-        <span class="cmp-k">archlens</span><span class="cmp-bar cmp-part"></span><span class="cmp-v">$0.015</span>
+        <span class="cmp-k">docanchor</span><span class="cmp-bar cmp-part"></span><span class="cmp-v">$0.015</span>
       </div>
     </div>
     <div class="stat">
@@ -757,7 +757,7 @@ Pages live in `docs/architecture/` (6 pages, <span id="map-count">0 stale</span>
       <p class="stat-l">less time per answer</p>
       <div class="cmp" style="--r:.7292">
         <span class="cmp-k">no handbook</span><span class="cmp-bar"></span><span class="cmp-v">9.6 s</span>
-        <span class="cmp-k">archlens</span><span class="cmp-bar cmp-part"></span><span class="cmp-v">7.0 s</span>
+        <span class="cmp-k">docanchor</span><span class="cmp-bar cmp-part"></span><span class="cmp-v">7.0 s</span>
       </div>
     </div>
   </div>
@@ -771,7 +771,7 @@ Pages live in `docs/architecture/` (6 pages, <span id="map-count">0 stale</span>
       <div class="ci-plot" style="--lo:70;--hi:100">
         <div class="ci-row"><span class="ci-k">no handbook</span><span class="ci-track"><span class="ci-range" style="--a:79;--b:94"></span><span class="ci-pt" style="--p:86"></span></span><span class="ci-v">86% <small>(79–94)</small></span></div>
         <div class="ci-row"><span class="ci-k">handbook only</span><span class="ci-track"><span class="ci-range" style="--a:76;--b:92"></span><span class="ci-pt" style="--p:84"></span></span><span class="ci-v">84% <small>(76–92)</small></span></div>
-        <div class="ci-row ci-key"><span class="ci-k">archlens</span><span class="ci-track"><span class="ci-range" style="--a:82;--b:95"></span><span class="ci-pt" style="--p:89"></span></span><span class="ci-v">89% <small>(82–95)</small></span></div>
+        <div class="ci-row ci-key"><span class="ci-k">docanchor</span><span class="ci-track"><span class="ci-range" style="--a:82;--b:95"></span><span class="ci-pt" style="--p:89"></span></span><span class="ci-v">89% <small>(82–95)</small></span></div>
         <div class="ci-axis" aria-hidden="true"><span style="--p:70">70%</span><span style="--p:80">80%</span><span style="--p:90">90%</span><span style="--p:100">100%</span></div>
       </div>
     </figure>
@@ -786,17 +786,17 @@ Pages live in `docs/architecture/` (6 pages, <span id="map-count">0 stale</span>
     <summary>How it compares with other tools</summary>
     <div class="table-scroll">
       <table class="schedule schedule-compact compare">
-        <thead><tr><th scope="col"></th><th scope="col">Archlens</th><th scope="col">OpenWiki</th><th scope="col">deepwiki-skill</th><th scope="col">DeepWiki</th></tr></thead>
+        <thead><tr><th scope="col"></th><th scope="col">Docanchor</th><th scope="col">OpenWiki</th><th scope="col">deepwiki-skill</th><th scope="col">DeepWiki</th></tr></thead>
         <tbody>
           <tr><th scope="row">Drift detection</th><td>Cited symbols and line ranges, no model</td><td>Claim evidence, skips the model when clean</td><td>Model-driven update</td><td>Hosted regeneration</td></tr>
           <tr><th scope="row">Moved code</th><td>Links rewritten automatically</td><td>Not stated</td><td>Not stated</td><td>Not applicable</td></tr>
-          <tr><th scope="row">Always-loaded cost</th><td>178 B, plus a map of at most 3 KB</td><td><code>AGENTS.md</code> block, size not stated</td><td>About 526 B, plus up to 70 KB per task</td><td>MCP tools</td></tr>
+          <tr><th scope="row">Always-loaded cost</th><td>180 B, plus a map of at most 3 KB</td><td><code>AGENTS.md</code> block, size not stated</td><td>About 526 B, plus up to 70 KB per task</td><td>MCP tools</td></tr>
           <tr><th scope="row">Published benchmark</th><td>Yes, with a failed run</td><td>Claim-accuracy replay</td><td>None</td><td>None</td></tr>
           <tr><th scope="row">Runs</th><td>Locally, MIT, no telemetry</td><td>Locally, MIT</td><td>Locally, MIT</td><td>Hosted</td></tr>
         </tbody>
       </table>
     </div>
-    <p class="small">From each project's published documentation on 8 November 2026, not from measurement. OpenWiki and repowise have far larger communities, and code-graph tools answer "who calls this" better. <a href="https://github.com/tushar-mahalya/archlens/blob/main/docs/benchmarks.md#1-how-archlens-compares">Full survey</a></p>
+    <p class="small">From each project's published documentation on 8 November 2026, not from measurement. OpenWiki and repowise have far larger communities, and code-graph tools answer "who calls this" better. <a href="https://github.com/docanchor/docanchor/blob/main/docs/benchmarks.md#1-how-docanchor-compares">Full survey</a></p>
   </details>
 
   <details class="fold">
@@ -807,12 +807,12 @@ Pages live in `docs/architecture/` (6 pages, <span id="map-count">0 stale</span>
       <li>The drift benchmark makes one edit at a time. It tests citations, not whether a page's prose is right.</li>
       <li>A stale flag means "check this page". It does not prove the prose is wrong.</li>
     </ul>
-    <p class="small"><a href="https://github.com/tushar-mahalya/archlens/blob/main/docs/benchmarks.md">Method, raw data, and how to rerun every number</a></p>
+    <p class="small"><a href="https://github.com/docanchor/docanchor/blob/main/docs/benchmarks.md">Method, raw data, and how to rerun every number</a></p>
   </details>
 
 
   <div class="title-block" aria-hidden="true">
-    <div><b>Project</b>Archlens</div><div><b>Title</b>Proof</div><div><b>Sheet</b><i>A-401</i></div><div><b>Rev</b>0.5.0</div>
+    <div><b>Project</b>Docanchor</div><div><b>Title</b>Proof</div><div><b>Sheet</b><i>A-401</i></div><div><b>Rev</b>0.5.0</div>
     <div><b>Drawn</b>agent</div><div><b>Checked</b>you</div><div class="tb-wide"><b>Scale</b>1 page = 1 question</div>
   </div>
 </div>
@@ -845,38 +845,38 @@ Pages live in `docs/architecture/` (6 pages, <span id="map-count">0 stale</span>
 
     <div class="tabpanel" id="panel-claude" role="tabpanel" aria-labelledby="tab-claude" tabindex="0">
       <h3 class="tabpanel-title">Claude Code plugin</h3>
-      <p>Run these <strong>inside Claude Code</strong>. Choose <strong>user scope</strong> when asked, so Archlens works in every project.</p>
-      <div class="code-block"><pre><code>/plugin marketplace add tushar-mahalya/archlens
-/plugin install archlens@archlens
-/archlens:setup</code></pre></div>
-      <p>That is all. If the project already has architecture docs, setup adopts them where they live (<code>/archlens:setup adopt</code>, the default then). Otherwise, or with <code>/archlens:setup new</code>, it writes a handbook under <code>docs/architecture/</code>. It records a freshness baseline. From then on the docs update once per commit, in the same commit as the code. You add nothing to <code>CLAUDE.md</code>.</p>
+      <p>Run these <strong>inside Claude Code</strong>. Choose <strong>user scope</strong> when asked, so Docanchor works in every project.</p>
+      <div class="code-block"><pre><code>/plugin marketplace add docanchor/docanchor
+/plugin install docanchor@docanchor
+/docanchor:setup</code></pre></div>
+      <p>That is all. If the project already has architecture docs, setup adopts them where they live (<code>/docanchor:setup adopt</code>, the default then). Otherwise, or with <code>/docanchor:setup new</code>, it writes a handbook under <code>docs/architecture/</code>. It records a freshness baseline. From then on the docs update once per commit, in the same commit as the code. You add nothing to <code>CLAUDE.md</code>.</p>
     </div>
 
     <div class="tabpanel" id="panel-skills" role="tabpanel" aria-labelledby="tab-skills" tabindex="0">
       <h3 class="tabpanel-title">Codex, Cursor, Copilot, Gemini CLI, and others</h3>
       <p>The portable Agent Skill installs with skills.sh. In the project directory, with Node.js 22.20+ and Git:</p>
-      <div class="code-block"><pre><code>npx skills@1.7.6 add tushar-mahalya/archlens --skill archlens --agent codex --copy --yes</code></pre></div>
+      <div class="code-block"><pre><code>npx skills@1.7.6 add docanchor/docanchor --skill docanchor --agent codex --copy --yes</code></pre></div>
       <p>Replace <code>codex</code> with <code>cursor</code>, <code>github-copilot</code>, <code>gemini-cli</code>, <code>opencode</code>, <code>roo</code>, or <code>devin</code>, or add <code>--global</code> for a user-level installation. Then ask your agent:</p>
-      <blockquote class="prompt">Use the Archlens skill to set up architecture documentation for this project.</blockquote>
-      <p>Setup offers to write the page map into <code>AGENTS.md</code>, which these agents read every session. To write it yourself, set <code>{ "contextFile": "AGENTS.md" }</code> in <code>.archlens.json</code> and run:</p>
-      <div class="code-block"><pre><code>python &lt;skill-dir&gt;/scripts/archlens.py context --root . --write</code></pre></div>
+      <blockquote class="prompt">Use the Docanchor skill to set up architecture documentation for this project.</blockquote>
+      <p>Setup offers to write the page map into <code>AGENTS.md</code>, which these agents read every session. To write it yourself, set <code>{ "contextFile": "AGENTS.md" }</code> in <code>.docanchor.json</code> and run:</p>
+      <div class="code-block"><pre><code>python &lt;skill-dir&gt;/scripts/docanchor.py context --root . --write</code></pre></div>
     </div>
 
     <div class="tabpanel" id="panel-git" role="tabpanel" aria-labelledby="tab-git" tabindex="0">
       <h3 class="tabpanel-title">Git hooks with pre-commit</h3>
-      <p>Works with any editor or agent. Add Archlens to <code>.pre-commit-config.yaml</code>:</p>
+      <p>Works with any editor or agent. Add Docanchor to <code>.pre-commit-config.yaml</code>:</p>
       <div class="code-block"><pre><code>repos:
-  - repo: https://github.com/tushar-mahalya/archlens
+  - repo: https://github.com/docanchor/docanchor
     rev: v0.5.0
     hooks:
-      - id: archlens   # one gate: fix moved links, check structure, stop when cited code changed</code></pre></div>
+      - id: docanchor   # one gate: fix moved links, check structure, stop when cited code changed</code></pre></div>
       <div class="code-block"><pre><code>pre-commit install</code></pre></div>
-      <p class="small">The <code>archlens</code> hook runs on every commit. It rewrites links to code that only moved, fails on structural errors, and fails when a staged file changes code that a page cites. Pages that were already stale do not block the commit. <code>rev: v0.5.0</code> pins the latest release.</p>
+      <p class="small">The <code>docanchor</code> hook runs on every commit. It rewrites links to code that only moved, fails on structural errors, and fails when a staged file changes code that a page cites. Pages that were already stale do not block the commit. <code>rev: v0.5.0</code> pins the latest release.</p>
     </div>
 
     <div class="tabpanel" id="panel-ci" role="tabpanel" aria-labelledby="tab-ci" tabindex="0">
       <h3 class="tabpanel-title">CI check on pull requests</h3>
-      <p>This GitHub Actions job fails a pull request whose code changes leave pages stale. Copy <code>archlens.py</code> into your repository first, for example as <code>tools/archlens.py</code>, or check out the Archlens repository in the job.</p>
+      <p>This GitHub Actions job fails a pull request whose code changes leave pages stale. Copy <code>docanchor.py</code> into your repository first, for example as <code>tools/docanchor.py</code>, or check out the Docanchor repository in the job.</p>
       <div class="code-block"><pre><code>name: architecture-docs
 on: pull_request
 permissions:
@@ -889,8 +889,8 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
-      - run: python tools/archlens.py check --root . --summary
-      - run: python tools/archlens.py status --root . --fail-on-stale</code></pre></div>
+      - run: python tools/docanchor.py check --root . --summary
+      - run: python tools/docanchor.py status --root . --fail-on-stale</code></pre></div>
     </div>
   </div>
 
@@ -903,7 +903,7 @@ jobs:
 
 
   <div class="title-block" aria-hidden="true">
-    <div><b>Project</b>Archlens</div><div><b>Title</b>Install</div><div><b>Sheet</b><i>I-501</i></div><div><b>Rev</b>0.5.0</div>
+    <div><b>Project</b>Docanchor</div><div><b>Title</b>Install</div><div><b>Sheet</b><i>I-501</i></div><div><b>Rev</b>0.5.0</div>
     <div><b>Drawn</b>agent</div><div><b>Checked</b>you</div><div class="tb-wide"><b>Scale</b>1 page = 1 question</div>
   </div>
 </div>
@@ -926,7 +926,7 @@ jobs:
       <ul>
         <li><a href="docs/#install"><b>Install</b><span>Claude Code, other agents, Git hooks, CI</span></a></li>
         <li><a href="docs/#first-run"><b>First run</b><span>What setup writes, or adopts</span></a></li>
-        <li><a href="https://github.com/tushar-mahalya/archlens/tree/main/examples/order-service"><b>Worked example</b><span>A complete small handbook</span></a></li>
+        <li><a href="https://github.com/docanchor/docanchor/tree/main/examples/order-service"><b>Worked example</b><span>A complete small handbook</span></a></li>
       </ul>
     </section>
     <section class="hub-col" aria-labelledby="hub-use">
@@ -950,15 +950,15 @@ jobs:
       <ul>
         <li><a href="docs/#cli"><b>CLI</b><span>Every checker command</span></a></li>
         <li><a href="docs/#config"><b>Configuration</b><span>Ten settings, with defaults</span></a></li>
-        <li><a href="https://github.com/tushar-mahalya/archlens/blob/main/docs/benchmarks.md"><b>Benchmarks</b><span>Method, raw data, limits</span></a></li>
-        <li><a href="https://github.com/tushar-mahalya/archlens/blob/main/CHANGELOG.md"><b>Changelog</b><span>What changed in 0.5.0</span></a></li>
+        <li><a href="https://github.com/docanchor/docanchor/blob/main/docs/benchmarks.md"><b>Benchmarks</b><span>Method, raw data, limits</span></a></li>
+        <li><a href="https://github.com/docanchor/docanchor/blob/main/CHANGELOG.md"><b>Changelog</b><span>What changed in 0.5.0</span></a></li>
       </ul>
     </section>
   </div>
 
 
   <div class="title-block" aria-hidden="true">
-    <div><b>Project</b>Archlens</div><div><b>Title</b>Docs</div><div><b>Sheet</b><i>D-601</i></div><div><b>Rev</b>0.5.0</div>
+    <div><b>Project</b>Docanchor</div><div><b>Title</b>Docs</div><div><b>Sheet</b><i>D-601</i></div><div><b>Rev</b>0.5.0</div>
     <div><b>Drawn</b>agent</div><div><b>Checked</b>you</div><div class="tb-wide"><b>Scale</b>1 page = 1 question</div>
   </div>
 </div>
@@ -976,26 +976,26 @@ jobs:
   </header>
 
   <div class="qa-list">
-    <details class="qa" open><summary><h3>What is Archlens?</h3></summary><p>Archlens is a Claude Code plugin and a portable Agent Skill that keeps architecture docs in sync with your code. It writes a small, source-linked handbook or adopts the docs you already have. A local script flags pages whose cited code changed, and an isolated task updates them, by default in the same commit as the code. It also gives your coding agent a page map of the project in a few hundred tokens.</p></details>
-    <details class="qa"><summary><h3>How is Archlens different from DeepWiki or OpenWiki?</h3></summary><p>DeepWiki regenerates a hosted wiki and serves it through the web and MCP. OpenWiki ties claims to line-range evidence and updates through a manual run or a scheduled CI pull request. Archlens keeps the docs in your repository, detects drift on the exact functions and line ranges each page cites with a local script and no model, and updates only the stale pages. Its always-loaded map has a byte budget that CI enforces. <a href="#a-401">The comparison on A-401</a> compares more tools; vendor claims there are as published.</p></details>
+    <details class="qa" open><summary><h3>What is Docanchor?</h3></summary><p>Docanchor is a Claude Code plugin and a portable Agent Skill that keeps architecture docs in sync with your code. It writes a small, source-linked handbook or adopts the docs you already have. A local script flags pages whose cited code changed, and an isolated task updates them, by default in the same commit as the code. It also gives your coding agent a page map of the project in a few hundred tokens.</p></details>
+    <details class="qa"><summary><h3>How is Docanchor different from DeepWiki or OpenWiki?</h3></summary><p>DeepWiki regenerates a hosted wiki and serves it through the web and MCP. OpenWiki ties claims to line-range evidence and updates through a manual run or a scheduled CI pull request. Docanchor keeps the docs in your repository, detects drift on the exact functions and line ranges each page cites with a local script and no model, and updates only the stale pages. Its always-loaded map has a byte budget that CI enforces. <a href="#a-401">The comparison on A-401</a> compares more tools; vendor claims there are as published.</p></details>
     <details class="qa"><summary><h3>Which coding agents does it support?</h3></summary><p>Claude Code gets the native plugin with hooks. Codex, Cursor, GitHub Copilot, Gemini CLI, OpenCode, Roo, Devin, and other agents get the portable Agent Skill through skills.sh, and any agent that reads <code>AGENTS.md</code> can get the page map. The pre-commit hooks and the CI check work with any editor or agent.</p></details>
-    <details class="qa"><summary><h3>Does it need a server, an API key, or send telemetry?</h3></summary><p>No. Archlens has no server, no telemetry, and makes no network calls. The Claude Code plugin needs no API key or Node installation; Python 3.9+ enables the hooks and checks. Your agent’s normal subscription or API usage and provider policy still apply. The skills CLI that installs the portable skill has its own telemetry; set <code>DISABLE_TELEMETRY=1</code> to opt out.</p></details>
+    <details class="qa"><summary><h3>Does it need a server, an API key, or send telemetry?</h3></summary><p>No. Docanchor has no server, no telemetry, and makes no network calls. The Claude Code plugin needs no API key or Node installation; Python 3.9+ enables the hooks and checks. Your agent’s normal subscription or API usage and provider policy still apply. The skills CLI that installs the portable skill has its own telemetry; set <code>DISABLE_TELEMETRY=1</code> to opt out.</p></details>
     <details class="qa"><summary><h3>What does keeping docs current cost?</h3></summary><p>Detecting drift costs no model tokens, because it is a local script. By default, prose is rewritten once per commit that leaves pages stale. In the real-project trial, an update after two real code changes took 93 seconds and $0.40 on Opus, and a whole change, test, and commit task with its docs took 4.6 minutes and $1.25. That is one trial on one repository.</p></details>
-    <details class="qa"><summary><h3>Does it work with the docs I already have?</h3></summary><p>Yes. In a project with architecture docs, <code>/archlens:setup adopt</code>, the default then, maps them where they live, fixes statements the code contradicts with minimal edits, adds pages only for real gaps, and uses your decision-record folder and numbering. Mapped docs get the same checks and freshness tracking as new pages.</p></details>
-    <details class="qa"><summary><h3>How do I install it?</h3></summary><p>In Claude Code, run <code>/plugin marketplace add tushar-mahalya/archlens</code>, then <code>/plugin install archlens@archlens</code>, then <code>/archlens:setup</code>. For other agents, run <code>npx skills@1.7.6 add tushar-mahalya/archlens --skill archlens --agent codex --copy --yes</code> in the project, and replace <code>codex</code> with your agent.</p></details>
+    <details class="qa"><summary><h3>Does it work with the docs I already have?</h3></summary><p>Yes. In a project with architecture docs, <code>/docanchor:setup adopt</code>, the default then, maps them where they live, fixes statements the code contradicts with minimal edits, adds pages only for real gaps, and uses your decision-record folder and numbering. Mapped docs get the same checks and freshness tracking as new pages.</p></details>
+    <details class="qa"><summary><h3>How do I install it?</h3></summary><p>In Claude Code, run <code>/plugin marketplace add docanchor/docanchor</code>, then <code>/plugin install docanchor@docanchor</code>, then <code>/docanchor:setup</code>. For other agents, run <code>npx skills@1.7.6 add docanchor/docanchor --skill docanchor --agent codex --copy --yes</code> in the project, and replace <code>codex</code> with your agent.</p></details>
   </div>
 
   <div class="star">
     <p class="star-big">Free, MIT-licensed, and built in the open.</p>
-    <p>If Archlens keeps your docs honest, star the repository so other developers can find it. Bug reports and ideas are welcome.</p>
+    <p>If Docanchor keeps your docs honest, star the repository so other developers can find it. Bug reports and ideas are welcome.</p>
     <div class="cta">
-      <a class="btn btn-ink" href="https://github.com/tushar-mahalya/archlens">Star Archlens on GitHub</a>
-      <a class="btn" href="https://github.com/tushar-mahalya/archlens/issues">Report an Archlens bug or idea</a>
+      <a class="btn btn-ink" href="https://github.com/docanchor/docanchor">Star Docanchor on GitHub</a>
+      <a class="btn" href="https://github.com/docanchor/docanchor/issues">Report a Docanchor bug or idea</a>
     </div>
   </div>
 
   <div class="title-block" aria-hidden="true">
-    <div><b>Project</b>Archlens</div><div><b>Title</b>Questions</div><div><b>Sheet</b><i>Q-701</i></div><div><b>Rev</b>0.5.0</div>
+    <div><b>Project</b>Docanchor</div><div><b>Title</b>Questions</div><div><b>Sheet</b><i>Q-701</i></div><div><b>Rev</b>0.5.0</div>
     <div><b>Drawn</b>agent</div><div><b>Checked</b>you</div><div class="tb-wide"><b>Scale</b>1 page = 1 question</div>
   </div>
 </div>
@@ -1007,7 +1007,7 @@ jobs:
   <div class="foot-block">
     <div class="fb-cell fb-name">
       <b>Project</b>
-      <p id="foot-title" class="fb-word">Archlens</p>
+      <p id="foot-title" class="fb-word">Docanchor</p>
       <p>Architecture docs that stay in sync with your code.</p>
     </div>
     <div class="fb-cell"><b>Drawing set</b><p>Public site, 8 sheets and a guide</p></div>
@@ -1015,21 +1015,21 @@ jobs:
     <div class="fb-cell"><b>Drawn</b><p>agent</p></div>
     <div class="fb-cell"><b>Checked</b><p>you</p></div>
     <div class="fb-cell"><b>Scale</b><p>1 page = 1 question</p></div>
-    <div class="fb-cell"><b>License</b><p><a href="https://github.com/tushar-mahalya/archlens/blob/main/LICENSE">MIT</a></p></div>
+    <div class="fb-cell"><b>License</b><p><a href="https://github.com/docanchor/docanchor/blob/main/LICENSE">MIT</a></p></div>
     <nav class="fb-cell fb-links" aria-label="Project links">
       <b>Reference</b>
       <ul>
         <li><a href="docs/">Guide</a></li>
-        <li><a href="https://github.com/tushar-mahalya/archlens">Archlens repository on GitHub</a></li>
-        <li><a href="https://github.com/tushar-mahalya/archlens/blob/main/docs/installation.md">Installation</a></li>
-        <li><a href="https://github.com/tushar-mahalya/archlens/blob/main/docs/automation.md">Automation</a></li>
-        <li><a href="https://github.com/tushar-mahalya/archlens/blob/main/docs/cli.md">CLI reference</a></li>
-        <li><a href="https://github.com/tushar-mahalya/archlens/blob/main/docs/benchmarks.md">Benchmarks</a></li>
-        <li><a href="https://github.com/tushar-mahalya/archlens/blob/main/docs/context-efficiency.md">Context budgets</a></li>
-        <li><a href="https://github.com/tushar-mahalya/archlens/blob/main/docs/architecture/README.md">How Archlens works</a></li>
-        <li><a href="https://github.com/tushar-mahalya/archlens/blob/main/examples/order-service/README.md">Order example</a></li>
-        <li><a href="https://github.com/tushar-mahalya/archlens/blob/main/CHANGELOG.md">Changelog</a></li>
-        <li><a href="https://github.com/tushar-mahalya/archlens/blob/main/SECURITY.md">Security policy</a></li>
+        <li><a href="https://github.com/docanchor/docanchor">Docanchor repository on GitHub</a></li>
+        <li><a href="https://github.com/docanchor/docanchor/blob/main/docs/installation.md">Installation</a></li>
+        <li><a href="https://github.com/docanchor/docanchor/blob/main/docs/automation.md">Automation</a></li>
+        <li><a href="https://github.com/docanchor/docanchor/blob/main/docs/cli.md">CLI reference</a></li>
+        <li><a href="https://github.com/docanchor/docanchor/blob/main/docs/benchmarks.md">Benchmarks</a></li>
+        <li><a href="https://github.com/docanchor/docanchor/blob/main/docs/context-efficiency.md">Context budgets</a></li>
+        <li><a href="https://github.com/docanchor/docanchor/blob/main/docs/architecture/README.md">How Docanchor works</a></li>
+        <li><a href="https://github.com/docanchor/docanchor/blob/main/examples/order-service/README.md">Order example</a></li>
+        <li><a href="https://github.com/docanchor/docanchor/blob/main/CHANGELOG.md">Changelog</a></li>
+        <li><a href="https://github.com/docanchor/docanchor/blob/main/SECURITY.md">Security policy</a></li>
       </ul>
     </nav>
     <div class="fb-cell fb-legal"><b>Notes</b><p>Independent project; not affiliated with Anthropic or ASD. No analytics on this site.</p></div>

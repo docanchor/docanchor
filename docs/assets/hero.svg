@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1280" height="420" viewBox="0 0 1280 420" role="img" aria-labelledby="title desc">
-  <title id="title">Archlens: architecture docs that keep up with your code</title>
-  <desc id="desc">A drafting sheet. The Archlens wordmark, a dimension line reading "at most 3,000 bytes of agent context", and two document sheets: one stamped STALE after a code change, and one stamped SYNCED after the update.</desc>
+  <title id="title">Docanchor: architecture docs that keep up with your code</title>
+  <desc id="desc">A drafting sheet. The Docanchor wordmark, a dimension line reading "at most 3,000 bytes of agent context", and two document sheets: one stamped STALE after a code change, and one stamped SYNCED after the update.</desc>
   <style>
     .paper { fill: #f2eee4; }
     .grid { stroke: #16130f; stroke-opacity: 0.06; }
@@ -44,7 +44,7 @@
   <rect class="line" x="24" y="24" width="1232" height="372" stroke-width="0.75"/>
 
   <text class="mono muted" x="56" y="66" font-size="14" letter-spacing="2">SHEET A-000 · COVER · REV 0.4.0</text>
-  <text class="display ink" x="52" y="176" font-size="112" letter-spacing="-2">Archlens</text>
+  <text class="display ink" x="52" y="176" font-size="112" letter-spacing="-2">Docanchor</text>
   <text class="display ink" x="56" y="226" font-size="30" font-style="italic">Architecture docs that keep up with your code.</text>
   <text class="mono muted" x="56" y="262" font-size="15">Coupled to source · drift found in milliseconds</text>
   <text class="mono muted" x="56" y="284" font-size="15">A map every agent has · a tutor for you</text>
@@ -97,7 +97,7 @@
     <line class="line" x1="840" y1="344" x2="840" y2="384" stroke-width="1"/>
     <line class="line" x1="970" y1="344" x2="970" y2="384" stroke-width="1"/>
     <line class="line" x1="1100" y1="344" x2="1100" y2="384" stroke-width="1"/>
-    <text class="muted" x="710" y="360">PROJECT</text><text class="ink" x="710" y="376">Archlens</text>
+    <text class="muted" x="710" y="360">PROJECT</text><text class="ink" x="710" y="376">Docanchor</text>
     <text class="muted" x="850" y="360">DRAWN</text><text class="ink" x="850" y="376">your agent</text>
     <text class="muted" x="980" y="360">CHECKED</text><text class="ink" x="980" y="376">git + you</text>
     <text class="muted" x="1110" y="360">LICENSE</text><text class="ink" x="1110" y="376">MIT</text>

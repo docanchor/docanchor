@@ -31,7 +31,7 @@
   description: Portable Agent Skill
 - name: "area: checker"
   color: "c5def5"
-  description: archlens.py checker and published pre-commit hooks
+  description: docanchor.py checker and published pre-commit hooks
 - name: "area: docs"
   color: "c5def5"
   description: User documentation, handbook, and example

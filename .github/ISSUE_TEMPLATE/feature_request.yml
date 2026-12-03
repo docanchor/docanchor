@@ -6,12 +6,12 @@ body:
   - type: markdown
     attributes:
       value: |
-        For open questions or early ideas, start a [discussion](https://github.com/tushar-mahalya/archlens/discussions) first.
+        For open questions or early ideas, start a [discussion](https://github.com/docanchor/docanchor/discussions) first.
   - type: textarea
     id: problem
     attributes:
       label: Problem
-      description: What do you need to understand or maintain that Archlens does not support now?
+      description: What do you need to understand or maintain that Docanchor does not support now?
     validations:
       required: true
   - type: textarea
@@ -25,7 +25,7 @@ body:
     attributes:
       label: Context cost
       description: >-
-        Archlens keeps agent instructions small. Explain how the change affects loaded instructions,
+        Docanchor keeps agent instructions small. Explain how the change affects loaded instructions,
         prompt budgets, or automatic behavior. Write "unknown" if you are not sure.
   - type: textarea
     id: alternatives

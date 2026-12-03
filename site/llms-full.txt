@@ -1,7 +1,7 @@
-ARCHLENS: LIVING ARCHITECTURE DOCS FOR CLAUDE CODE AND AI CODING AGENTS
+DOCANCHOR: LIVING ARCHITECTURE DOCS FOR CLAUDE CODE AND AI CODING AGENTS
 
-Source: https://github.com/tushar-mahalya/archlens (MIT license). Latest release: 0.5.0 (2026-11-11).
-Unrelated to other products named Archlens or ArchLens.
+Source: https://github.com/docanchor/docanchor (MIT license). Latest release: 0.5.0 (2026-11-11).
+Formerly named Archlens.
 
 
 WHAT IT DOES
@@ -14,7 +14,7 @@ WHAT IT DOES
   commit, and the docs land in the same commit as the code.
 - Gives the coding agent a page map of the project at session start (Claude Code) or in
   AGENTS.md (other agents). Default budget: 3,000 bytes.
-- Teaches the developer the codebase: /archlens:learn answers questions, gives a tour,
+- Teaches the developer the codebase: /docanchor:learn answers questions, gives a tour,
   quizzes, and explains the current branch.
 - No server, no telemetry, no network calls. Python 3.9+ enables the hooks and checks.
 
@@ -22,56 +22,56 @@ WHAT IT DOES
 INSTALL
 
 Claude Code (run inside Claude Code; choose user scope when asked):
-  /plugin marketplace add tushar-mahalya/archlens
-  /plugin install archlens@archlens
-  /archlens:setup
+  /plugin marketplace add docanchor/docanchor
+  /plugin install docanchor@docanchor
+  /docanchor:setup
 
 From a terminal, the install equivalent is:
-  claude plugin marketplace add tushar-mahalya/archlens
-  claude plugin install archlens@archlens --scope user
+  claude plugin marketplace add docanchor/docanchor
+  claude plugin install docanchor@docanchor --scope user
 
 Codex, Cursor, GitHub Copilot, Gemini CLI, OpenCode, Roo, Devin (portable Agent Skill;
 Node.js 22.20+ and Git, in the project directory):
-  npx skills@1.7.6 add tushar-mahalya/archlens --skill archlens --agent codex --copy --yes
+  npx skills@1.7.6 add docanchor/docanchor --skill docanchor --agent codex --copy --yes
 Replace codex with cursor, github-copilot, gemini-cli, opencode, roo, or devin, or add
---global. Then ask the agent: "Use the Archlens skill to set up architecture documentation
+--global. Then ask the agent: "Use the Docanchor skill to set up architecture documentation
 for this project." The skills CLI has its own telemetry; set DISABLE_TELEMETRY=1 to opt out.
 
-Page map in AGENTS.md: set { "contextFile": "AGENTS.md" } in .archlens.json, then run
-  python <skill-dir>/scripts/archlens.py context --root . --write
+Page map in AGENTS.md: set { "contextFile": "AGENTS.md" } in .docanchor.json, then run
+  python <skill-dir>/scripts/docanchor.py context --root . --write
 
 Git hooks (any editor or agent), in .pre-commit-config.yaml:
   repos:
-    - repo: https://github.com/tushar-mahalya/archlens
+    - repo: https://github.com/docanchor/docanchor
       rev: v0.5.0
       hooks:
-        - id: archlens   # one gate: fix moved links, check structure, stop when cited code changed
+        - id: docanchor   # one gate: fix moved links, check structure, stop when cited code changed
   pre-commit install --hook-type pre-commit --hook-type pre-push
 
-CI check on pull requests (copy archlens.py into the repository first):
-  python tools/archlens.py check --root . --summary
-  python tools/archlens.py status --root . --fail-on-stale
+CI check on pull requests (copy docanchor.py into the repository first):
+  python tools/docanchor.py check --root . --summary
+  python tools/docanchor.py status --root . --fail-on-stale
 
 
 COMMANDS
 
-/archlens:setup    Adopts existing docs in place (adopt, the default when docs exist)
+/docanchor:setup    Adopts existing docs in place (adopt, the default when docs exist)
                    or writes a small handbook (new), then records the freshness baseline.
-/archlens:update   Fixes stale pages first, confirms review pages, then syncs them.
-/archlens:check    Audits evidence, links, anchors, diagrams, stale references, and freshness.
-/archlens:explain  Traces one flow with a diagram and a source-linked step table.
-/archlens:decide   Drafts a decision record with options, tradeoffs, and a review trigger.
-/archlens:learn    Tutors you: questions, tour, quiz, or changes. Runs inline.
+/docanchor:update   Fixes stale pages first, confirms review pages, then syncs them.
+/docanchor:check    Audits evidence, links, anchors, diagrams, stale references, and freshness.
+/docanchor:explain  Traces one flow with a diagram and a source-linked step table.
+/docanchor:decide   Drafts a decision record with options, tradeoffs, and a review trigger.
+/docanchor:learn    Tutors you: questions, tour, quiz, or changes. Runs inline.
 
 Five commands run in an isolated task; learn runs inline so you can ask follow-ups.
 
-archlens.py (Python 3.9+, read the CLI reference for flags):
+docanchor.py (Python 3.9+, read the CLI reference for flags):
   config, check, impact, status, sync, context, fix-anchors, cite
-  Example: archlens.py cite --root . src/orders.py submit_order --from docs/architecture/runtime/submit.md
+  Example: docanchor.py cite --root . src/orders.py submit_order --from docs/architecture/runtime/submit.md
   prints [submit_order](../../../src/orders.py#L20-L38)
 
 
-CONFIGURATION KEYS (.archlens.json or the user preference file)
+CONFIGURATION KEYS (.docanchor.json or the user preference file)
 
 docsRoot                 docs/architecture  Handbook directory inside the project
 styleTarget              0.8                Target for a declared style audit
@@ -92,7 +92,7 @@ autoUpdate modes (default: commit):
           code and docs commit together. One update per commit that leaves pages stale.
   auto    The isolated update runs at the end of every turn that leaves pages stale.
 Commits made by hand in a terminal are not held; the turn-end message and the
-archlens-stale pre-push hook catch them. No CLAUDE.md instructions are needed.
+docanchor-stale pre-push hook catch them. No CLAUDE.md instructions are needed.
 
 
 HOW DRIFT DETECTION WORKS
@@ -116,13 +116,13 @@ HOW DRIFT DETECTION WORKS
 
 MEASURED
 
-- 72 Claude Code sessions (Sonnet; eight architecture questions about the Archlens
+- 72 Claude Code sessions (Sonnet; eight architecture questions about the Docanchor
   repository, three times each, three conditions; blind model grading): key-fact recall
-  89% with Archlens, 86% with no handbook, 84% with a handbook alone. Archlens used 31%
+  89% with Docanchor, 86% with no handbook, 84% with a handbook alone. Docanchor used 31%
   fewer input tokens, 26% fewer turns, 32% lower cost, and 27% less time per answer.
   The intervals overlap; differences below about 8 points are noise.
 - Drift check speed: status on 50,000 files and 300 pages in 0.20 s (synthetic repository).
-- Page map for the Archlens repository: 1,618 bytes, about 405 tokens.
+- Page map for the Docanchor repository: 1,618 bytes, about 405 tokens.
 - One real-project trial (a 50,000-line FastAPI + React/TypeScript monorepo with about
   6,000 lines of existing docs; Claude Code headless on Opus): change one rule, run tests,
   and commit with docs in 4.6 minutes and $1.25; adopt-mode setup in 5.8 minutes and $1.53
@@ -143,9 +143,9 @@ LIMITS
 
 LINKS
 
-Installation  https://github.com/tushar-mahalya/archlens/blob/main/docs/installation.md
-Automation    https://github.com/tushar-mahalya/archlens/blob/main/docs/automation.md
-CLI           https://github.com/tushar-mahalya/archlens/blob/main/docs/cli.md
-Configuration https://github.com/tushar-mahalya/archlens/blob/main/docs/configuration.md
-Benchmarks    https://github.com/tushar-mahalya/archlens/blob/main/docs/benchmarks.md
-Changelog     https://github.com/tushar-mahalya/archlens/blob/main/CHANGELOG.md
+Installation  https://github.com/docanchor/docanchor/blob/main/docs/installation.md
+Automation    https://github.com/docanchor/docanchor/blob/main/docs/automation.md
+CLI           https://github.com/docanchor/docanchor/blob/main/docs/cli.md
+Configuration https://github.com/docanchor/docanchor/blob/main/docs/configuration.md
+Benchmarks    https://github.com/docanchor/docanchor/blob/main/docs/benchmarks.md
+Changelog     https://github.com/docanchor/docanchor/blob/main/CHANGELOG.md

@@ -1,0 +1,22 @@
+{
+  "name": "docanchor",
+  "version": "0.5.0",
+  "description": "Architecture docs that stay in sync with code, a compact project map for coding agents, and an interactive tutor for the codebase.",
+  "author": {
+    "name": "Tushar Sharma",
+    "url": "https://github.com/tushar-mahalya"
+  },
+  "homepage": "https://github.com/docanchor/docanchor#readme",
+  "repository": "https://github.com/docanchor/docanchor",
+  "license": "MIT",
+  "keywords": [
+    "architecture",
+    "documentation",
+    "mermaid",
+    "adr",
+    "living-docs",
+    "agents-md",
+    "context",
+    "learning"
+  ]
+}

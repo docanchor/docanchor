@@ -1,4 +1,4 @@
-# Try Archlens on a small project
+# Try Docanchor on a small project
 
 This fictional Python library accepts an order and stores it in SQLite.
 It has no HTTP server, payment service, background jobs, or production deployment.
@@ -16,10 +16,10 @@ Read the [handbook](docs/architecture/README.md).
 Then open Claude Code in this folder and run:
 
 ```text
-/archlens:explain what happens when the same request key is used twice?
-/archlens:check
+/docanchor:explain what happens when the same request key is used twice?
+/docanchor:check
 ```
 
 To try setup from an empty handbook, copy only `order_service.py` into a new folder.
-Open that folder in Claude Code and run `/archlens:setup`.
+Open that folder in Claude Code and run `/docanchor:setup`.
 Do not delete the sample handbook merely to test setup.

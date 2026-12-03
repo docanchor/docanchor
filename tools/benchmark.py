@@ -1,4 +1,4 @@
-"""Deterministic Archlens benchmarks: context footprint and checker speed at scale.
+"""Deterministic Docanchor benchmarks: context footprint and checker speed at scale.
 
 No model calls. Byte counts are not exact tokens; the token column uses bytes/4.
 Usage: python tools/benchmark.py [--sizes 1000:20,10000:100,50000:300] [--out FILE]
@@ -22,7 +22,7 @@ import time
 
 
 ROOT = Path(__file__).resolve().parents[1]
-SCRIPT = ROOT / "plugins/archlens/scripts/archlens.py"
+SCRIPT = ROOT / "plugins/docanchor/scripts/docanchor.py"
 
 
 def load(path: Path, name: str):
@@ -32,12 +32,12 @@ def load(path: Path, name: str):
     return module
 
 
-archlens = load(SCRIPT, "archlens")
+docanchor = load(SCRIPT, "docanchor")
 budget = load(ROOT / "tools/prompt_budget.py", "prompt_budget")
 
 
 def defaults() -> dict:
-    return json.loads((ROOT / "plugins/archlens/defaults.json").read_text(encoding="utf-8"))
+    return json.loads((ROOT / "plugins/docanchor/defaults.json").read_text(encoding="utf-8"))
 
 
 def handbook_bytes(root: Path, config: dict) -> int:
@@ -50,7 +50,7 @@ def footprint() -> dict:
     config = defaults()
     maps = {}
     for name, root in (("this repository", ROOT), ("order example", ROOT / "examples/order-service")):
-        text = archlens.build_context(root, config)
+        text = docanchor.build_context(root, config)
         size = len(text.encode("utf-8"))
         maps[name] = {
             "mapBytes": size, "roughTokens": (size + 3) // 4,
@@ -109,27 +109,27 @@ def performance(sizes) -> list[dict]:
     config = defaults()
     rows = []
     for files, pages in sizes:
-        with tempfile.TemporaryDirectory(prefix="archlens-bench-") as folder:
+        with tempfile.TemporaryDirectory(prefix="docanchor-bench-") as folder:
             root = Path(folder).resolve()
             synthetic(root, files, pages)
-            sync_ms = timed(lambda: archlens.sync_pages(root, config, [], True), 1)
+            sync_ms = timed(lambda: docanchor.sync_pages(root, config, [], True), 1)
             for n in range(0, files, max(1, files // 25)):
                 path = root / "src" / f"mod{n // max(1, files // pages) % pages}" / f"f{n}.py"
                 path.write_text(path.read_text(encoding="utf-8") + "# changed\n", encoding="utf-8")
-            status = archlens.freshness(root, config)
+            status = docanchor.freshness(root, config)
             env = {"CLAUDE_PLUGIN_DATA": str(root / ".bench-data")}
             with patch_env(env):
-                stop_ms = timed(lambda: archlens.hook_stop(root, config, {"session_id": str(time.time())}))
+                stop_ms = timed(lambda: docanchor.hook_stop(root, config, {"session_id": str(time.time())}))
             rows.append({
                 "files": files, "pages": pages,
                 "syncMs": sync_ms,
-                "statusMs": timed(lambda: archlens.freshness(root, config)),
-                "contextMs": timed(lambda: archlens.build_context(root, config)),
+                "statusMs": timed(lambda: docanchor.freshness(root, config)),
+                "contextMs": timed(lambda: docanchor.build_context(root, config)),
                 "stopHookMs": stop_ms,
-                "checkMs": timed(lambda: archlens.check_documents(root, config)),
+                "checkMs": timed(lambda: docanchor.check_documents(root, config)),
                 "stalePages": status["counts"]["stale"],
-                "mapBytes": len(archlens.build_context(root, config).encode("utf-8")),
-                "stateFileBytes": (root / "docs/architecture/.archlens-state.json").stat().st_size,
+                "mapBytes": len(docanchor.build_context(root, config).encode("utf-8")),
+                "stateFileBytes": (root / "docs/architecture/.docanchor-state.json").stat().st_size,
             })
     return rows
 

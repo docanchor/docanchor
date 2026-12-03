@@ -26,12 +26,12 @@ Types and scopes: see CONTRIBUTING.md#commit-and-pull-request-conventions
 
 ## Checklist
 
-- [ ] The PR title follows [Conventional Commits](https://www.conventionalcommits.org/) and the [project conventions](https://github.com/tushar-mahalya/archlens/blob/main/CONTRIBUTING.md#commit-and-pull-request-conventions).
+- [ ] The PR title follows [Conventional Commits](https://www.conventionalcommits.org/) and the [project conventions](https://github.com/docanchor/docanchor/blob/main/CONTRIBUTING.md#commit-and-pull-request-conventions).
 - [ ] `pre-commit run --all-files` passes.
 - [ ] `python -m unittest discover -s tests` passes.
 - [ ] If I changed native plugin resources, I ran `python tools/sync_portable.py` and committed the generated portable files.
 - [ ] If I changed instructions, `python tools/prompt_budget.py` passes and the documented budgets are current.
-- [ ] Handbook freshness passes: `python plugins/archlens/scripts/archlens.py status --root . --fail-on-stale`.
+- [ ] Handbook freshness passes: `python plugins/docanchor/scripts/docanchor.py status --root . --fail-on-stale`.
 - [ ] I updated user documentation and the `Unreleased` section of `CHANGELOG.md` where relevant.
 - [ ] I did not include secrets, credentials, private source code, or customer data.
 - [ ] Any AI-generated code has been reviewed line by line by me, and I can explain it.

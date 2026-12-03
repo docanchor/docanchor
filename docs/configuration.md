@@ -2,25 +2,30 @@
 
 Preferences load in this order:
 
-1. [Bundled defaults](../plugins/archlens/defaults.json).
+1. [Bundled defaults](../plugins/docanchor/defaults.json).
 2. One user preference file, selected in this order:
-   - The file named by `ARCHLENS_CONFIG`, if set.
-   - Otherwise, `archlens.json` under `CLAUDE_CONFIG_DIR`, if set.
-   - Otherwise, `archlens/config.json` under `XDG_CONFIG_HOME`, or
-     `~/.config/archlens/config.json` when `XDG_CONFIG_HOME` is not set, if that file exists.
-   - Otherwise, the legacy `~/.claude/archlens.json`.
-3. `.archlens.json` in the selected project root.
+   - The file named by `DOCANCHOR_CONFIG`, if set.
+   - Otherwise, `docanchor.json` under `CLAUDE_CONFIG_DIR`, if set.
+   - Otherwise, `docanchor/config.json` under `XDG_CONFIG_HOME`, or
+     `~/.config/docanchor/config.json` when `XDG_CONFIG_HOME` is not set, if that file exists.
+   - Otherwise, the legacy `~/.claude/docanchor.json`.
+3. `.docanchor.json` in the selected project root.
 
 Later keys replace earlier keys. Only one user file is read; the files are not merged.
-These are Archlens preferences, not agent-host settings.
+These are Docanchor preferences, not agent-host settings.
 An explicitly named config file must exist.
 Default optional files may be absent.
 Unknown keys, duplicate keys, invalid types, and malformed JSON are errors.
 
 On Windows, `~` refers to your user home directory. For example, the shared
-default is `C:\Users\you\.config\archlens\config.json` unless `XDG_CONFIG_HOME`
+default is `C:\Users\you\.config\docanchor\config.json` unless `XDG_CONFIG_HOME`
 is set. If `CLAUDE_CONFIG_DIR` is set, its file takes precedence even when absent;
-clear it or set `ARCHLENS_CONFIG` explicitly to choose another file.
+clear it or set `DOCANCHOR_CONFIG` explicitly to choose another file.
+
+Docanchor was named Archlens. When a Docanchor name is absent, the checker reads the old one in
+the same place: `ARCHLENS_CONFIG`, `archlens.json`, `archlens/config.json`, `.archlens.json`, and the
+handbook's `.archlens-state.json`. `check` notes each old file it finds. The next `sync` renames the
+state file. Rename the config files yourself.
 
 | Key | Default | Meaning |
 |---|---|---|
@@ -57,9 +62,9 @@ Place `map.json` in your document root.
 Every Markdown page there needs one entry.
 Existing documents elsewhere in the project can be mapped in place with a path that starts
 with `../`, for example `"path": "../ARCHITECTURE.md"` or `"path": "../adr/0001-cache.md"`.
-Archlens then checks their links and references, tracks their freshness, and lists them in
-the agent map, without moving them. `/archlens:setup adopt` does this for you.
-Use [the configuration contract](../plugins/archlens/references/configuration.md) for all fields and glob semantics.
+Docanchor then checks their links and references, tracks their freshness, and lists them in
+the agent map, without moving them. `/docanchor:setup adopt` does this for you.
+Use [the configuration contract](../plugins/docanchor/references/configuration.md) for all fields and glob semantics.
 See the [sample map](../examples/order-service/docs/architecture/map.json).
 
 The map uses JSON so the optional checker needs no YAML parser.

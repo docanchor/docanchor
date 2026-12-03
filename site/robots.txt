@@ -14,4 +14,4 @@ User-agent: Google-Extended
 User-agent: CCBot
 Allow: /
 
-Sitemap: https://archlens-docs.pages.dev/sitemap.xml
+Sitemap: https://docanchor.pages.dev/sitemap.xml

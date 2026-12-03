@@ -40,7 +40,7 @@ import tempfile
 
 
 ROOT = Path(__file__).resolve().parents[1]
-SCRIPT = ROOT / "plugins/archlens/scripts/archlens.py"
+SCRIPT = ROOT / "plugins/docanchor/scripts/docanchor.py"
 
 
 def load(path: Path, name: str):
@@ -50,7 +50,7 @@ def load(path: Path, name: str):
     return module
 
 
-archlens = load(SCRIPT, "archlens")
+docanchor = load(SCRIPT, "docanchor")
 
 SWAPS = [(r"\bTrue\b", "False"), (r"\bFalse\b", "True"), (r"\btrue\b", "false"), (r"\bfalse\b", "true"),
          (r"==", "!="), (r"!=", "=="), (r"<=", "<"), (r">=", ">"), (r"\band\b", "or"), (r"\bor\b", "and"),
@@ -59,7 +59,7 @@ SWAPS = [(r"\bTrue\b", "False"), (r"\bFalse\b", "True"), (r"\btrue\b", "false"),
 
 def language(path: str) -> str:
     suffix = PurePosixPath(path).suffix.lower()
-    return "python" if suffix == ".py" else "c-family" if suffix in archlens.BRACE_LANGUAGES else "text"
+    return "python" if suffix == ".py" else "c-family" if suffix in docanchor.BRACE_LANGUAGES else "text"
 
 
 def comment_mark(path: str) -> str:
@@ -97,7 +97,7 @@ def mutate(kind: str, path: str, lines: list[str], first: int, last: int, symbol
         if not mark:
             return ["", "", ""] + lines
         start = 1 if lines and lines[0].startswith("#!") else 0
-        return lines[:start] + [f"{mark} archlens benchmark", "", ""] + lines[start:]
+        return lines[:start] + [f"{mark} docanchor benchmark", "", ""] + lines[start:]
     if kind == "comment":
         if not mark or last == first:
             return None
@@ -106,7 +106,7 @@ def mutate(kind: str, path: str, lines: list[str], first: int, last: int, symbol
             previous = lines[at - 1].rstrip()
             if language(path) == "c-family" and not previous.endswith((";", "{", "}")):
                 continue
-            return lines[:at] + [f"{indent}{mark} archlens benchmark"] + lines[at:]
+            return lines[:at] + [f"{indent}{mark} docanchor benchmark"] + lines[at:]
         return None
     if kind == "format":
         changed = list(lines)
@@ -138,7 +138,7 @@ def mutate(kind: str, path: str, lines: list[str], first: int, last: int, symbol
             line = lines[number - 1]
             if line.strip() and not any(char in line for char in "\"'`\\") and not line.strip().startswith(mark) \
                     and (language(path) != "c-family" or line.rstrip().endswith((";", "{", "}"))):
-                return lines[:number - 1] + [f"{line}  {mark} archlens benchmark"] + lines[number:]
+                return lines[:number - 1] + [f"{line}  {mark} docanchor benchmark"] + lines[number:]
         return None
     if kind == "sibling":
         if not symbol or (symbol[0] >= first and symbol[1] <= last):
@@ -188,11 +188,11 @@ def symbol_anchors(root: Path, patterns: list[str], per_file: int = 40) -> list[
     for pattern in patterns:
         for path in sorted(root.glob(pattern)):
             parts = path.relative_to(root).parts
-            if not path.is_file() or any(part in archlens.WALK_EXCLUDES or part.startswith(".") for part in parts):
+            if not path.is_file() or any(part in docanchor.WALK_EXCLUDES or part.startswith(".") for part in parts):
                 continue
             relative = path.relative_to(root).as_posix()
-            text = archlens.read_source(path)
-            symbols = archlens.code_symbols(relative, text) if text is not None else None
+            text = docanchor.read_source(path)
+            symbols = docanchor.code_symbols(relative, text) if text is not None else None
             anchors += [(relative, first, last) for _, first, last, _ in (symbols or [])[:per_file] if last > first]
     return sorted(set(anchors))
 
@@ -202,21 +202,21 @@ def run(root: Path, failures: int = 0, patterns: list[str] | None = None) -> dic
     if patterns:
         anchors = symbol_anchors(root, patterns)
     else:
-        config, _ = archlens.load_config(root)
-        docs, pages = archlens.load_map(root, config)
+        config, _ = docanchor.load_config(root)
+        docs, pages = docanchor.load_map(root, config)
         mapped = {page["_file"] for page in pages}
-        anchors = sorted({anchor for page in pages for anchor in archlens.page_evidence(root, docs, page["_file"], mapped)[1]})
+        anchors = sorted({anchor for page in pages for anchor in docanchor.page_evidence(root, docs, page["_file"], mapped)[1]})
     results, examples = {}, []
-    with tempfile.TemporaryDirectory(prefix="archlens-drift-") as folder:
+    with tempfile.TemporaryDirectory(prefix="docanchor-drift-") as folder:
         work = Path(folder)
         for path, first, last in anchors:
-            source = archlens.read_source(root / path)
+            source = docanchor.read_source(root / path)
             if source is None or last > len(source.splitlines()):
                 continue
             target = work / path
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_text(source, encoding="utf-8", errors="surrogateescape")
-            record = archlens.fingerprint_anchor(work, path, first, last)
+            record = docanchor.fingerprint_anchor(work, path, first, last)
             lines = source.splitlines()
             base_tree = tree(source) if language(path) == "python" else None
             for kind in EXPECT:
@@ -233,7 +233,7 @@ def run(root: Path, failures: int = 0, patterns: list[str] | None = None) -> dic
                     ):
                         continue
                 target.write_text(text, encoding="utf-8", errors="surrogateescape")
-                ok, what = verdict(kind, archlens.check_anchor(work, record), first, last)
+                ok, what = verdict(kind, docanchor.check_anchor(work, record), first, last)
                 bucket = results.setdefault((language(path), kind), [0, 0])
                 bucket[0] += ok
                 bucket[1] += 1
@@ -277,10 +277,10 @@ def main(argv=None) -> int:
     parser.add_argument("--script", type=Path, help="Checker to test (default: this repository's)")
     args = parser.parse_args(argv)
     if args.script:
-        global archlens
-        archlens = load(args.script.resolve(), "archlens_under_test")
+        global docanchor
+        docanchor = load(args.script.resolve(), "docanchor_under_test")
     report = run(args.root, args.failures, args.symbols)
-    report["script"] = str(args.script) if args.script else "plugins/archlens/scripts/archlens.py"
+    report["script"] = str(args.script) if args.script else "plugins/docanchor/scripts/docanchor.py"
     report["citations"] = "every symbol in " + ", ".join(args.symbols) if args.symbols else "handbook"
     if args.out:
         args.out.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")

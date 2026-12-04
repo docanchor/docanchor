@@ -19,8 +19,6 @@ repos:
       - id: check-symlinks
       - id: detect-private-key
       - id: end-of-file-fixer
-        # Search-engine verification files must stay byte-exact as downloaded.
-        exclude: ^site/([0-9a-f]{32}\.txt|google[0-9a-f]+\.html)$
       - id: mixed-line-ending
         args: [--fix=lf]
       - id: trailing-whitespace

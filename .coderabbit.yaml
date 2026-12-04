@@ -31,9 +31,6 @@ reviews:
     - "!skills/docanchor/references/**"
     - "!skills/docanchor/scripts/**"
     - "!skills/docanchor/workflows/**"
-    # Search-engine verification files must stay byte-exact.
-    - "!site/af83e24b5969ec49b7603348dc2605b2.txt"
-    - "!site/google4dcafa1fef06d189.html"
 
   path_instructions:
     - path: "plugins/docanchor/scripts/**/*.py"
@@ -91,10 +88,6 @@ reviews:
         Legal text adapted from the Apache ICLA v2.2. Do not suggest style edits. Flag any change
         to legal substance, and remind the author that CLA Assistant signs against the published
         gist, which must be updated with the same text.
-    - path: "site/**"
-      instructions: |
-        Static website with no build step, deployed to Cloudflare Pages. Keep it dependency-free
-        and accessible (alt text, contrast, keyboard use), and keep facts in sync with README.md.
 
   tools:
     ruff:

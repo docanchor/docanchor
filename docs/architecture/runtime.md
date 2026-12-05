@@ -45,13 +45,13 @@ In other projects, every hook prints nothing.
 | A whole-file link to code: bodies changed or names were added, or a declared name was removed or renamed | Review, or stale for a removed or renamed name | [outline](../../plugins/docanchor/scripts/docanchor.py) |
 | A linked document, configuration or CI file, or README was edited, or any linked file was deleted | Review for the edit; stale for the deletion | [page_changes](../../plugins/docanchor/scripts/docanchor.py) |
 | A cited function or text block moved | Stop hook rewrites the line link without a model, except on pages a running update holds; `fix-anchors` does the same on demand | [fix_anchors](../../plugins/docanchor/scripts/docanchor.py) |
-| Only other covered files changed, or comments and formatting inside cited code | Page needs review, not stale | [Anchor tests](../../tests/test_docanchor.py#L955-L1123) |
-| Change was already committed | Still stale; content IDs do not depend on a base ref | [Freshness tests](../../tests/test_docanchor.py#L545-L776) |
+| Only other covered files changed, or comments and formatting inside cited code | Page needs review, not stale | [Anchor tests](../../tests/test_docanchor.py#L1088-L1310) |
+| Change was already committed | Still stale; content IDs do not depend on a base ref | [Freshness tests](../../tests/test_docanchor.py#L562-L820) |
 | Same stale set seen in this session | Stop hook stays silent | [hook_stop](../../plugins/docanchor/scripts/docanchor.py) |
 | `autoUpdate` is `auto` and the hook has not already blocked | Agent is asked to start update in the background; pages an update is already on are skipped | [hook_stop](../../plugins/docanchor/scripts/docanchor.py) |
 | `autoUpdate` is `commit` (default) or `auto`, and an agent `git commit` would leave pages stale | Commit is held once; the agent updates the pages, stages them, and commits again | [hook_commit](../../plugins/docanchor/scripts/docanchor.py) |
 | An update from `brief` is still running on those pages (lock under 15 minutes old) | Every commit attempt is held until `sync` releases the lock | [hook_commit](../../plugins/docanchor/scripts/docanchor.py) |
-| The only doc change is rewritten line links | Commit goes through with those pages and the state file staged, if the moved code is staged and the pages had no other uncommitted edits; otherwise it is held once | [stage_fixed_links](../../plugins/docanchor/scripts/docanchor.py) |
+| The only doc change is rewritten line links | Commit goes through with those pages and the state file staged, if the moved code is staged and no file the rewrite changed had other uncommitted edits; otherwise it is held once | [stage_fixed_links](../../plugins/docanchor/scripts/docanchor.py) |
 | A page's files changed after its brief | `sync --expect` leaves the page stale and exits 1 | [locked_sync](../../plugins/docanchor/scripts/docanchor.py) |
 | `contextFile` is set | Sync rewrites the managed block, without stale flags | [write_context](../../plugins/docanchor/scripts/docanchor.py) |
 | The agent committed during the session | Stop hook also compares against the session's starting commit; after a switch to a branch that lacks it, from the new head | [session_changes](../../plugins/docanchor/scripts/docanchor.py) |

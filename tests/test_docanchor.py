@@ -312,9 +312,9 @@ class CheckTests(Fixture):
         targets = [target for line in text.splitlines() for target in docanchor.local_targets(line)]
         self.assertEqual(len(targets), 3)
         for target in targets:
-            self.assertIsNone(docanchor.check_link(self.root, docs / "README.md", target))
+            self.assertIsNone(docanchor.resolve_link(self.root, docs / "README.md", target)[2])
         for target in ("../../../../outside", "file:///private.txt", "javascript:alert"):
-            self.assertIsNotNone(docanchor.check_link(self.root, docs / "README.md", target))
+            self.assertIsNotNone(docanchor.resolve_link(self.root, docs / "README.md", target)[2])
 
     def test_default_and_strict_exit_codes(self):
         self.handbook("# Overview\n\nText; with a semicolon.\n")
@@ -327,6 +327,7 @@ class CheckTests(Fixture):
         code, output, _ = self.run_cli("check", "--json")
         self.assertEqual(code, 1)
         self.assertFalse(json.loads(output)["ok"])
+        self.assertTrue(self.run_cli("check")[1].startswith("Docanchor check: FAIL\n"), "one PASS/FAIL header for every command")
 
     def test_placement_decision_folder_and_entry_link(self):
         docs = self.handbook(pages=[
@@ -542,6 +543,22 @@ class ContextTests(Fixture):
         self.assertEqual(docanchor.hook_session_start(self.root, dict(self.config, sessionContext=False)), "")
 
 
+class NonGitTests(Fixture):
+    def test_commands_that_need_git_say_so_and_the_rest_work(self):
+        self.handbook()
+        code, output, error = self.run_cli("impact")
+        self.assertEqual((code, output), (2, ""))
+        self.assertIn("impact needs a Git repository", error)
+        code, output, _ = self.run_cli("impact", "--json")
+        self.assertEqual(code, 2)
+        self.assertEqual(json.loads(output)["ok"], False)
+        self.assertIn("needs a Git repository", json.loads(output)["error"])
+        self.assertEqual(self.run_cli("status")[0], 0)
+        code, _, error = self.run_cli("sync", "--page", "NOPE")
+        self.assertEqual(code, 2)
+        self.assertIn("Unknown page IDs: NOPE. Use IDs from map.json.", error)
+
+
 @unittest.skipUnless(shutil.which("git"), "Git is required for freshness tests")
 class FreshnessTests(Fixture):
     def setUp(self):
@@ -580,6 +597,33 @@ class FreshnessTests(Fixture):
         self.assertEqual(docanchor.precommit(self.root, self.config, "off")["legacyStateRemoved"], legacy)
         self.git("rm", "-q", "--cached", legacy)
         self.assertNotIn("legacyStateRemoved", docanchor.sync_pages(self.root, self.config, [], True))
+
+    def migrate_state_file(self):
+        docanchor.sync_pages(self.root, self.config, [], True)
+        new, old = self.docs / ".docanchor-state.json", self.docs / ".archlens-state.json"
+        new.rename(old)
+        self.git("add", ".")
+        self.git("commit", "-qm", "old state name")
+        docanchor.sync_pages(self.root, self.config, [], True)
+        return "docs/architecture/.docanchor-state.json", "docs/architecture/.archlens-state.json"
+
+    def test_commit_holding_both_state_files_fails_the_gate(self):
+        state, legacy = self.migrate_state_file()
+        self.git("add", state)
+        report = docanchor.precommit(self.root, self.config)
+        self.assertEqual(report["legacyStateRemoved"], legacy)
+        self.assertTrue(report["failed"], "the commit would carry the old state file beside the new one")
+        self.git("rm", "-q", "--cached", legacy)
+        self.assertFalse(docanchor.precommit(self.root, self.config)["failed"])
+
+    def test_commit_that_drops_the_old_state_file_must_add_the_new_one(self):
+        state, legacy = self.migrate_state_file()
+        self.git("rm", "-q", "--cached", legacy)
+        report = docanchor.precommit(self.root, self.config)
+        self.assertEqual([(f["code"], f["path"]) for f in report["findings"]], [("state-file-missing", state)])
+        self.assertTrue(report["failed"])
+        self.git("add", state)
+        self.assertFalse(docanchor.precommit(self.root, self.config)["failed"])
 
     def test_archlens_context_block_is_replaced_not_duplicated(self):
         target = self.root / "AGENTS.md"
@@ -832,6 +876,7 @@ class FasterUpdateTests(Fixture):
         code, output, _ = self.run_cli("sync", "--page", "INDEX", "--expect", expect)
         self.assertEqual(code, 1)
         self.assertIn("NOT SYNCED", output)
+        self.assertIn("Synced 0 page(s).\n", output, "no dangling colon when nothing was synced")
         self.assertEqual(docanchor.freshness(self.root, self.config)["counts"]["stale"], 1)
         self.assertEqual(docanchor.read_update_lock(self.root), {}, "sync releases the lock either way")
         expect = docanchor.brief(self.root, self.config, ["INDEX"])["pages"][0]["expect"]
@@ -871,6 +916,37 @@ class FasterUpdateTests(Fixture):
         with docanchor.state_lock(self.docs, wait=0.1):
             pass
         self.assertFalse(dead.exists(), "a lock left by a dead process is broken and released")
+
+    def test_state_lock_break_never_takes_a_live_lock(self):
+        with patch.object(tempfile, "tempdir", str(self.root)):
+            digest = hashlib.sha256(str(self.docs.resolve()).encode()).hexdigest()[:16]
+            lock = self.root / f"docanchor-state-{digest}.lock"
+            lock.touch()
+            os.utime(lock, (time.time() - 120, time.time() - 120))
+            real_rename, swapped = Path.rename, []
+
+            def swap_then_rename(path, target):
+                if not swapped:
+                    # Another waiter breaks the stale lock and takes a new one after this waiter read the old age.
+                    swapped.append(path)
+                    path.unlink()
+                    path.touch()
+                return real_rename(path, target)
+
+            with patch.object(Path, "rename", swap_then_rename), self.assertRaises(docanchor.DocanchorError), \
+                    docanchor.state_lock(self.docs, wait=0.2):
+                self.fail("the live lock of another sync was taken")
+            self.assertEqual(swapped, [lock])
+            self.assertTrue(lock.exists(), "the live lock is put back")
+            self.assertLess(time.time() - lock.stat().st_mtime, 60, "and it is the new one")
+            self.assertEqual(list(self.root.glob("*.stale")), [])
+
+    def test_invalid_state_file_says_how_to_rebuild_it(self):
+        (self.docs / ".docanchor-state.json").write_text("<<<<<<< HEAD\n", encoding="utf-8")
+        with self.assertRaisesRegex(docanchor.DocanchorError, "delete the file and run sync --all"):
+            docanchor.sync_pages(self.root, self.config, [], True)
+        (self.docs / ".docanchor-state.json").unlink()
+        self.assertEqual(docanchor.sync_pages(self.root, self.config, [], True)["synced"], ["INDEX"])
 
     def test_readme_means_a_readme_document(self):
         self.assertTrue(docanchor.context_file("README"))
@@ -933,6 +1009,63 @@ class FasterUpdateTests(Fixture):
         staged = set(self.git("diff", "--cached", "--name-only").split())
         self.assertEqual(staged, {"lib/helper.py", "docs/architecture/README.md", "docs/architecture/.docanchor-state.json"})
         self.assertIn("helper.py#L3-L4", (self.docs / "README.md").read_text(encoding="utf-8"))
+
+    def test_commit_with_a_page_the_user_already_edited_is_held_not_half_staged(self):
+        commit = {"session_id": "e", "tool_input": {"command": "git commit -m 'feat: x'"}}
+        docanchor.hook_session_start(self.root, self.config, commit)
+        (self.root / "lib/helper.py").write_text("# header\n\n" + self.HELPER, encoding="utf-8")
+        self.git("add", "lib/helper.py")
+        with open(self.docs / "README.md", "a", encoding="utf-8") as file:
+            file.write("\nMy own unfinished edit.\n")
+        held = docanchor.hook_commit(self.root, self.config, commit)["hookSpecificOutput"]
+        self.assertEqual(held["permissionDecision"], "deny")
+        self.assertEqual(self.git("diff", "--cached", "--name-only").split(), ["lib/helper.py"],
+                         "the state file alone would put new link records beside the page's old links")
+        reason = held["permissionDecisionReason"]
+        for name in ("docs/architecture/README.md", ".docanchor-state.json"):
+            self.assertIn(name.rsplit("/", 1)[-1], reason)
+        self.assertIn("helper.py#L3-L4", (self.docs / "README.md").read_text(encoding="utf-8"), "the links were rewritten")
+
+    def test_every_hold_names_pages_state_file_and_map(self):
+        commit = {"session_id": "n", "tool_input": {"command": "git commit -m 'feat: x'"}}
+        docanchor.hook_session_start(self.root, self.config, commit)
+        (self.root / "lib/helper.py").write_text(self.HELPER.replace("return 1", "return 10"), encoding="utf-8")
+        reasons = [docanchor.hook_commit(self.root, self.config, commit)["hookSpecificOutput"]["permissionDecisionReason"]]
+        docanchor.brief(self.root, self.config, ["INDEX"])
+        reasons.append(docanchor.hook_commit(self.root, self.config, commit)["hookSpecificOutput"]["permissionDecisionReason"])
+        self.assertEqual(len(reasons), 2)
+        for reason in reasons:
+            for name in ("pages", ".docanchor-state.json", "map.json"):
+                self.assertIn(name, reason)
+        docanchor.release_update_lock(self.root, {"INDEX"})
+        self.git("checkout", "-q", "lib/helper.py")
+        self.git("mv", "lib/helper.py", "lib/helper_v2.py")
+        with open(self.docs / "README.md", "a", encoding="utf-8") as file:
+            file.write("\nMy own unfinished edit.\n")
+        held = docanchor.hook_commit(self.root, self.config, dict(commit, session_id="r"))["hookSpecificOutput"]
+        self.assertIn("helper_v2.py", (self.docs / "README.md").read_text(encoding="utf-8"))
+        self.assertIn("map.json", held["permissionDecisionReason"], "a renamed file can change the map")
+
+    def test_commit_command_forms(self):
+        for command in ("git --no-pager commit -m x", 'git -c user.name="A B" commit -m x',
+                        "git -C 'my project' commit", "git -c core.editor=true commit"):
+            self.assertTrue(docanchor.COMMIT_COMMAND.search(command), command)
+        for command in ("git log --grep commit", "git --version", "git status && echo commit"):
+            self.assertFalse(docanchor.COMMIT_COMMAND.search(command), command)
+
+    def test_hook_input_is_read_as_utf8_whatever_the_console_encoding(self):
+        project = self.root / "projé"
+        project.mkdir()
+        (project / "docs/architecture").mkdir(parents=True)
+        (project / "docs/architecture/README.md").write_text("# Overview\n", encoding="utf-8")
+        write_json(project / "docs/architecture/map.json", {"version": 1, "pages": [page(covers=[])]})
+        raw = json.dumps({"cwd": str(project)}, ensure_ascii=False).encode("utf-8")
+        console = io.TextIOWrapper(io.BytesIO(raw), encoding="latin-1")
+        out = io.StringIO()
+        with patch.object(docanchor.sys, "stdin", console), contextlib.redirect_stdout(out), \
+                patch.dict(os.environ, {"CLAUDE_PROJECT_DIR": ""}):
+            docanchor.run_hook("session-start")
+        self.assertIn("Pages live in `docs/architecture/`", out.getvalue())
 
     def test_commit_without_the_moved_code_does_not_stage_link_fixes(self):
         commit = {"session_id": "p", "tool_input": {"command": "git commit -m 'feat: x'"}}
@@ -1047,6 +1180,60 @@ class AnchorTests(Fixture):
         findings = [f for f in docanchor.check_documents(self.root, self.config)["findings"] if f["code"] == "anchor-offset"]
         self.assertEqual(len(findings), 1)
         self.assertIn("#L2-L9 cuts off part of `long` (#L3-L10)", findings[0]["message"])
+
+    def test_links_to_a_path_with_a_space_are_rewritten_in_their_encoded_form(self):
+        self.write("src/my svc.py", self.SOURCE)
+        self.write("docs/architecture/README.md", "# Orders\n\nThe [validator](../../src/my%20svc.py#L4-L7) rejects bad input.\n")
+        docanchor.sync_pages(self.root, self.config, [], True)
+        self.write("src/my svc.py", "# header\n" + self.SOURCE)
+        report = docanchor.fix_anchors(self.root, self.config)
+        self.assertEqual([(item["from"], item["to"]) for item in report["fixed"]], [([4, 7], [5, 8])])
+        text = (self.root / "docs/architecture/README.md").read_text(encoding="utf-8")
+        self.assertIn("(../../src/my%20svc.py#L5-L8)", text)
+        self.assertEqual(self.changes()[0], "review", "the page and the state agree again")
+
+    def test_a_link_that_cannot_be_rewritten_is_not_reported_as_fixed(self):
+        self.write("src/my svc.py", self.SOURCE)
+        # Slashes written as %2F are a valid spelling that the rewrite does not know.
+        text = "# Orders\n\nThe [validator](..%2F..%2Fsrc%2Fmy%20svc.py#L4-L7) rejects bad input.\n"
+        self.write("docs/architecture/README.md", text)
+        docanchor.sync_pages(self.root, self.config, [], True)
+        self.write("src/my svc.py", "# header\n" + self.SOURCE)
+        self.assertEqual(docanchor.fix_anchors(self.root, self.config)["fixed"], [])
+        self.assertEqual((self.root / "docs/architecture/README.md").read_text(encoding="utf-8"), text)
+        self.assertEqual(self.changes()[0], "stale", "the page still cites the old lines and says so")
+
+    def test_fixing_links_keeps_line_endings_and_untouched_pages_alone(self):
+        page_path = self.root / "docs/architecture/README.md"
+        original = page_path.read_bytes().replace(b"\n", b"\r\n")
+        page_path.write_bytes(original)
+        docanchor.sync_pages(self.root, self.config, [], True)
+        self.write("src/svc.py", "# header\n" + self.SOURCE)
+        docanchor.fix_anchors(self.root, self.config)
+        self.assertEqual(page_path.read_bytes(), original.replace(b"#L4-L7", b"#L5-L8"),
+                         "only the cited numbers change, and the CRLF line endings stay")
+
+    def test_names_with_a_newline_do_not_shift_the_hashes_of_other_files(self):
+        odd = self.root / "src/odd\nname.py"
+        try:
+            odd.write_text("x = 1\n", encoding="utf-8")
+        except OSError as exc:
+            self.skipTest(f"File name with a newline unavailable: {exc}")
+        (self.root / "src/zeta.py").write_text("z = 1\n", encoding="utf-8")
+        files = docanchor.project_files(self.root, self.root / "docs/architecture")
+        expected = subprocess.check_output(["git", "-C", str(self.root), "hash-object", "src/zeta.py"]).decode().strip()[:10]
+        self.assertEqual(files["src/zeta.py"], expected)
+        self.assertNotIn("src/odd\nname.py", files)
+
+    def test_cite_links_encode_spaces(self):
+        self.write("src/my svc.py", self.SOURCE)
+        code, output, _ = self.run_cli("cite", "src/my svc.py", "validate", "--from", "docs/architecture/README.md", "--json")
+        self.assertEqual(code, 0)
+        [entry] = json.loads(output)["symbols"]
+        self.assertEqual(entry["link"], "../../src/my%20svc.py#L4-L7")
+        code, output, _ = self.run_cli("cite", "src/svc.py", "missing")
+        self.assertEqual(code, 1)
+        self.assertTrue(output.startswith("Docanchor cite: FAIL\n"))
 
     def test_renamed_file_links_are_rewritten_and_renamed_symbol_is_hinted(self):
         self.git_commit()

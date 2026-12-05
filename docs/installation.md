@@ -44,7 +44,7 @@ Keep that folder: local marketplaces can read directly from it.
 From PowerShell:
 
 ```powershell
-claude plugin marketplace add "C:\Tools\docanchor-0.5.0"
+claude plugin marketplace add "C:\Tools\docanchor-0.6.0"
 claude plugin install docanchor@docanchor --scope user
 ```
 

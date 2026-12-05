@@ -1,6 +1,6 @@
 {
   "name": "docanchor",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "Architecture docs that stay in sync with code, a compact project map for coding agents, and an interactive tutor for the codebase.",
   "author": {
     "name": "Tushar Sharma",

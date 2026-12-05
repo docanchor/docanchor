@@ -35,6 +35,25 @@ website to https://docanchor.pages.dev/. Old GitHub URLs redirect.
 - `check` reports line ranges wider than 40 lines that are not one function or class (`broad-citation`, info).
 - Switching branches during a session no longer counts the other branch's commits as session changes.
 
+### Fixes
+
+- `fix-anchors` rewrites links to paths with spaces (`%20` or fully percent-encoded). Before, it
+  reported them fixed and left the page unchanged. A link it cannot rewrite is no longer reported.
+  A file renamed to a path with a space gets a `%20` link.
+- `fix-anchors` keeps a page's line endings and byte order mark, and writes only pages it changed.
+- `cite` percent-encodes spaces in the links it prints.
+- `status` no longer fails on a changed file whose name contains a newline.
+- The commit gate stages link fixes only when it can stage every file the rewrite changed, and it
+  recognizes `git --no-pager commit` and `git -c key="a b" commit`.
+- `precommit` fails when a commit stages the new state file but not the removal of
+  `.archlens-state.json`, and reports `state-file-missing` when a commit removes the old file
+  without adding the new one.
+- A sync that breaks a stale lock puts it back if another sync took it a moment earlier.
+- Text output says `FAIL` instead of `REVIEW REQUIRED`. Errors for an invalid state file, unknown page
+  IDs, a held sync lock, and `impact` outside Git say what to do next. Messages that ask you to stage
+  files name `map.json` when it may have changed.
+- Hooks read their input as UTF-8 on every platform.
+
 ### Project
 
 - Move the website and its Cloudflare Pages deployment to

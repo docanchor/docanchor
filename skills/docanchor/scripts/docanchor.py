@@ -20,7 +20,7 @@ import sys
 import tempfile
 import time
 import tokenize
-from urllib.parse import unquote, urlsplit
+from urllib.parse import quote, unquote, urlsplit
 
 
 PLUGIN_ROOT = Path(__file__).resolve().parents[1]
@@ -40,7 +40,8 @@ PAGE_KEYS = {
 }
 AUTO_UPDATE = {"off", "remind", "commit", "auto"}
 DOC_SUFFIXES = {".md", ".mdx", ".markdown", ".rst", ".adoc", ".txt"}
-COMMIT_COMMAND = re.compile(r"(?:^|[;&|(\s])git(?:\s+-[Cc]\s+\S+)*\s+commit\b")
+COMMIT_COMMAND = re.compile(
+    r"""(?:^|[;&|(\s])git(?:\s+(?:-[Cc]\s+(?:[^\s"']|"[^"]*"|'[^']*')+|--[\w-]+(?:=(?:[^\s"']|"[^"]*"|'[^']*')+)?))*\s+commit\b""")
 STATE_FILE = ".docanchor-state.json"
 # A citation wider than this goes stale on any edit inside it, so check suggests symbol ranges.
 BROAD_CITATION = 40
@@ -372,10 +373,6 @@ def resolve_link(root: Path, page: Path, target: str) -> tuple[Path | None, str,
     if not location.exists():
         return location, parts.fragment, f"Missing local link target: {target}"
     return location, parts.fragment, None
-
-
-def check_link(root: Path, page: Path, target: str) -> str | None:
-    return resolve_link(root, page, target)[2]
 
 
 def broad_citation(root: Path, location: Path, fragment: str) -> str | None:
@@ -1003,6 +1000,8 @@ def head_commit(root: Path) -> str | None:
 
 
 def changed_files(root: Path, base: str | None) -> tuple[list[str], str | None]:
+    if not in_git(root):
+        raise DocanchorError(f"impact needs a Git repository, and {root} is not inside one. Run it in a Git checkout.")
     git_root = Path(os.fsdecode(git(root, "rev-parse", "--show-toplevel")).strip()).resolve()
     if git_root != root:
         raise DocanchorError(f"--root must be the Git root for impact: {git_root}")
@@ -1053,11 +1052,6 @@ def page_evidence(root: Path, docs: Path, page_path: Path, mapped=frozenset()) -
             else:
                 links.add(relative + "/" if location.is_dir() else relative)
     return sorted(links), sorted(anchors)
-
-
-def page_links(root: Path, docs: Path, page_path: Path) -> list[str]:
-    links, anchors = page_evidence(root, docs, page_path)
-    return sorted(set(links) | {path for path, _, _ in anchors})
 
 
 class Coverage:
@@ -1537,7 +1531,9 @@ def project_files(root: Path, docs: Path, pages=()) -> dict[str, str]:
                 files[name.decode("utf-8", errors="surrogateescape")] = sha.decode()
         dirty = set(names(git(root, "diff", "--relative", "--no-ext-diff", "--no-renames", "--name-only", "-z")))
         dirty |= set(names(git(root, "ls-files", "--others", "--exclude-standard", "-z")))
-        present = sorted(name for name in dirty if (root / name).is_file() and not (root / name).is_symlink())
+        # hash-object reads one path per line, so a name with a newline would shift every hash after it.
+        present = sorted(name for name in dirty if "\n" not in name
+                         and (root / name).is_file() and not (root / name).is_symlink())
         for name in dirty - set(present):
             files.pop(name, None)
         if present:
@@ -1567,9 +1563,12 @@ def load_state(docs: Path) -> dict:
         path = docs / LEGACY_STATE_FILE
     if not path.exists():
         return {"version": 1, "pages": {}}
-    state = read_json(path)
+    try:
+        state = read_json(path)
+    except DocanchorError as exc:
+        raise DocanchorError(f"{exc}; delete the file and run sync --all to rebuild it") from exc
     if not isinstance(state, dict) or state.get("version") != 1 or not isinstance(state.get("pages"), dict):
-        raise DocanchorError(f"{path} is not a valid Docanchor state file; re-run sync to rebuild it")
+        raise DocanchorError(f"{path} is not a valid Docanchor state file; delete it and run sync --all to rebuild it")
     return state
 
 
@@ -1702,6 +1701,26 @@ def freshness(root: Path, config: dict) -> dict:
     }
 
 
+def break_stale_lock(lock: Path, seconds: float) -> bool:
+    """Remove a lock that a dead process left behind. True when a stale lock was removed.
+
+    Another waiter may break the same lock and take a new one between the caller's age check and
+    the rename, so the renamed file's age is checked again. A live lock is put back."""
+    taken = lock.with_name(f"{lock.name}.{os.getpid()}.stale")
+    lock.rename(taken)
+    if time.time() - taken.stat().st_mtime <= seconds:
+        try:
+            os.link(taken, lock)
+        except FileExistsError:
+            pass  # a newer lock is already in place
+        except OSError:
+            taken.rename(lock)  # no hard links on this file system: restore by name
+        taken.unlink(missing_ok=True)
+        return False
+    taken.unlink()
+    return True
+
+
 @contextlib.contextmanager
 def state_lock(docs: Path, wait: float = 10.0):
     """Serialize state-file writes, so parallel page updates do not lose each other's rows."""
@@ -1714,14 +1733,11 @@ def state_lock(docs: Path, wait: float = 10.0):
             break
         except FileExistsError:
             with contextlib.suppress(OSError):
-                if time.time() - lock.stat().st_mtime > 60:
-                    # Left behind by a process that died. Only one waiter's rename succeeds.
-                    stale = lock.with_name(f"{lock.name}.{os.getpid()}.stale")
-                    lock.rename(stale)
-                    stale.unlink()
+                # Left behind by a process that died. Only one waiter's rename succeeds.
+                if time.time() - lock.stat().st_mtime > 60 and break_stale_lock(lock, 60):
                     continue
             if time.monotonic() > deadline:
-                raise DocanchorError(f"Another Docanchor sync holds {lock}; try again") from None
+                raise DocanchorError(f"Another Docanchor sync holds {lock}; try again, or delete it if no sync is running") from None
             time.sleep(0.05)
     try:
         yield
@@ -1759,7 +1775,7 @@ def locked_sync(root: Path, config: dict, docs: Path, pages: list[dict], ids: li
     known = {page["id"] for page in pages}
     unknown = sorted((set(ids) | set(expect)) - known)
     if unknown:
-        raise DocanchorError(f"Unknown page IDs: {', '.join(unknown)}")
+        raise DocanchorError(f"Unknown page IDs: {', '.join(unknown)}. Use IDs from map.json.")
     if not every and not ids and not fresh:
         raise DocanchorError("Name pages with --page ID (repeatable), or use --all or --fresh")
     selected = known if every else set(ids)
@@ -1881,7 +1897,7 @@ def brief(root: Path, config: dict, ids: list[str]) -> dict:
     by_id = {page["id"]: page for page in pages}
     unknown = sorted(set(ids) - set(by_id))
     if unknown:
-        raise DocanchorError(f"Unknown page IDs: {', '.join(unknown)}")
+        raise DocanchorError(f"Unknown page IDs: {', '.join(unknown)}. Use IDs from map.json.")
     status = freshness(root, config)
     waiting = {entry["id"]: entry for entry in status["needsSync"]}
     chosen = ids or list(waiting)
@@ -1991,6 +2007,25 @@ def link_target(root: Path, page_path: Path, path: str) -> str:
     return Path(os.path.relpath(root / path, page_path.parent)).as_posix()
 
 
+def link_spellings(old: str, new: str):
+    """(old, new) pairs for one link path as a page may spell it: as written, with spaces as %20,
+    or fully percent-encoded. A path with a space is a valid link only in the encoded forms, so a
+    path written as is gets its spaces encoded in the new path."""
+    pairs = {old: new.replace(" ", "%20")}
+    for convert in (lambda text: text.replace(" ", "%20"), lambda text: quote(text, safe="/")):
+        pairs.setdefault(convert(old), convert(new))
+    return pairs.items()
+
+
+def read_exact(path: Path) -> str:
+    """File text with its line endings and byte order mark kept, so a rewrite changes only the links."""
+    return path.read_bytes().decode("utf-8")
+
+
+def write_exact(path: Path, text: str):
+    path.write_bytes(text.encode("utf-8"))
+
+
 def fix_anchors(root: Path, config: dict, ids: list[str] | None = None, status: dict | None = None) -> dict:
     """Rewrite links whose cited file was renamed, and line links whose cited code moved
     but did not change. No model needed."""
@@ -2015,12 +2050,14 @@ def locked_fix_anchors(root: Path, config: dict, ids: list[str] | None, status: 
         if not moves or not isinstance(record, dict):
             continue
         page_path = by_id[entry["id"]]["_file"]
-        text = page_path.read_text(encoding="utf-8-sig")
+        original = text = read_exact(page_path)
         for old in moves:
             new = renames[old]
-            pattern = re.escape(link_target(root, page_path, old)) + r"(?=[#)>\s]|$)"
-            replacement = link_target(root, page_path, new)
-            text, count = re.subn(pattern, lambda _, value=replacement: value, text, flags=re.M)
+            count = 0
+            for before, after in link_spellings(link_target(root, page_path, old), link_target(root, page_path, new)):
+                pattern = re.escape(before) + r"(?=[#)>\s]|$)"
+                text, found = re.subn(pattern, lambda _, value=after: value, text, flags=re.M)
+                count += found
             for anchor in record.get("anchors") or []:
                 if anchor["path"] == old:
                     anchor["path"] = new
@@ -2029,17 +2066,18 @@ def locked_fix_anchors(root: Path, config: dict, ids: list[str] | None, status: 
                     record[key][new] = record[key].pop(old)
             if count:
                 fixed.append({"page": entry["page"], "id": entry["id"], "path": old, "renamedTo": new})
-        page_path.write_text(text, encoding="utf-8")
+        if text != original:
+            write_exact(page_path, text)
     if fixed:
         save_state(docs, state)
         # Exact-path coverage entries follow the rename too; patterns with wildcards stay as written.
         map_path = docs / "map.json"
-        raw = map_path.read_text(encoding="utf-8-sig")
+        raw = read_exact(map_path)
         updated = raw
         for item in fixed:
             updated = updated.replace(json.dumps(item["path"]), json.dumps(item["renamedTo"]))
         if updated != raw:
-            map_path.write_text(updated, encoding="utf-8")
+            write_exact(map_path, updated)
         status = freshness(root, config)
         state = load_state(docs)
     for entry in status["needsSync"]:
@@ -2048,26 +2086,30 @@ def locked_fix_anchors(root: Path, config: dict, ids: list[str] | None, status: 
         if not moves or not isinstance(record, dict) or (ids and entry["id"] not in ids):
             continue
         page_path = by_id[entry["id"]]["_file"]
-        text = page_path.read_text(encoding="utf-8-sig")
+        original = text = read_exact(page_path)
         for move in moves:
             target = link_target(root, page_path, move["path"])
             (a, b), (c, d) = move["lines"], move["newLines"]
             old = f"#L{a}" if a == b else f"#L{a}-L{b}"
             new = f"#L{c}" if c == d else f"#L{c}-L{d}"
-            pattern = re.escape(target + old) + r"(?![\d-])"
-            replacement = target + new
-            text = re.sub(pattern, lambda _, value=replacement: value, text)
+            count = 0
+            for before, after in link_spellings(target, target):
+                text, found = re.subn(re.escape(before + old) + r"(?![\d-])", lambda _, value=after + new: value, text)
+                count += found
+            if not count:
+                continue  # the link is spelled in a way this cannot rewrite: leave it for a person
             for anchor in record.get("anchors") or []:
                 if anchor["path"] == move["path"] and anchor["lines"] == [a, b]:
                     anchor.update(fingerprint_anchor(root, move["path"], c, d))
             fixed.append({"page": entry["page"], "id": entry["id"], "path": move["path"], "from": [a, b], "to": [c, d]})
-        page_path.write_text(text, encoding="utf-8")
+        if text != original:
+            write_exact(page_path, text)
     if fixed:
         save_state(docs, state)
     return {"command": "fix-anchors", "root": str(root), "fixed": fixed}
 
 
-def cite(root: Path, config: dict, file: str, names: list[str], page: str | None) -> dict:
+def cite(root: Path, file: str, names: list[str], page: str | None) -> dict:
     """Link-ready line ranges for symbols in a source file, so pages cite exact evidence."""
     relative = relative_path(file, "file")
     path = contained(root, relative, "file")
@@ -2089,7 +2131,7 @@ def cite(root: Path, config: dict, file: str, names: list[str], page: str | None
     else:
         python = relative.lower().endswith(".py")
         chosen, missing = [s for s in symbols if s[0].count(".") <= (1 if python else 0)], []
-    entries = [{"symbol": name, "lines": [first, last], "link": f"{base}#L{first}-L{last}"}
+    entries = [{"symbol": name, "lines": [first, last], "link": f"{base.replace(' ', '%20')}#L{first}-L{last}"}
                for name, first, last, _ in chosen]
     return {"command": "cite", "root": str(root), "file": relative, "symbols": entries, "missing": missing}
 
@@ -2607,8 +2649,30 @@ def precommit(root: Path, config: dict, stale_mode: str = "fail", style_gate: bo
     report["stateFile"] = (docs / STATE_FILE).relative_to(root).as_posix()
     if tracked and (legacy := legacy_state_removal(root, docs)):
         report["legacyStateRemoved"] = legacy
-    report["failed"] = bool(report["fixed"] or report["findings"] or (report["stale"] and stale_mode == "fail"))
+    held = bool(report.get("legacyStateRemoved")) and report["stateFile"] in staged
+    if tracked and (missing := state_file_missing(root, docs, staged)):
+        report["findings"].append(missing)
+    report["failed"] = bool(report["fixed"] or report["findings"] or held
+                            or (report["stale"] and stale_mode == "fail"))
     return report
+
+
+def state_file_missing(root: Path, docs: Path, staged: set[str]) -> dict | None:
+    """A finding when the commit deletes the old state file and the new one is neither staged nor
+    tracked, so the commit would leave the repository with no sync state at all."""
+    legacy = (docs / LEGACY_STATE_FILE).relative_to(root).as_posix()
+    state = (docs / STATE_FILE).relative_to(root).as_posix()
+    if legacy not in staged or state in staged:
+        return None
+    try:
+        deleted = legacy in names(git(root, "diff", "--cached", "--relative", "--diff-filter=D", "--name-only", "-z"))
+        known = bool(git(root, "ls-files", "--", state).strip())
+    except DocanchorError:
+        return None
+    if not deleted or known:
+        return None
+    return {"severity": "error", "path": state, "line": 1, "code": "state-file-missing",
+            "message": f"This commit removes {legacy} and does not add {state}. Stage it with: git add {state}"}
 
 
 def print_precommit(report: dict):
@@ -2618,8 +2682,12 @@ def print_precommit(report: dict):
             print(f"FIXED {item['page']}: {item['path']} -> {item['renamedTo']}")
         else:
             print(f"FIXED {item['page']}: {item['path']}#L{item['from'][0]}-L{item['from'][1]} -> #L{item['to'][0]}-L{item['to'][1]}")
+    map_file = PurePosixPath(report["stateFile"]).with_name("map.json").as_posix()
     if report["fixed"]:
-        print(f"Docanchor rewrote {len(report['fixed'])} moved link(s). Stage those pages and {report['stateFile']}, then commit again.")
+        renamed = any(item.get("renamedTo") for item in report["fixed"])
+        staged = f"{report['stateFile']}, and {map_file}" if renamed else f"{report['stateFile']}"
+        print(f"Docanchor rewrote {len(report['fixed'])} moved link(s). Stage those pages{',' if renamed else ' and'} "
+              f"{staged}, then commit again.")
     if report.get("legacyStateRemoved"):
         print(f"Docanchor renamed the old state file. Stage the removal too: git rm --cached {report['legacyStateRemoved']}")
     for finding in report["findings"][:10]:
@@ -2639,16 +2707,15 @@ def print_precommit(report: dict):
         ids = " ".join(f"--page {entry['id']}" for entry in report["stale"][:10])
         print("This commit changes code that these pages cite. Verify each page against the change, edit it if needed,")
         print(f"then run: docanchor.py sync --root . {ids}")
-        print(f"Stage the pages and {report['stateFile']}. A coding agent can run the Docanchor update operation instead.")
+        print(f"Stage the pages, {report['stateFile']}, and {map_file} if it changed. "
+              "A coding agent can run the Docanchor update operation instead.")
     if report["alreadyStale"]:
         print(f"Note: {report['alreadyStale']} other page(s) were stale before this commit. They do not block it.")
 
 
 def hook_root(payload: dict) -> Path:
-    for value in (os.environ.get("CLAUDE_PROJECT_DIR"), payload.get("cwd"), os.getcwd()):
-        if value:
-            return Path(value).expanduser().resolve()
-    return Path.cwd()
+    value = os.environ.get("CLAUDE_PROJECT_DIR") or payload.get("cwd") or os.getcwd()
+    return Path(value).expanduser().resolve()
 
 
 def opted_in(root: Path, config: dict) -> bool:
@@ -2910,12 +2977,14 @@ def hook_commit(root: Path, config: dict, payload: dict) -> dict | None:
         if not once(root, payload, "commit", pages):
             return None
         reason = (f"Docanchor rewrote moved line links in {', '.join(pages)}. Stage the code that moved, "
-                  "those pages, and the handbook's .docanchor-state.json, then run the commit again.")
+                  f"those pages, {'' if any(item.get('renamedTo') for item in fixed) else 'and '}the handbook's {STATE_FILE}"
+                  f"{', and map.json' if any(item.get('renamedTo') for item in fixed) else ''}, then run the commit again.")
     elif any(page_id in running for _, page_id, _ in affected):
         lock = update_lock_path(root)
         reason = (
             f"Docanchor is updating {page_list(config, affected)} in the background. Wait for that update "
-            "to finish, stage the updated pages and the handbook's .docanchor-state.json, then run the commit again. "
+            f"to finish, stage the updated pages, the handbook's {STATE_FILE}, and map.json if it changed, "
+            "then run the commit again. "
             f"If no Docanchor update is running, delete {lock} and run the commit again."
         )
     elif once(root, payload, "commit", affected):
@@ -2923,7 +2992,8 @@ def hook_commit(root: Path, config: dict, payload: dict) -> dict | None:
         reason = (
             f"Docanchor: this commit would leave handbook pages stale: {page_list(config, affected)}. "
             f"Before committing, invoke the docanchor:update skill with pages {ids}. It runs in the background: "
-            "wait for its result, then stage the updated pages and the handbook's .docanchor-state.json, and run the commit again. "
+            f"wait for its result, then stage the updated pages, the handbook's {STATE_FILE}, and map.json if it changed, "
+            "and run the commit again. "
             "If the user said not to touch documentation, run the same commit again unchanged."
         )
     else:
@@ -2935,8 +3005,9 @@ def hook_commit(root: Path, config: dict, payload: dict) -> dict | None:
 
 def stage_fixed_links(root: Path, config: dict, fixed: list[dict], before: set[str]) -> dict | None:
     """Stage the link rewrites with the commit, so it goes through. Only when the code they follow
-    is already staged or committed, so the commit's links match its code, and only files that had
-    no other uncommitted change: a user's own edits to a page are never staged for them."""
+    is already staged or committed, so the commit's links match its code, and only when every file
+    the rewrite changed had no other uncommitted change: a user's own edits are never staged for
+    them, and a partial stage would leave link records that disagree with the page."""
     sources = {item["path"] for item in fixed} | {item["renamedTo"] for item in fixed if item.get("renamedTo")}
     try:
         unstaged = set(names(git(root, "diff", "--relative", "--no-ext-diff", "--no-renames", "--name-only", "-z")))
@@ -2947,9 +3018,14 @@ def stage_fixed_links(root: Path, config: dict, fixed: list[dict], before: set[s
         return None
     docs = contained(root, config["docsRoot"], "docsRoot")
     rel = lambda path: path.relative_to(root).as_posix()  # noqa: E731
-    touched = {item["page"] for item in fixed} | {rel(docs / STATE_FILE), rel(docs / "map.json")}
-    ours = sorted((worktree_changes(root) & touched) - before)
-    if not ours:
+    pages, state_file, map_file = {item["page"] for item in fixed}, rel(docs / STATE_FILE), rel(docs / "map.json")
+    changed = worktree_changes(root)
+    ours = sorted((changed & (pages | {state_file, map_file})) - before)
+    # The commit must hold every file the rewrite changed. A page, state file, or map the user had
+    # already edited is theirs to stage, and staging only part of the rewrite would leave new link
+    # records beside old links, or the reverse.
+    needed = pages | ({state_file} & changed) | ({map_file} & changed if any(i.get("renamedTo") for i in fixed) else set())
+    if not ours or not needed <= set(ours):
         return None
     try:
         git(root, "add", "--", *ours)
@@ -2958,11 +3034,19 @@ def stage_fixed_links(root: Path, config: dict, fixed: list[dict], before: set[s
     return {"systemMessage": f"Docanchor rewrote moved line links and staged {', '.join(ours)} for this commit."}
 
 
+def read_stdin() -> str:
+    """Hook input is UTF-8 JSON. Read bytes: the default text encoding differs on Windows."""
+    if sys.stdin.isatty():
+        return ""
+    buffer = getattr(sys.stdin, "buffer", None)
+    return buffer.read().decode("utf-8", "replace") if buffer else sys.stdin.read()
+
+
 def run_hook(event: str, raw: str | None = None) -> int:
     """Claude Code hook entrypoint. Never fails the session and stays silent when not opted in."""
     try:
         if raw is None:
-            raw = sys.stdin.read() if not sys.stdin.isatty() else ""
+            raw = read_stdin()
         payload = json.loads(raw) if raw.strip() else {}
         if not isinstance(payload, dict):
             payload = {}
@@ -3095,7 +3179,7 @@ def print_report(report: dict, as_json: bool):
         if report.get("written"):
             print(f"Updated managed block in {report['written']}", file=sys.stderr)
         return
-    print(f"Docanchor {report['command']}: {'PASS' if report['ok'] else 'REVIEW REQUIRED'}")
+    print(f"Docanchor {report['command']}: {'PASS' if report['ok'] else 'FAIL'}")
     if report["command"] == "config":
         print(json.dumps(report["config"], indent=2))
         print("Sources:\n  " + "\n  ".join(report["sources"]))
@@ -3136,7 +3220,7 @@ def print_report(report: dict, as_json: bool):
         for name in report["missing"]:
             print(f"MISSING {name}: no such function or class in {report['file']}")
     elif report["command"] == "sync":
-        print(f"Synced {len(report['synced'])} page(s): {', '.join(report['synced'])}")
+        print(f"Synced {len(report['synced'])} page(s)" + (f": {', '.join(report['synced'])}" if report["synced"] else "."))
         if report.get("changedSinceBrief"):
             print(f"NOT SYNCED, files changed after the brief: {', '.join(report['changedSinceBrief'])}. "
                   "Run brief for them again.")
@@ -3187,7 +3271,7 @@ def main(argv=None) -> int:
         elif args.command == "fix-anchors":
             report = fix_anchors(root, config, args.page or None)
         elif args.command == "cite":
-            report = cite(root, config, args.file, args.symbols, args.origin)
+            report = cite(root, args.file, args.symbols, args.origin)
             failed = bool(report["missing"])
         elif args.command == "context":
             if args.budget is not None and not 600 <= args.budget <= 20000:

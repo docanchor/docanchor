@@ -87,11 +87,12 @@ def read_text(path: Path, keep_bom: bool = False) -> str:
     """A handbook or instruction file's text. Bytes that are not UTF-8 raise an error that names the file."""
     data = path.read_bytes()
     try:
-        return data.decode("utf-8" if keep_bom else "utf-8-sig")
+        text = data.decode("utf-8")
     except UnicodeDecodeError as exc:
         line = data[:exc.start].count(b"\n") + 1
         raise DocanchorError(f"{path} is not valid UTF-8 (line {line}, byte {exc.start}). "
                              "Save it as UTF-8 and run the command again.") from None
+    return text if keep_bom else text.removeprefix("\ufeff")
 
 
 def read_json(path: Path):
@@ -3093,14 +3094,14 @@ COMMAND_HELP = {
     "config": "Print the merged settings and the files they came from",
     "check": "Check the handbook's map, links, citations, diagrams, and style",
     "impact": "List pages and uncovered files that a code change may affect",
-    "status": "Report which pages are fresh, stale, or need review",
+    "status": "Report which pages are fresh, stale, unsynced, or need review",
     "brief": "Show what changed for stale pages, with the diff inside cited lines",
     "sync": "Record pages as checked against the current code",
     "context": "Print the handbook digest for agent instructions, or write it to a file",
     "fix-anchors": "Rewrite links to renamed files and line links to moved code",
     "cite": "Print line-range links for functions and classes in a source file",
     "query": "Find handbook sections, table rows, or diagrams",
-    "precommit": "Pre-commit gate: check staged changes against the pages that cite them",
+    "precommit": "Pre-commit gate: check staged changes against the pages that cite them, and fix moved line links",
     "hook": "Claude Code hook entrypoint (silent unless the project opted in)",
 }
 
@@ -3157,7 +3158,7 @@ def make_parser() -> argparse.ArgumentParser:
                                  help="Update the managed block in FILE (default: configured contextFile)")
             command.add_argument("--budget", type=int, help="Maximum digest bytes (default: contextBudget)")
     hook = commands.add_parser("hook", help=COMMAND_HELP["hook"], description=(
-        f"{COMMAND_HELP['hook']}. Reads the hook's JSON input on stdin and always exits 0."))
+        f"{COMMAND_HELP['hook']}. Reads the hook's JSON input on stdin. Errors while handling an event stay silent."))
     hook.add_argument("event", choices=["session-start", "stop", "file-pointer", "commit-gate"],
                       help="The hook event to handle")
     return parser

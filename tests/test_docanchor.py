@@ -1428,7 +1428,8 @@ class CommandLineTests(Fixture):
 
     def help_text(self, *args):
         stdout = io.StringIO()
-        with contextlib.redirect_stdout(stdout), self.assertRaises(SystemExit) as exit_info:
+        plain = patch.dict(os.environ, {"PYTHON_COLORS": "0", "NO_COLOR": "1", "COLUMNS": "80"})
+        with plain, contextlib.redirect_stdout(stdout), self.assertRaises(SystemExit) as exit_info:
             docanchor.main([*args, "--help"])
         self.assertEqual(exit_info.exception.code, 0)
         return stdout.getvalue()
@@ -1459,14 +1460,18 @@ class CommandLineTests(Fixture):
         docs = self.handbook()
         (self.root / "src").mkdir()
         (self.root / "src/app.py").write_text("def run():\n    return 1\n", encoding="utf-8")
-        (docs / "README.md").write_bytes(b"# Overview\n\nLatin-1 text \xff runs [app](../../src/app.py#L1-L2).\n")
-        for args in (["check"], ["status"], ["brief"], ["sync", "--all"], ["fix-anchors"], ["query", "overview"], ["context"]):
-            with self.subTest(command=args[0]):
-                code, _, stderr = self.run_cli(*args)
-                self.assertEqual(code, 2)
-                self.assertIn(str(docs / "README.md"), stderr)
-                self.assertIn("is not valid UTF-8 (line 3", stderr)
-                self.assertIn("Save it as UTF-8", stderr)
+        text = b"# Overview\n\nLatin-1 text \xff runs [app](../../src/app.py#L1-L2).\n"
+        commands = (["check"], ["status"], ["brief"], ["sync", "--all"], ["fix-anchors"], ["query", "overview"], ["context"])
+        # The bad byte is at offset 25 of the text: 11 + 1 + 13 bytes before it. A BOM adds 3.
+        for prefix, where in ((b"", "line 3, byte 25"), (b"\xef\xbb\xbf", "line 3, byte 28")):
+            (docs / "README.md").write_bytes(prefix + text)
+            for args in commands:
+                with self.subTest(command=args[0], bom=bool(prefix)):
+                    code, _, stderr = self.run_cli(*args)
+                    self.assertEqual(code, 2)
+                    self.assertIn(str(docs / "README.md"), stderr)
+                    self.assertIn(f"is not valid UTF-8 ({where})", stderr)
+                    self.assertIn("Save it as UTF-8", stderr)
 
 
 class SummaryTests(unittest.TestCase):

@@ -30,11 +30,11 @@ state file. Rename the config files yourself.
 | Key | Default | Meaning |
 |---|---|---|
 | `docsRoot` | `docs/architecture` | Relative handbook directory inside the project |
-| `styleTarget` | `0.8` | Target for a declared human or agent style audit |
-| `maxDiagramNodes` | `12` | Soft authoring limit for a flowchart |
-| `maxSequenceParticipants` | `7` | Soft sequence limit; checker counts explicit declarations |
+| `styleTarget` | `0.8` | Target for a declared human or agent style audit (0 to 1) |
+| `maxDiagramNodes` | `12` | Soft authoring limit for a flowchart (2 to 30) |
+| `maxSequenceParticipants` | `7` | Soft sequence limit; checker counts explicit declarations (2 to 15) |
 | `contextBudget` | `3000` | Maximum bytes of the page map given to agents (600 to 20000) |
-| `contextFile` | `null` | Agent instruction file, such as `AGENTS.md`, that receives the managed map block |
+| `contextFile` | `null` | Markdown file (`.md`), such as `AGENTS.md`, that receives the managed map block |
 | `sessionContext` | `true` | Claude plugin: load the map at session start |
 | `fixAnchors` | `true` | Claude plugin stop hook: rewrite line links whose cited code only moved |
 | `filePointers` | `true` | Claude plugin: when the agent reads or edits a documented file, name its page once per session |

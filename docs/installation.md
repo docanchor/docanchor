@@ -11,7 +11,7 @@ Python 3.9+ enables the plugin hooks, freshness tracking, and deterministic chec
 The model-assisted workflows still run without it. The hooks call `python3`, so on
 Windows make sure a `python3` command exists. Normal agent and provider charges still apply.
 Choose one distribution per Claude Code installation to avoid duplicate discovery.
-Native plugin validation and hooks are tested with Claude Code 2.1.319.
+Native plugin validation and hooks are tested with Claude Code 2.1.318.
 
 ## Native Claude plugin
 
@@ -106,7 +106,7 @@ Review and remove those separately only if you no longer need them.
 In the project directory, install for the agent you use. This example uses Codex:
 
 ```text
-npx skills@1.7.6 add docanchor/docanchor --skill docanchor --agent codex --copy --yes
+npx skills@1.9.1 add docanchor/docanchor --skill docanchor --agent codex --copy --yes
 ```
 
 Replace `codex` with a selector from the table below. Omit `--agent`, `--copy`,
@@ -117,7 +117,7 @@ Review them before committing them. To install for your user account instead,
 add `--global`:
 
 ```text
-npx skills@1.7.6 add docanchor/docanchor --skill docanchor --agent codex --copy --global --yes
+npx skills@1.9.1 add docanchor/docanchor --skill docanchor --agent codex --copy --global --yes
 ```
 
 The CLI version above is pinned to the version exercised by Docanchor CI.
@@ -175,15 +175,15 @@ Verify discovery in your particular Windsurf version.
 
 ### Update or remove a portable skill
 
-From the project directory, use `npx skills@1.7.6 check` and
-`npx skills@1.7.6 update` to inspect and update installed skills.
-For user-level skills, use `npx skills@1.7.6 update --global`.
+From the project directory, use `npx skills@1.9.1 check` and
+`npx skills@1.9.1 update` to inspect and update installed skills.
+For user-level skills, use `npx skills@1.9.1 update --global`.
 These commands can update other skills in the selected scope too.
 
 Remove Docanchor from the project with:
 
 ```text
-npx skills@1.7.6 remove docanchor --yes
+npx skills@1.9.1 remove docanchor --yes
 ```
 
 Add `--global` to remove the user-level copy instead. A shared `.agents` copy

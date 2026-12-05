@@ -24,7 +24,7 @@ Use any supplied scenario, local base ref, or decision evidence in that operatio
 The skill directory is the folder containing this `SKILL.md`, not the user's
 project directory. In bundled instructions, replace `<skill-dir>` with its
 actual absolute path and use the host's path separator and quoting.
-Read [the task contract](references/contract.md) once, except for learn, then read
+Read [the task contract](references/contract.md) once, except for learn and update, then read
 only the selected workflow. If that workflow also names the contract, do not read it again.
 Read detailed references or template sections only when the workflow requires them.
 

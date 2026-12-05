@@ -36,7 +36,7 @@ sequenceDiagram
 
 The map comes from `map.json`, page titles, and first sentences.
 It stays within `contextBudget` bytes and loads only where a handbook exists.
-In other projects, both hooks print nothing.
+In other projects, every hook prints nothing.
 
 | Condition | Behavior | Evidence |
 |---|---|---|

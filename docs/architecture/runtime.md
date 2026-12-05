@@ -45,7 +45,7 @@ In other projects, every hook prints nothing.
 | A whole-file link to code: bodies changed or names were added, or a declared name was removed or renamed | Review, or stale for a removed or renamed name | [outline](../../plugins/docanchor/scripts/docanchor.py) |
 | A linked document, configuration or CI file, or README was edited, or any linked file was deleted | Review for the edit; stale for the deletion | [page_changes](../../plugins/docanchor/scripts/docanchor.py) |
 | A cited function or text block moved | Stop hook rewrites the line link without a model, except on pages a running update holds; `fix-anchors` does the same on demand | [fix_anchors](../../plugins/docanchor/scripts/docanchor.py) |
-| Only other covered files changed, or comments and formatting inside cited code | Page needs review, not stale | [Anchor tests](../../tests/test_docanchor.py#L1088-L1310) |
+| Only other covered files changed, or comments and formatting inside cited code | Page needs review, not stale | [Anchor tests](../../tests/test_docanchor.py#L1088-L1351) |
 | Change was already committed | Still stale; content IDs do not depend on a base ref | [Freshness tests](../../tests/test_docanchor.py#L562-L820) |
 | Same stale set seen in this session | Stop hook stays silent | [hook_stop](../../plugins/docanchor/scripts/docanchor.py) |
 | `autoUpdate` is `auto` and the hook has not already blocked | Agent is asked to start update in the background; pages an update is already on are skipped | [hook_stop](../../plugins/docanchor/scripts/docanchor.py) |

@@ -1213,6 +1213,28 @@ class AnchorTests(Fixture):
         self.assertEqual(page_path.read_bytes(), original.replace(b"#L4-L7", b"#L5-L8"),
                          "only the cited numbers change, and the CRLF line endings stay")
 
+    def test_fixing_links_keeps_a_byte_order_mark(self):
+        page_path = self.root / "docs/architecture/README.md"
+        original = b"\xef\xbb\xbf" + page_path.read_bytes()
+        page_path.write_bytes(original)
+        docanchor.sync_pages(self.root, self.config, [], True)
+        self.write("src/svc.py", "# header\n" + self.SOURCE)
+        docanchor.fix_anchors(self.root, self.config)
+        self.assertEqual(page_path.read_bytes(), original.replace(b"#L4-L7", b"#L5-L8"))
+
+    def test_cited_link_to_a_non_ascii_path_follows_moved_code(self):
+        self.write("src/café.py", self.SOURCE)
+        code, output, _ = self.run_cli("cite", "src/café.py", "validate", "--from", "docs/architecture/README.md", "--json")
+        self.assertEqual(code, 0)
+        [entry] = json.loads(output)["symbols"]
+        self.write("docs/architecture/README.md", f"# Orders\n\nThe [validator]({entry['link']}) rejects bad input.\n")
+        docanchor.sync_pages(self.root, self.config, [], True)
+        self.write("src/café.py", "# header\n" + self.SOURCE)
+        report = docanchor.fix_anchors(self.root, self.config)
+        self.assertEqual([(item["from"], item["to"]) for item in report["fixed"]], [([4, 7], [5, 8])])
+        text = (self.root / "docs/architecture/README.md").read_text(encoding="utf-8")
+        self.assertIn("(../../src/café.py#L5-L8)", text)
+
     def test_names_with_a_newline_do_not_shift_the_hashes_of_other_files(self):
         odd = self.root / "src/odd\nname.py"
         try:
@@ -1248,6 +1270,25 @@ class AnchorTests(Fixture):
         self.write("src/service.py", self.SOURCE.replace("def validate", "def check_order"))
         removed = [c for c in self.changes()[1] if c["change"] == "symbol-removed"]
         self.assertEqual(removed[0]["renamedTo"], "check_order")
+
+    def test_rename_to_a_path_with_a_space_writes_an_encoded_link(self):
+        self.git_commit()
+        subprocess.check_call(["git", "-C", str(self.root), "mv", "src/svc.py", "src/my svc.py"])
+        report = docanchor.fix_anchors(self.root, self.config)
+        self.assertEqual([item["renamedTo"] for item in report["fixed"]], ["src/my svc.py"])
+        text = (self.root / "docs/architecture/README.md").read_text(encoding="utf-8")
+        self.assertIn("(../../src/my%20svc.py#L4-L7)", text)
+        self.assertFalse([f for f in docanchor.check_documents(self.root, self.config)["findings"] if f["severity"] == "error"])
+
+    def test_renamed_link_written_with_percent_spaces_is_rewritten(self):
+        self.write("src/my svc.py", self.SOURCE)
+        self.write("docs/architecture/README.md", "# Orders\n\nThe [validator](../../src/my%20svc.py#L4-L7) rejects bad input.\n")
+        docanchor.sync_pages(self.root, self.config, [], True)
+        self.git_commit()
+        subprocess.check_call(["git", "-C", str(self.root), "mv", "src/my svc.py", "src/new svc.py"])
+        docanchor.fix_anchors(self.root, self.config)
+        text = (self.root / "docs/architecture/README.md").read_text(encoding="utf-8")
+        self.assertIn("(../../src/new%20svc.py#L4-L7)", text)
 
     def git_commit(self):
         subprocess.check_call(["git", "-C", str(self.root), "add", "."])

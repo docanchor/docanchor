@@ -2008,10 +2008,11 @@ def link_target(root: Path, page_path: Path, path: str) -> str:
 
 
 def link_spellings(old: str, new: str):
-    """(old, new) pairs for one link target as a page may spell it: as written, with spaces
-    as %20, or fully percent-encoded. A path with a space is a valid link only in these forms."""
-    pairs = {}
-    for convert in (lambda text: text, lambda text: text.replace(" ", "%20"), lambda text: quote(text, safe="/")):
+    """(old, new) pairs for one link path as a page may spell it: as written, with spaces as %20,
+    or fully percent-encoded. A path with a space is a valid link only in the encoded forms, so a
+    path written as is gets its spaces encoded in the new path."""
+    pairs = {old: new.replace(" ", "%20")}
+    for convert in (lambda text: text.replace(" ", "%20"), lambda text: quote(text, safe="/")):
         pairs.setdefault(convert(old), convert(new))
     return pairs.items()
 
@@ -2092,8 +2093,8 @@ def locked_fix_anchors(root: Path, config: dict, ids: list[str] | None, status: 
             old = f"#L{a}" if a == b else f"#L{a}-L{b}"
             new = f"#L{c}" if c == d else f"#L{c}-L{d}"
             count = 0
-            for before, after in link_spellings(target + old, target + new):
-                text, found = re.subn(re.escape(before) + r"(?![\d-])", lambda _, value=after: value, text)
+            for before, after in link_spellings(target, target):
+                text, found = re.subn(re.escape(before + old) + r"(?![\d-])", lambda _, value=after + new: value, text)
                 count += found
             if not count:
                 continue  # the link is spelled in a way this cannot rewrite: leave it for a person
@@ -2130,7 +2131,7 @@ def cite(root: Path, file: str, names: list[str], page: str | None) -> dict:
     else:
         python = relative.lower().endswith(".py")
         chosen, missing = [s for s in symbols if s[0].count(".") <= (1 if python else 0)], []
-    entries = [{"symbol": name, "lines": [first, last], "link": f"{quote(base, safe='/')}#L{first}-L{last}"}
+    entries = [{"symbol": name, "lines": [first, last], "link": f"{base.replace(' ', '%20')}#L{first}-L{last}"}
                for name, first, last, _ in chosen]
     return {"command": "cite", "root": str(root), "file": relative, "symbols": entries, "missing": missing}
 
@@ -2976,7 +2977,7 @@ def hook_commit(root: Path, config: dict, payload: dict) -> dict | None:
         if not once(root, payload, "commit", pages):
             return None
         reason = (f"Docanchor rewrote moved line links in {', '.join(pages)}. Stage the code that moved, "
-                  f"those pages, the handbook's {STATE_FILE}"
+                  f"those pages, {'' if any(item.get('renamedTo') for item in fixed) else 'and '}the handbook's {STATE_FILE}"
                   f"{', and map.json' if any(item.get('renamedTo') for item in fixed) else ''}, then run the commit again.")
     elif any(page_id in running for _, page_id, _ in affected):
         lock = update_lock_path(root)

@@ -38,7 +38,7 @@ state file. Rename the config files yourself.
 | `sessionContext` | `true` | Claude plugin: load the map at session start |
 | `fixAnchors` | `true` | Claude plugin stop hook: rewrite line links whose cited code only moved |
 | `filePointers` | `true` | Claude plugin: when the agent reads or edits a documented file, name its page once per session |
-| `autoUpdate` | `commit` | Claude plugin: `off`, `remind` (one message), `commit` (update before Claude commits), or `auto` (update at the end of each turn) |
+| `autoUpdate` | `commit` | Claude plugin: `off`, `remind` (one message), `commit` (update before Claude commits), or `auto` (update in the background at the end of each turn) |
 
 The checker does not calculate the style score or count implicit flowchart nodes.
 These limits guide authors; they are not universal readability thresholds.

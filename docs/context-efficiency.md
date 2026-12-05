@@ -51,7 +51,7 @@ The diagram shows logical loading, not literal removal of tokens from an active 
 | Stop hook | After each turn | No output unless cited evidence changed; one message per stale set |
 | Commit gate | Before each Bash call | No output unless an agent `git commit` would leave pages stale; one reason per stale set |
 | Command | One task, one fork; `learn` runs inline | At most 2,600 UTF-8 bytes per skill |
-| Shared contract | Once within that task | At most 2,400 bytes |
+| Shared contract | Once within that task; `update` carries its own short rules instead | At most 2,400 bytes |
 | Base instructions | Command plus contract | At most 5,000 bytes |
 | Detailed references | Named section only when required | No blanket "read every reference" instruction |
 | Tool report | Compact first | At most 6,000 bytes with omission counts |
@@ -77,13 +77,13 @@ The portable bundle has one router, six separate workflows, the shared contract,
 and the same conditional references and checker. The host may load the router's
 description at startup, invoke it automatically, or retain its instructions in
 the current conversation. It does not necessarily create a forked task.
-The router requests one workflow and the contract, not all six workflows. Learn skips the contract.
+The router requests one workflow and the contract, not all six workflows. Learn and update skip the contract.
 These are instructions to the model, not enforced read limits.
 
 | Portable operation | Router + workflow + contract | Required cold load including named sections |
 |---|---:|---:|
 | setup | 6,368 bytes | 12,031 bytes |
-| update | 6,559 bytes | 6,559 bytes |
+| update | 4,049 bytes | 4,049 bytes |
 | check | 5,904 bytes | 5,904 bytes |
 | explain | 5,491 bytes | 5,491 bytes |
 | decide | 5,645 bytes | 6,782 bytes |
@@ -101,7 +101,7 @@ and workflows match the canonical Claude plugin.
 | Command | Always read | Conditional reads |
 |---|---|---|
 | setup | Contract; map and freshness sections of configuration | Coverage and trace sections; one template section per new page |
-| update | Contract | Configuration only without Python or for map edits; specific trace/template sections |
+| update | Its own short rules, then the `brief` report | Cited lines of current source; more only for a named claim |
 | check | Contract | Config fallback; writing rubric only for an explicitly requested style audit |
 | explain | Contract | Config only to locate a custom handbook; relevant implementation |
 | decide | Contract, ADR template section | Effective config; map section for registration |
@@ -122,6 +122,7 @@ Omission counts prevent a compact preview from masquerading as complete coverage
 ### Isolate only one coherent task
 
 Each native Claude command starts one forked task. The plugin does not build an agent tree.
+The one exception is `update` with more than 3 pages: it starts one agent per page in parallel.
 This limits duplicate setup and repeated instructions.
 We use the host's general-purpose agent rather than registering more always-discoverable agents.
 Normal repository guidance and permissions remain in effect.

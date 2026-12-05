@@ -31,6 +31,10 @@ MODEL_INVOCABLE = {"update"}
 DESCRIPTION_LIMIT = 260
 # learn runs inline so the user can keep asking follow-up questions; it skips the contract.
 INLINE = {"learn"}
+# update carries the few contract rules it needs, so its fork skips the contract read, and it
+# runs in the background so the user's turn is not held while pages are refreshed.
+SELF_CONTAINED = {"update"}
+BACKGROUND = {"update"}
 # PostToolUse adds at most one short pointer per documented page per session.
 # PreToolUse (Bash) prints nothing unless an agent commit would leave pages stale,
 # and then one short reason, once per stale set.
@@ -81,14 +85,14 @@ def audit():
         name = path.parent.name
         frontmatter = text.split("---", 2)[1]
         inline = name in INLINE
-        contract_bytes = 0 if inline else len(contract)
+        contract_bytes = 0 if inline or name in SELF_CONTAINED else len(contract)
         if len(raw) > SKILL_LIMIT:
             errors.append(f"{name}: skill exceeds {SKILL_LIMIT} bytes")
         if len(raw) + contract_bytes > BASE_LIMIT:
             errors.append(f"{name}: base instructions exceed {BASE_LIMIT} bytes")
         expected = [f"name: {name}", "metadata:\n  internal: true"]
         if not inline:
-            expected += ["context: fork", "agent: general-purpose", "background: false"]
+            expected += ["context: fork", "agent: general-purpose", f"background: {str(name in BACKGROUND).lower()}"]
         if name not in MODEL_INVOCABLE:
             expected.append("disable-model-invocation: true")
         for item in expected:
@@ -106,7 +110,7 @@ def audit():
             startup_bytes += size
         if "!`" in text or re.search(r"(?m)^```!", text):
             errors.append(f"{name}: eager shell injection is prohibited")
-        if not inline and "references/contract.md" not in text:
+        if not inline and name not in SELF_CONTAINED and "references/contract.md" not in text:
             errors.append(f"{name}: missing bounded-read contract")
         for target in re.findall(r"\$\{CLAUDE_PLUGIN_ROOT\}/([\w/.-]+)", text):
             if not (PLUGIN / target).is_file():
@@ -144,7 +148,7 @@ def audit():
         text = raw.decode("utf-8")
         if len(raw) > SKILL_LIMIT:
             errors.append(f"Portable {name}: workflow exceeds {SKILL_LIMIT} bytes")
-        base_bytes = len(router) + len(raw) + (0 if name in INLINE else len(contract))
+        base_bytes = len(router) + len(raw) + (0 if name in INLINE | SELF_CONTAINED else len(contract))
         if base_bytes > PORTABLE_BASE_LIMIT:
             errors.append(f"Portable {name}: base instructions exceed {PORTABLE_BASE_LIMIT} bytes")
         required_bytes = sum(section_bytes(*item) for item in REQUIRED_SECTIONS.get(name, []))

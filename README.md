@@ -220,7 +220,7 @@ Defaults work. To change them, add `.docanchor.json` to a project, or
 
 `autoUpdate` is `off`, `remind` (one message, no tokens), `commit` (default: the agent updates
 stale pages in an isolated task before it commits, so docs ship with the code), or `auto`
-(update at the end of every turn). See [configuration](docs/configuration.md) and [automation](docs/automation.md).
+(update in the background at the end of every turn). See [configuration](docs/configuration.md) and [automation](docs/automation.md).
 
 ## Command line
 

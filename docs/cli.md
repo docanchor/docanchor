@@ -11,6 +11,7 @@ python plugins/docanchor/scripts/docanchor.py config --root <project> --json
 python plugins/docanchor/scripts/docanchor.py check --root <project> --strict
 python plugins/docanchor/scripts/docanchor.py impact --root <project> --base <local-ref> --fail-on-impact
 python plugins/docanchor/scripts/docanchor.py status --root <project> --fail-on-stale
+python plugins/docanchor/scripts/docanchor.py brief --root <project> --page FLOW-001
 python plugins/docanchor/scripts/docanchor.py sync --root <project> --page FLOW-001 --page DATA
 python plugins/docanchor/scripts/docanchor.py context --root <project> --write AGENTS.md
 python plugins/docanchor/scripts/docanchor.py fix-anchors --root <project>
@@ -44,6 +45,8 @@ Checks:
   MCP method `tools/list`), and names in accepted or past decision records are not reported.
 - Line ranges that cut off the first or last code line of a function or class by one or two lines,
   ignoring blank and comment lines (warning). These are almost always off-by-one citations.
+- Line ranges wider than 40 lines that are not exactly one function or class (`broad-citation`, info).
+  Any edit inside such a range marks the page stale, so cite the lines that hold the claim.
 - Missing titles, missing sequence numbering, and explicit participant counts (warning).
 - Flowcharts with more nodes than `maxDiagramNodes` (`diagram-density`, warning). The node count is a heuristic.
 - Step tables that do not match their diagram (`sequence-steps`). A table whose first column is "Step"
@@ -127,7 +130,9 @@ A whole-file link to a code file goes `stale` when one of the file's declared na
 class, or top-level constant) is removed or renamed, and `review` when names are only added or
 only bodies change. Cite line ranges for claims about behavior, limits, and defaults.
 A link to another document (`.md`, `.rst`, and similar) is a cross-reference: an edit marks the
-page for `review`. A link to any other file goes `stale` when the file changes.
+page for `review`. So does a whole-file link to configuration or CI (`.yml`, `.yaml`, `.toml`,
+`.ini`, `.cfg`) or a README: cite the line that sets a value. A link to any other file goes
+`stale` when the file changes.
 Deleting any linked file makes the page `stale`.
 A page with no evidence links treats every covered change as `stale`.
 
@@ -154,6 +159,14 @@ $ docanchor.py cite --root . src/orders.py submit_order --from docs/architecture
 [submit_order](../../../src/orders.py#L20-L38)
 ```
 
+### brief
+
+Prints what an update needs for each page that needs sync, or for each `--page ID`: the changes,
+the sections that cite each changed file, and only the diff hunks inside cited line ranges
+(at most 6,000 bytes per page). It ends each page with the `sync` command to run after review.
+It also records the pages in `docanchor-update.json` in the Git folder, so the hooks wait for
+that update instead of starting another. The record expires after 15 minutes, and `sync` clears it.
+
 ### sync
 
 Records the current content of each named page's covered files in `.docanchor-state.json`.
@@ -163,6 +176,9 @@ so this approves nothing. Run it once after an upgrade to move fingerprints to t
 records from 0.4.0 still compare correctly, but they keep that version's false alarms until then.
 It writes only the state file, plus the managed block in `contextFile` when configured.
 Syncing a page you did not review hides real drift.
+`--expect ID=HASH` (repeatable) takes the hash that `brief` printed. If the page's files changed
+after the brief, `sync` leaves that page stale, names it, and exits 1. Run `brief` for it again.
+Concurrent `sync` calls on one handbook wait for each other, so no page record is lost.
 
 ### context
 
@@ -233,6 +249,8 @@ command is not a commit or the project has no handbook, and loads the checker as
 The pointer hook keeps a small index of each page's links in the plugin data folder until a page changes.
 `commit-gate` runs before each Bash call. It exits at once unless the command is a `git commit`,
 and with `autoUpdate` set to `commit` or `auto` it holds a commit once while it would leave pages stale.
+While an update from `brief` is running on those pages, it holds every attempt until `sync` finishes.
+When the only change is rewritten line links, it stages those pages and the state file and lets the commit run.
 They read hook JSON on standard input, print nothing outside a Docanchor project, and always exit 0.
 `file-pointer` names the page that documents a file the agent read or edited, once per page per session.
 When the page cites the file, the pointer names up to two citing sections with their line ranges.

@@ -25,6 +25,8 @@ def workflow(name):
         "This host may not load a handbook map at session start.\n   Offer",
     )
     body = body.replace("Use the Docanchor block already in context", "Use a Docanchor context block already loaded")
+    body = body.replace("start one agent per page in a single message, with model `sonnet`.",
+                        "start one subagent per page in parallel if this host can.")
     if "${CLAUDE_PLUGIN_ROOT}" in body or "$ARGUMENTS" in body:
         raise ValueError(f"{name}: a Claude-specific placeholder remains")
     return body.encode("utf-8")

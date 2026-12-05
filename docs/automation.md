@@ -12,7 +12,7 @@ Pick the automation level that matches your workflow.
 
 | Where | Detects drift | Rewrites prose | Setup |
 |---|---|---|---|
-| Claude Code plugin | Stop hook after each turn; commit gate before each agent commit | `commit` (default) or `auto` runs the isolated update | Install the plugin |
+| Claude Code plugin | Stop hook after each turn; commit gate before each agent commit | `commit` (default) or `auto` runs the update in a background task | Install the plugin |
 | Any agent that reads `AGENTS.md` | The map block tells the agent to run `status`; pair it with pre-commit or CI | Ask the agent to run the Docanchor update operation | `contextFile` |
 | Git (any editor or agent) | `pre-push` hook | Developer or agent | pre-commit |
 | CI | Pull request check | Optional agent job | Workflow below |
@@ -30,15 +30,21 @@ The plugin hooks work after installation. Choose when stale pages are refreshed 
 |---|---|---|---|
 | `off` | Nothing | Nothing | None |
 | `remind` | One message per new set of stale pages | Nothing | None |
-| `commit` (default) | One message | Holds the commit once, runs the isolated update, then commits code and docs together | One update per commit that leaves pages stale |
-| `auto` | Runs the isolated update | Same as `commit` | One update per turn that leaves pages stale |
+| `commit` (default) | One message | Holds the commit, runs the update, then commits code and docs together | One update per commit that leaves pages stale |
+| `auto` | Starts the update in the background; you keep working | Waits for a running update, then commits code and docs together | One update per turn that leaves pages stale |
 
 In every mode except `off`, the hooks first rewrite line links whose cited code only moved (`fixAnchors`).
 `commit` is the best default for most work: code that changes over several turns is
 documented once, when it is done, and the docs ship in the same commit.
-Use `auto` when you want pages rewritten as you go, and `remind` when you never want
+Use `auto` when you want pages rewritten as you go without waiting, and `remind` when you never want
 the agent to spend tokens on docs without asking. Commits you make yourself in a terminal
 are not held; the turn-end message and the `docanchor-stale` pre-push hook still catch them.
+
+The update runs on Sonnet in a background task and starts from `brief`, which gives it only the
+cited sections and the diff hunks inside them. While it runs, the commit gate holds commits that
+would leave its pages stale, and the stop hook does not start a second update for them.
+A commit whose only doc change is rewritten line links goes through, with those pages staged,
+when the moved code is staged too. Otherwise the gate asks once for you to stage both.
 
 A held commit tells the agent which pages are stale and how to finish. If the user said not to
 touch documentation, the agent runs the same commit again and Docanchor lets it through.

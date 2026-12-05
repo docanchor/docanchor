@@ -3,6 +3,7 @@
 Requires Python 3.9+. No packages are required.
 Run `plugins/docanchor/scripts/docanchor.py` from a clone or an extracted release.
 The installed skills locate this script through the plugin root.
+`docanchor.py --help` lists the commands, and `docanchor.py <command> --help` describes one.
 
 ## Commands
 

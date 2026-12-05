@@ -72,7 +72,7 @@ checks (the macOS system Python works); the commands still run without it.
 ### Codex, Cursor, Copilot, Gemini CLI, and other agents
 
 ```text
-npx skills@1.7.6 add docanchor/docanchor --skill docanchor --agent codex --copy --yes
+npx skills@1.9.1 add docanchor/docanchor --skill docanchor --agent codex --copy --yes
 ```
 
 Replace `codex` with `cursor`, `github-copilot`, `gemini-cli`, `opencode`, `roo`, or `devin`.
@@ -105,7 +105,7 @@ Reinstall the plugin or skill under the new name:
 /plugin install docanchor@docanchor
 ```
 
-For the portable skill, run `npx skills@1.7.6 remove archlens --yes`, then the `npx skills` command above.
+For the portable skill, run `npx skills@1.9.1 remove archlens --yes`, then the `npx skills` command above.
 For pre-commit, change the repository URL to `https://github.com/docanchor/docanchor` and the hook
 IDs from `archlens*` to `docanchor*`. Rename `.archlens.json` to `.docanchor.json` when convenient.
 
@@ -133,7 +133,7 @@ flowchart LR
 4. **Hooks close the loop** in Claude Code. Session start loads the map, opening a documented file
    names its page once, and the end of each turn fixes moved links and reports stale pages.
    By default (`"autoUpdate": "commit"`), when the agent commits, Docanchor holds the commit once,
-   the agent runs the update in an isolated task, and the docs land in the same commit as the code.
+   the agent runs the update in a background task, and the docs land in the same commit as the code.
 
 What the agent sees at session start (real output from the [example](examples/order-service/README.md)):
 
@@ -168,6 +168,7 @@ STALE docs/architecture/data.md [DATA] evidence-moved order_service.py#L10-L17 (
 | `/docanchor:learn [question \| tour \| quiz \| changes]` | Tutors you on the codebase | No |
 
 Five commands run in an isolated task, so exploration never fills your conversation.
+`update` runs in the background on Sonnet and starts from `brief`.
 `learn` runs inline so you can keep asking. In other agents, ask for the same operations by name.
 
 ## What you get
@@ -181,7 +182,7 @@ docs/architecture/
   decisions/ADR-*.md     Why the design is this way, with alternatives
   glossary.md            One term per concept
   map.json               Which code each page covers
-  .docanchor-state.json   Freshness baseline written by sync
+  .docanchor-state.json  Freshness baseline written by sync
 ```
 
 Pages use Mermaid diagrams, short sentences, and plain words (an STE-inspired style).
@@ -231,13 +232,15 @@ python plugins/docanchor/scripts/docanchor.py status --root .        # fresh, st
 python plugins/docanchor/scripts/docanchor.py fix-anchors --root .   # rewrite moved line links
 python plugins/docanchor/scripts/docanchor.py check --root . --strict
 python plugins/docanchor/scripts/docanchor.py context --root . --write AGENTS.md
+python plugins/docanchor/scripts/docanchor.py brief --root . --page FLOW-001   # what an update needs, with a sync --expect command
 python plugins/docanchor/scripts/docanchor.py sync --root . --page FLOW-001
 python plugins/docanchor/scripts/docanchor.py query --root . retry limit   # sections with line ranges
 python plugins/docanchor/scripts/docanchor.py precommit --root .           # one gate: fix links, check, cited code
 ```
 
 Use `python3` or `py -3` where needed. Everything except `sync`, `fix-anchors`, `precommit`
-(which rewrites moved links), and `context --write` is read-only. See the [CLI reference](docs/cli.md).
+(which rewrites moved links), `brief` (which writes an update lock in the Git folder), and
+`context --write` is read-only. See the [CLI reference](docs/cli.md).
 
 ## Trust and limits
 

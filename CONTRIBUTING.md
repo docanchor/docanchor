@@ -184,8 +184,10 @@ The generator reports unexpected generated files instead of deleting them.
 
 ## Release
 
-1. Update the plugin, marketplace metadata, and development package versions together.
-2. Add release notes.
+1. Update the plugin, marketplace metadata, development package, and `CITATION.cff` versions together.
+   Also update the `rev:` examples in `README.md` and `docs/automation.md`, the supported version in
+   `SECURITY.md`, and the date in `CITATION.cff`.
+2. Move the `Unreleased` entries in `CHANGELOG.md` under the new version.
 3. Pass CI and review the [evaluation plan](docs/context-efficiency.md).
 4. Run the package tool. It creates a deterministic, allowlisted ZIP and SHA-256 checksum.
 5. Push a `v<version>` tag on a tested commit. The release workflow runs CI, attests the ZIP's

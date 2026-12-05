@@ -4,7 +4,7 @@
 
 | Version | Supported |
 | --- | --- |
-| 0.3.x (latest release) | Yes |
+| 0.5.x (latest release) | Yes |
 | Earlier releases | No. Upgrade to the latest release. |
 
 ## Report a vulnerability
@@ -23,8 +23,9 @@ These are goals of a volunteer project, not contractual commitments.
 
 ## Scope and design
 
-Docanchor adds instructions and an optional read-only local checker.
-It has no telemetry, remote renderer, automatic hook, or permission bypass.
+Docanchor adds instructions, Claude Code plugin hooks, and a local checker. The hooks and the checker
+make no network calls. They write only handbook pages, the state file, the configured context file,
+and small local marker files. The commit gate can stage its own link fixes for the commit. Docanchor has no telemetry, remote renderer, or permission bypass.
 Your coding agent still processes selected content under its normal provider policy.
 
 Review generated documents before publication. Source links and diagrams can disclose internal design.
@@ -37,10 +38,10 @@ Keep normal permission prompts and organizational policies in place.
 
 ## Repository safeguards
 
-- Secret scanning and push protection are enabled.
+- Gitleaks scans for secrets in the pre-commit hooks and in CI.
 - Dependabot security and version updates cover GitHub Actions, npm, and pre-commit hooks.
 - Dependency review blocks pull requests that add dependencies with high or critical advisories.
-- CodeQL code scanning and OpenSSF Scorecard run on the default branch.
+- OpenSSF Scorecard runs on the default branch and uploads its results to code scanning.
 - Workflow actions are pinned to full commit SHAs and use least-privilege permissions.
   Workflows triggered by `pull_request_target` never check out pull request code.
 - Release archives have signed build provenance attestations.

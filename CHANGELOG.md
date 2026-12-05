@@ -15,6 +15,7 @@ website to https://docanchor.pages.dev/. Old GitHub URLs redirect.
   state file.
 - The pre-commit hook IDs are `docanchor`, `docanchor-check`, and `docanchor-stale`. The old IDs
   still work and are deprecated.
+- Release archives are named `docanchor-<version>.zip`.
 - To move an existing install, see [Moving from Archlens](README.md#moving-from-archlens).
 
 ### Faster doc updates

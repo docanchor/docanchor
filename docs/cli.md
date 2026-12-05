@@ -13,6 +13,7 @@ python plugins/docanchor/scripts/docanchor.py impact --root <project> --base <lo
 python plugins/docanchor/scripts/docanchor.py status --root <project> --fail-on-stale
 python plugins/docanchor/scripts/docanchor.py brief --root <project> --page FLOW-001
 python plugins/docanchor/scripts/docanchor.py sync --root <project> --page FLOW-001 --page DATA
+python plugins/docanchor/scripts/docanchor.py sync --root <project> --page FLOW-001 --expect FLOW-001=<hash from brief>
 python plugins/docanchor/scripts/docanchor.py context --root <project> --write AGENTS.md
 python plugins/docanchor/scripts/docanchor.py fix-anchors --root <project>
 python plugins/docanchor/scripts/docanchor.py cite --root <project> src/orders.py submit_order --from docs/architecture/runtime/submit.md
@@ -145,6 +146,7 @@ last sync), including exact-path `covers` entries in `map.json`. Then rewrites l
 cited code moved but did not change, and re-records those anchors.
 For example, `orders.py#L20-L38` becomes `orders.py#L21-L39` after a line is added above.
 It edits only the link fragments in handbook pages. Changed evidence still needs a person or agent.
+`--page ID` (repeatable) limits it to those pages.
 The Claude stop hook runs it automatically when `fixAnchors` is true.
 
 ### cite
@@ -163,7 +165,7 @@ $ docanchor.py cite --root . src/orders.py submit_order --from docs/architecture
 
 Prints what an update needs for each page that needs sync, or for each `--page ID`: the changes,
 the sections that cite each changed file, and only the diff hunks inside cited line ranges
-(at most 6,000 bytes per page). It ends each page with the `sync` command to run after review.
+(at most 6,000 bytes of diff per page). It ends each page with the `sync` command to run after review.
 It also records the pages in `docanchor-update.json` in the Git folder, so the hooks wait for
 that update instead of starting another. The record expires after 15 minutes, and `sync` clears it.
 
@@ -194,6 +196,7 @@ A written block has no stale flags, because freshness changes between commits; i
 the agent to run `status` instead.
 `--write FILE` (or `--write` with `contextFile` set) replaces only the managed
 `docanchor:context` block in that file and keeps all other text.
+`--budget N` overrides `contextBudget` for one run.
 
 ### query
 

@@ -22,15 +22,15 @@ sequenceDiagram
     Host->>Host: Edit source
     Host->>Hook: Turn stops
     Hook->>CLI: hook stop
-    CLI-->>User: Reminder, or a request to run update (auto mode)
+    CLI-->>User: Reminder, or a request to start update in the background (auto mode)
     Host->>Hook: Run git commit
     Hook->>CLI: hook commit-gate
-    CLI-->>Host: Hold the commit once while pages are stale (commit mode)
-    Host->>Task: Run update
-    Task->>CLI: status with summary output
-    CLI-->>Task: Stale pages and changed files
-    Task->>Task: Trace evidence and edit affected pages
-    Task->>CLI: sync reviewed pages
+    CLI-->>Host: Hold the commit while pages are stale or an update is running on them
+    Host->>Task: Run update (Sonnet, background)
+    Task->>CLI: brief
+    CLI-->>Task: Changes, citing sections, and diff hunks inside cited ranges; writes the update lock
+    Task->>Task: Read cited lines and edit affected pages
+    Task->>CLI: sync reviewed pages with --expect; releases the lock
     Task-->>User: Return changed pages, checks, and gaps
 ```
 
@@ -43,15 +43,18 @@ In other projects, both hooks print nothing.
 | The function or class around a cited line range changed (Python or C-family), or a linked non-code file changed | Page is stale | [page_changes](../../plugins/docanchor/scripts/docanchor.py) |
 | A cited range sits inside a larger function, and only other lines of that function changed | Not stale; the range's own code lines still match | [check_anchor](../../plugins/docanchor/scripts/docanchor.py) |
 | A whole-file link to code: bodies changed or names were added, or a declared name was removed or renamed | Review, or stale for a removed or renamed name | [outline](../../plugins/docanchor/scripts/docanchor.py) |
-| A linked document (Markdown and similar) was edited, or any linked file was deleted | Review for the edit; stale for the deletion | [page_changes](../../plugins/docanchor/scripts/docanchor.py) |
+| A linked document, configuration or CI file, or README was edited, or any linked file was deleted | Review for the edit; stale for the deletion | [page_changes](../../plugins/docanchor/scripts/docanchor.py) |
 | A cited function or text block moved | Stop hook rewrites the line link without a model; `fix-anchors` does the same on demand | [fix_anchors](../../plugins/docanchor/scripts/docanchor.py) |
-| Only other covered files changed, or comments and formatting inside cited code | Page needs review, not stale | [Anchor tests](../../tests/test_docanchor.py#L777-L945) |
-| Change was already committed | Still stale; content IDs do not depend on a base ref | [Freshness tests](../../tests/test_docanchor.py#L543-L774) |
+| Only other covered files changed, or comments and formatting inside cited code | Page needs review, not stale | [Anchor tests](../../tests/test_docanchor.py#L917-L1085) |
+| Change was already committed | Still stale; content IDs do not depend on a base ref | [Freshness tests](../../tests/test_docanchor.py#L544-L775) |
 | Same stale set seen in this session | Stop hook stays silent | [hook_stop](../../plugins/docanchor/scripts/docanchor.py) |
-| `autoUpdate` is `auto` and the hook has not already blocked | Agent is asked to run update | [hook_stop](../../plugins/docanchor/scripts/docanchor.py) |
+| `autoUpdate` is `auto` and the hook has not already blocked | Agent is asked to start update in the background; pages an update is already on are skipped | [hook_stop](../../plugins/docanchor/scripts/docanchor.py) |
 | `autoUpdate` is `commit` (default) or `auto`, and an agent `git commit` would leave pages stale | Commit is held once; the agent updates the pages, stages them, and commits again | [hook_commit](../../plugins/docanchor/scripts/docanchor.py) |
+| An update from `brief` is still running on those pages (lock under 15 minutes old) | Every commit attempt is held until `sync` releases the lock | [hook_commit](../../plugins/docanchor/scripts/docanchor.py) |
+| The only doc change is rewritten line links | Commit goes through with those pages and the state file staged, unless they had other uncommitted edits | [stage_fixed_links](../../plugins/docanchor/scripts/docanchor.py) |
+| A page's files changed after its brief | `sync --expect` leaves the page stale and exits 1 | [locked_sync](../../plugins/docanchor/scripts/docanchor.py) |
 | `contextFile` is set | Sync rewrites the managed block, without stale flags | [write_context](../../plugins/docanchor/scripts/docanchor.py) |
-| The agent committed during the session | Stop hook also compares against the session's starting commit | [hook_stop](../../plugins/docanchor/scripts/docanchor.py) |
+| The agent committed during the session | Stop hook also compares against the session's starting commit; after a switch to a branch that lacks it, from the new head | [session_changes](../../plugins/docanchor/scripts/docanchor.py) |
 | Base ref supplied to update | Impact report adds branch changes and uncovered files | [impact_report](../../plugins/docanchor/scripts/docanchor.py) |
 | A commit runs the `docanchor` pre-commit hook, and a staged file changes cited code | Commit fails until someone checks and syncs the page; a page that was already stale gives only a note | [precommit](../../plugins/docanchor/scripts/docanchor.py) |
 | A reader needs one part of a page | `query` returns ranked sections, one diagram, or one table row, each with a line range | [query_handbook](../../plugins/docanchor/scripts/docanchor.py) |

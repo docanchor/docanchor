@@ -17,6 +17,22 @@ website to https://docanchor.pages.dev/. Old GitHub URLs redirect.
   still work and are deprecated.
 - To move an existing install, see [Moving from Archlens](README.md#moving-from-archlens).
 
+### Faster doc updates
+
+- The `update` skill runs on Sonnet with medium effort, in a background task, and no longer reads
+  the shared contract. It starts from the new `brief` command instead of `status` plus whole diffs.
+- `brief` prints, per page, the changes, the sections that cite them, and only the diff hunks inside
+  cited line ranges, with a `sync --expect ID=HASH` command to run after review.
+- `sync --expect` leaves a page stale if its files changed after the brief. Concurrent `sync` calls
+  wait for each other instead of losing page records.
+- `autoUpdate: "auto"` starts the update in the background. While it runs, the commit gate holds
+  commits that would leave its pages stale, and the stop hook does not start a second update.
+- A commit whose only doc change is rewritten line links goes through, with those pages staged.
+- A whole-file link to configuration or CI (`.yml`, `.yaml`, `.toml`, `.ini`, `.cfg`) or a README
+  now asks for review instead of marking the page stale.
+- `check` reports line ranges wider than 40 lines that are not one function or class (`broad-citation`, info).
+- Switching branches during a session no longer counts the other branch's commits as session changes.
+
 ### Project
 
 - Move the website and its Cloudflare Pages deployment to

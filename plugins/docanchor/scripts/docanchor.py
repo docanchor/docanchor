@@ -18,6 +18,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import time
 import tokenize
 from urllib.parse import unquote, urlsplit
 
@@ -41,6 +42,16 @@ AUTO_UPDATE = {"off", "remind", "commit", "auto"}
 DOC_SUFFIXES = {".md", ".mdx", ".markdown", ".rst", ".adoc", ".txt"}
 COMMIT_COMMAND = re.compile(r"(?:^|[;&|(\s])git(?:\s+-[Cc]\s+\S+)*\s+commit\b")
 STATE_FILE = ".docanchor-state.json"
+# A citation wider than this goes stale on any edit inside it, so check suggests symbol ranges.
+BROAD_CITATION = 40
+# Whole-file links to these files are context, not evidence for a specific claim: a change asks
+# for a review, not a rewrite.
+CONTEXT_SUFFIXES = {".yml", ".yaml", ".toml", ".ini", ".cfg"}
+# Kept in the Git folder, so it is never committed. It names the pages an update is working on.
+UPDATE_LOCK = "docanchor-update.json"
+UPDATE_LOCK_SECONDS = 900
+BRIEF_DIFF_BYTES = 6000
+HUNK = re.compile(r"^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@")
 BLOCK_START = "<!-- docanchor:context:start - generated from the handbook; edit pages, not this block -->"
 BLOCK_END = "<!-- docanchor:context:end -->"
 # Docanchor was named Archlens. These names are still read, so old projects keep working.
@@ -365,6 +376,22 @@ def resolve_link(root: Path, page: Path, target: str) -> tuple[Path | None, str,
 
 def check_link(root: Path, page: Path, target: str) -> str | None:
     return resolve_link(root, page, target)[2]
+
+
+def broad_citation(root: Path, location: Path, fragment: str) -> str | None:
+    """A line range wider than BROAD_CITATION that is not exactly one function or class."""
+    match = re.fullmatch(r"L(\d+)-L(\d+)", fragment or "")
+    if not match or not location.is_file():
+        return None
+    first, last = int(match[1]), int(match[2])
+    if last - first + 1 <= BROAD_CITATION:
+        return None
+    relative = location.relative_to(root).as_posix()
+    text = read_source(location)
+    if text is not None and any((start, end) == (first, last) for _, start, end, _ in code_symbols(relative, text) or []):
+        return None
+    return (f"This link cites {last - first + 1} lines, so any edit inside them marks the page stale. "
+            f"Cite the functions or lines that hold the claim; `cite {relative}` prints symbol ranges.")
 
 
 def check_fragment(page: Path, location: Path | None, fragment: str, page_text: str) -> tuple[str, str] | None:
@@ -851,6 +878,8 @@ def check_documents(root: Path, config: dict, style_gate: bool = False) -> dict:
                     near = near_symbol(root, location, fragment)
                     if near:
                         add("warning", relative, number, "anchor-offset", near)
+                    elif not historical and (broad := broad_citation(root, location, fragment)):
+                        add("info", relative, number, "broad-citation", broad)
             if not historical:
                 for problem in references.problems(path, line):
                     add("warning", relative, number, "stale-reference", problem)
@@ -1571,6 +1600,13 @@ def legacy_state_removal(root: Path, docs: Path) -> str | None:
         return None
 
 
+def context_file(path: str) -> bool:
+    """Documents, configuration, and CI files: a whole-file link to one is context, not evidence."""
+    pure = PurePosixPath(path)
+    suffix = pure.suffix.lower()
+    return suffix in DOC_SUFFIXES or suffix in CONTEXT_SUFFIXES or pure.name.lower().startswith("readme")
+
+
 def page_changes(root: Path, coverage: Coverage, page_id: str, current: dict, record: dict) -> list[dict]:
     """Classify changes: cited evidence makes a page stale; other covered files need review."""
     old = record["files"]
@@ -1580,8 +1616,9 @@ def page_changes(root: Path, coverage: Coverage, page_id: str, current: dict, re
 
     def severity(path):
         if coverage.whole_file_evidence(page_id, path):
-            # A link to another document is a cross-reference, not code evidence.
-            return "review" if PurePosixPath(path).suffix.lower() in DOC_SUFFIXES else "stale"
+            # A link to another document is a cross-reference, not code evidence. A whole-file
+            # link to configuration or CI is context; a page cites the line that sets a value.
+            return "review" if context_file(path) else "stale"
         if path in anchored and has_anchor_state:
             return "review"
         if path in anchored or not cited:
@@ -1665,11 +1702,59 @@ def freshness(root: Path, config: dict) -> dict:
     }
 
 
-def sync_pages(root: Path, config: dict, ids: list[str], every: bool, fresh: bool = False) -> dict:
+@contextlib.contextmanager
+def state_lock(docs: Path, wait: float = 10.0):
+    """Serialize state-file writes, so parallel page updates do not lose each other's rows."""
+    digest = hashlib.sha256(str(docs.resolve()).encode("utf-8", "surrogateescape")).hexdigest()[:16]
+    lock = Path(tempfile.gettempdir()) / f"docanchor-state-{digest}.lock"
+    deadline = time.monotonic() + wait
+    while True:
+        try:
+            os.close(os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600))
+            break
+        except FileExistsError:
+            with contextlib.suppress(OSError):
+                if time.time() - lock.stat().st_mtime > 60:
+                    lock.unlink()  # left behind by a process that died
+                    continue
+            if time.monotonic() > deadline:
+                raise DocanchorError(f"Another Docanchor sync holds {lock}; try again") from None
+            time.sleep(0.05)
+    try:
+        yield
+    finally:
+        with contextlib.suppress(OSError):
+            lock.unlink()
+
+
+def parse_expect(values: list[str]) -> dict[str, str]:
+    expected = {}
+    for value in values:
+        page_id, sep, digest = value.partition("=")
+        if not sep or not page_id or not re.fullmatch(r"[0-9a-f]{10}", digest):
+            raise DocanchorError(f"--expect takes ID=HASH as printed by brief, not {value!r}")
+        expected[page_id] = digest
+    return expected
+
+
+def page_digest(files: dict, coverage: Coverage, page_id: str, ordered) -> str:
+    """One hash of a page's covered and cited files, to tell whether they changed since a brief."""
+    covered = {path: files[path] for path in coverage.files(page_id, ordered)}
+    return short_hash(json.dumps(covered, sort_keys=True))
+
+
+def sync_pages(root: Path, config: dict, ids: list[str], every: bool, fresh: bool = False,
+               expect: dict[str, str] | None = None) -> dict:
     """Record the current content of covered files and cited anchors for reviewed pages."""
     docs, pages = load_map(root, config)
+    with state_lock(docs):
+        return locked_sync(root, config, docs, pages, ids, every, fresh, expect or {})
+
+
+def locked_sync(root: Path, config: dict, docs: Path, pages: list[dict], ids: list[str], every: bool,
+                fresh: bool, expect: dict[str, str]) -> dict:
     known = {page["id"] for page in pages}
-    unknown = sorted(set(ids) - known)
+    unknown = sorted((set(ids) | set(expect)) - known)
     if unknown:
         raise DocanchorError(f"Unknown page IDs: {', '.join(unknown)}")
     if not every and not ids and not fresh:
@@ -1682,11 +1767,15 @@ def sync_pages(root: Path, config: dict, ids: list[str], every: bool, fresh: boo
         selected |= known - waiting
     files = project_files(root, docs, [page_file(root, page) for page in pages])
     coverage = Coverage(root, docs, pages)
+    ordered = SortedPaths(files)
+    # A page whose files changed after its brief was reviewed against older code: keep it stale.
+    moved = sorted(page_id for page_id, digest in expect.items()
+                   if page_id in selected and page_digest(files, coverage, page_id, ordered) != digest)
+    selected -= set(moved)
     state = load_state(docs)
     state["pages"] = {key: value for key, value in state["pages"].items() if key in known}
     stamp = datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
     commit = head_commit(root) if in_git(root) else None
-    ordered = SortedPaths(files)
     for page in pages:
         if page["id"] in selected:
             links, anchors = coverage.evidence[page["id"]]
@@ -1705,12 +1794,148 @@ def sync_pages(root: Path, config: dict, ids: list[str], every: bool, fresh: boo
                 entry["outlines"] = shapes
             state["pages"][page["id"]] = entry
     save_state(docs, state)
+    release_update_lock(root, set(selected) | set(moved))
     report = {"command": "sync", "root": str(root), "synced": sorted(selected), "stateFile": (docs / STATE_FILE).relative_to(root).as_posix()}
+    if moved:
+        report["changedSinceBrief"] = moved
     if legacy := legacy_state_removal(root, docs):
         report["legacyStateRemoved"] = legacy
     if config.get("contextFile"):
         report["contextFile"] = write_context(root, config, contained(root, config["contextFile"], "contextFile"))
     return report
+
+
+def update_lock_path(root: Path) -> Path | None:
+    try:
+        out = git(root, "rev-parse", "--git-path", UPDATE_LOCK).decode("utf-8", "surrogateescape").strip()
+    except DocanchorError:
+        return None
+    return root / out if out else None
+
+
+def read_update_lock(root: Path) -> dict[str, str]:
+    """Pages a running update is working on, with the file hashes its brief saw. Expires."""
+    path = update_lock_path(root)
+    try:
+        lock = json.loads(path.read_text(encoding="utf-8")) if path and path.is_file() else {}
+        fresh = time.time() - float(lock.get("started", 0)) <= UPDATE_LOCK_SECONDS
+    except (OSError, ValueError, TypeError, AttributeError):
+        return {}
+    pages = lock.get("pages") if fresh else None
+    return {k: v for k, v in pages.items() if isinstance(v, str)} if isinstance(pages, dict) else {}
+
+
+def write_update_lock(root: Path, pages: dict[str, str]):
+    path = update_lock_path(root)
+    if path and pages:
+        merged = {**read_update_lock(root), **pages}
+        with contextlib.suppress(OSError):
+            path.write_text(json.dumps({"started": time.time(), "pages": merged}), encoding="utf-8")
+
+
+def release_update_lock(root: Path, ids: set[str]):
+    path = update_lock_path(root) if in_git(root) else None
+    if not path or not path.is_file():
+        return
+    rest = {k: v for k, v in read_update_lock(root).items() if k not in ids}
+    with contextlib.suppress(OSError):
+        if rest:
+            path.write_text(json.dumps({"started": time.time(), "pages": rest}), encoding="utf-8")
+        else:
+            path.unlink()
+
+
+def diff_hunks(root: Path, commit: str, path: str) -> list[dict]:
+    """Hunks of one file between a commit and the working tree, with old and new line spans."""
+    out = git(root, "diff", "--no-ext-diff", "--no-color", "--no-renames", "-U2", commit, "--", path)
+    hunks = []
+    for line in out.decode("utf-8", "replace").splitlines():
+        match = HUNK.match(line)
+        if match:
+            a, b, c, d = (int(x) if x is not None else 1 for x in match.groups())
+            hunks.append({"old": [a, a + max(b, 1) - 1], "new": [c, c + max(d, 1) - 1], "lines": [line]})
+        elif hunks:
+            hunks[-1]["lines"].append(line)
+    return hunks
+
+
+def brief(root: Path, config: dict, ids: list[str]) -> dict:
+    """What an update needs for each page that needs sync: the changes, the sections that cite
+    them, and only the diff hunks inside cited ranges. Starts the update lock."""
+    docs, pages = load_map(root, config)
+    by_id = {page["id"]: page for page in pages}
+    unknown = sorted(set(ids) - set(by_id))
+    if unknown:
+        raise DocanchorError(f"Unknown page IDs: {', '.join(unknown)}")
+    status = freshness(root, config)
+    waiting = {entry["id"]: entry for entry in status["needsSync"]}
+    chosen = ids or list(waiting)
+    files = project_files(root, docs, [page_file(root, page) for page in pages])
+    coverage = Coverage(root, docs, pages)
+    ordered = SortedPaths(files)
+    git_ok = in_git(root)
+    report = {"command": "brief", "root": str(root), "pages": []}
+    for page_id in dict.fromkeys(chosen):
+        page = by_id[page_id]
+        entry = waiting.get(page_id) or {"state": "fresh", "changed": []}
+        item = {"id": page_id, "page": page_file(root, page), "state": entry["state"],
+                "changes": entry["changed"], "sections": [], "diffs": [],
+                "expect": f"{page_id}={page_digest(files, coverage, page_id, ordered)}"}
+        budget = BRIEF_DIFF_BYTES
+        for path in sorted({c["path"] for c in entry["changed"]}):
+            sections = citing_sections(root, docs, page, path)
+            for section in sections:
+                item["sections"].append({"path": path, "heading": section["heading"],
+                                         "lines": section["lines"], "cites": section["cites"]})
+            commit = entry.get("syncedCommit")
+            if not (git_ok and commit and re.fullmatch(r"[0-9a-f]{40}|[0-9a-f]{64}", commit)):
+                continue
+            if not any(c["path"] == path and c["severity"] == "stale" for c in entry["changed"]):
+                continue  # a review-only file: the page may still be accurate, so no hunks
+            spans = [[int(n) for n in re.findall(r"\d+", cite)] for s in sections for cite in s["cites"]]
+            spans += [c[key] for c in entry["changed"] if c["path"] == path for key in ("lines", "newLines") if c.get(key)]
+            try:
+                hunks = diff_hunks(root, commit, path)
+            except DocanchorError:
+                continue
+            if spans:
+                hunks = [h for h in hunks if any(h[side][0] <= span[-1] and span[0] <= h[side][1]
+                                                 for span in spans for side in ("old", "new"))]
+            for hunk in hunks:
+                body = "\n".join(hunk["lines"])
+                if len(body.encode("utf-8")) > budget:
+                    item["diffsTruncated"] = True
+                    break
+                budget -= len(body.encode("utf-8"))
+                item["diffs"].append({"path": path, "old": hunk["old"], "new": hunk["new"], "text": body})
+        report["pages"].append(item)
+    if git_ok:
+        write_update_lock(root, dict(p["expect"].split("=", 1) for p in report["pages"]))
+    return report
+
+
+def print_brief(report: dict):
+    if not report["pages"]:
+        print("Docanchor brief: every page is fresh. Nothing to update.")
+        return
+    for item in report["pages"]:
+        print(f"## {item['id']} {item['page']} ({item['state']})")
+        for change in item["changes"]:
+            lines = f"#L{change['lines'][0]}-L{change['lines'][1]}" if change.get("lines") else ""
+            moved = f" -> #L{change['newLines'][0]}-L{change['newLines'][1]}" if change.get("newLines") else ""
+            symbol = f" ({change['symbol']})" if change.get("symbol") else ""
+            print(f"- {change['severity']} {change['change']} {change['path']}{lines}{symbol}{moved}")
+        for section in item["sections"]:
+            cites = f" cites {', '.join(section['cites'])}" if section["cites"] else " links the whole file"
+            print(f"Section L{section['lines'][0]}-L{section['lines'][1]} \"{section['heading']}\"{cites} of {section['path']}")
+        for diff in item["diffs"]:
+            print(f"```diff {diff['path']}\n{diff['text']}\n```")
+        if item.get("diffsTruncated"):
+            print("More hunks were left out. Read the cited lines in the current file.")
+        if item["changes"] and not item["diffs"]:
+            print("No diff hunks: read the cited lines in the current file.")
+        print(f"After review: sync --page {item['id']} --expect {item['expect']}")
+    print("Note: --expect keeps a page stale if its files change again before sync.")
 
 
 def git_renames(root: Path, commits) -> dict[str, str]:
@@ -2552,11 +2777,29 @@ def session_changes(root: Path, payload: dict) -> set[str]:
     """Files changed in the working tree, staged, untracked, or committed during this session."""
     dirty = set(names(git(root, "diff", "HEAD", "--relative", "--no-ext-diff", "--no-renames", "--name-only", "-z")))
     dirty |= set(names(git(root, "ls-files", "--others", "--exclude-standard", "-z")))
-    start = (read_marker(f"head-{session_key(root, payload)}.txt") or "").strip()
+    marker = f"head-{session_key(root, payload)}.txt"
+    start = (read_marker(marker) or "").strip()
     if re.fullmatch(r"[0-9a-f]{40}|[0-9a-f]{64}", start):
+        try:
+            git(root, "merge-base", "--is-ancestor", start, "HEAD")
+        except DocanchorError:
+            # The session switched branches or rewrote history. Commits between the two heads are
+            # not this session's work on this branch, so count from the current head.
+            head = head_commit(root)
+            if head:
+                write_marker(marker, head)
+            return dirty
         with contextlib.suppress(DocanchorError):
             dirty |= set(names(git(root, "diff", "--relative", "--no-ext-diff", "--no-renames", "--name-only", "-z", start, "HEAD", "--")))
     return dirty
+
+
+def worktree_changes(root: Path) -> set[str]:
+    """Files that differ from HEAD in the index or the working tree, relative to the project."""
+    try:
+        return set(names(git(root, "diff", "HEAD", "--relative", "--no-ext-diff", "--no-renames", "--name-only", "-z")))
+    except DocanchorError:
+        return set()
 
 
 def stale_from_changes(root: Path, config: dict, dirty: set[str]) -> tuple[list, list]:
@@ -2601,6 +2844,8 @@ def hook_stop(root: Path, config: dict, payload: dict) -> dict | None:
     if not dirty:
         return None
     affected, fixed = stale_from_changes(root, config, dirty)
+    running = read_update_lock(root)
+    affected = [item for item in affected if item[1] not in running]
     note = f"Docanchor updated {len(fixed)} moved line link(s) in the handbook. " if fixed else ""
     if not affected or not once(root, payload, "notified", affected):
         return {"systemMessage": note.strip()} if note else None
@@ -2611,7 +2856,7 @@ def hook_stop(root: Path, config: dict, payload: dict) -> dict | None:
             "decision": "block",
             "reason": (
                 f"Docanchor autoUpdate: your changes made these handbook pages stale: {pages}. "
-                f"Invoke the docanchor:update skill with pages {ids}; it runs in an isolated task. "
+                f"Invoke the docanchor:update skill with pages {ids}; it runs in the background. "
                 "Then end your turn. Skip this if the user said not to touch documentation."
             ),
         }
@@ -2630,26 +2875,50 @@ def hook_commit(root: Path, config: dict, payload: dict) -> dict | None:
     dirty = session_changes(root, payload)
     if not dirty:
         return None
+    before = worktree_changes(root)
     affected, fixed = stale_from_changes(root, config, dirty)
-    if not affected and not fixed:
-        return None
-    if not once(root, payload, "commit", affected or sorted({item["page"] for item in fixed})):
-        return None
-    if affected:
+    if not affected:
+        return stage_fixed_links(root, config, fixed, before) if fixed else None
+    running = read_update_lock(root)
+    if any(page_id in running for _, page_id, _ in affected):
+        lock = update_lock_path(root)
+        reason = (
+            f"Docanchor is updating {page_list(config, affected)} in the background. Wait for that update "
+            "to finish, stage the updated pages and the handbook's .docanchor-state.json, then run the commit again. "
+            f"If no Docanchor update is running, delete {lock} and run the commit again."
+        )
+    elif once(root, payload, "commit", affected):
         ids = " ".join(page_id for _, page_id, _ in affected)
         reason = (
             f"Docanchor: this commit would leave handbook pages stale: {page_list(config, affected)}. "
-            f"Before committing, invoke the docanchor:update skill with pages {ids}; it runs in an isolated task. "
-            "Then stage the updated pages and the handbook's .docanchor-state.json, and run the commit again. "
+            f"Before committing, invoke the docanchor:update skill with pages {ids}. "
+            "When it has finished, stage the updated pages and the handbook's .docanchor-state.json, and run the commit again. "
             "If the user said not to touch documentation, run the same commit again unchanged."
         )
     else:
-        pages = sorted({item["page"] for item in fixed})
-        reason = (f"Docanchor rewrote moved line links in {', '.join(pages)}. "
-                  "Stage those pages and the handbook's .docanchor-state.json, then run the commit again.")
+        return None
     return {"hookSpecificOutput": {
         "hookEventName": "PreToolUse", "permissionDecision": "deny", "permissionDecisionReason": reason,
     }}
+
+
+def stage_fixed_links(root: Path, config: dict, fixed: list[dict], before: set[str]) -> dict | None:
+    """Stage the link rewrites with the commit, so it goes through. Only files that had no other
+    uncommitted change: a user's own edits to a page are never staged for them."""
+    docs = contained(root, config["docsRoot"], "docsRoot")
+    rel = lambda path: path.relative_to(root).as_posix()  # noqa: E731
+    touched = {item["page"] for item in fixed} | {rel(docs / STATE_FILE), rel(docs / "map.json")}
+    ours = sorted((worktree_changes(root) & touched) - before)
+    if ours:
+        try:
+            git(root, "add", "--", *ours)
+        except DocanchorError:
+            ours = []
+    pages = sorted({item["page"] for item in fixed})
+    if ours:
+        return {"systemMessage": f"Docanchor rewrote moved line links in {', '.join(pages)} and staged them for this commit."}
+    return {"systemMessage": f"Docanchor rewrote moved line links in {', '.join(pages)}. Stage them with the handbook's "
+                             ".docanchor-state.json in your next commit."}
 
 
 def run_hook(event: str, raw: str | None = None) -> int:
@@ -2691,7 +2960,7 @@ def run_hook(event: str, raw: str | None = None) -> int:
 def make_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
-    for name in ("config", "check", "impact", "status", "sync", "context", "fix-anchors", "cite", "query", "precommit"):
+    for name in ("config", "check", "impact", "status", "sync", "context", "fix-anchors", "cite", "query", "precommit", "brief"):
         command = commands.add_parser(name)
         command.add_argument("--root", type=Path, default=Path.cwd(), help="Project root (default: current folder)")
         output = command.add_mutually_exclusive_group()
@@ -2721,13 +2990,15 @@ def make_parser() -> argparse.ArgumentParser:
         if name == "status":
             command.add_argument("--fail-on-stale", action="store_true", help="Exit 1 when any page is stale or unsynced")
             command.add_argument("--fail-on-review", action="store_true", help="Also exit 1 when covered files changed outside cited evidence")
-        if name == "fix-anchors":
+        if name in {"fix-anchors", "brief"}:
             command.add_argument("--page", action="append", default=[], help="Limit to this page ID (repeatable)")
         if name == "sync":
             command.add_argument("--page", action="append", default=[], help="Page ID to mark as synced (repeatable)")
             command.add_argument("--all", action="store_true", help="Mark every mapped page as synced")
             command.add_argument("--fresh", action="store_true",
                                  help="Record fresh pages again, to move their fingerprints to this version's format")
+            command.add_argument("--expect", action="append", default=[], metavar="ID=HASH",
+                                 help="Hash from brief: skip the page if its files changed since (repeatable)")
         if name == "cite":
             command.add_argument("file", help="Project-relative source file")
             command.add_argument("symbols", nargs="*", help="Function or class names (default: list the file's main symbols)")
@@ -2779,6 +3050,9 @@ def print_report(report: dict, as_json: bool):
     if report["command"] == "precommit":
         print_precommit(report)
         return
+    if report["command"] == "brief":
+        print_brief(report)
+        return
     if report["command"] == "context":
         print(report["context"], end="")
         if report.get("written"):
@@ -2826,6 +3100,9 @@ def print_report(report: dict, as_json: bool):
             print(f"MISSING {name}: no such function or class in {report['file']}")
     elif report["command"] == "sync":
         print(f"Synced {len(report['synced'])} page(s): {', '.join(report['synced'])}")
+        if report.get("changedSinceBrief"):
+            print(f"NOT SYNCED, files changed after the brief: {', '.join(report['changedSinceBrief'])}. "
+                  "Run brief for them again.")
         if report.get("legacyStateRemoved"):
             print(f"Renamed the old state file. Stage the removal too: git rm --cached {report['legacyStateRemoved']}")
         if report.get("contextFile"):
@@ -2866,7 +3143,10 @@ def main(argv=None) -> int:
             gate = {"stale", "unsynced"} | ({"review"} if args.fail_on_review else set())
             failed = (args.fail_on_stale or args.fail_on_review) and any(e["state"] in gate for e in report["needsSync"])
         elif args.command == "sync":
-            report = sync_pages(root, config, args.page, args.all, args.fresh)
+            report = sync_pages(root, config, args.page, args.all, args.fresh, parse_expect(args.expect))
+            failed = bool(report.get("changedSinceBrief"))
+        elif args.command == "brief":
+            report = brief(root, config, args.page)
         elif args.command == "fix-anchors":
             report = fix_anchors(root, config, args.page or None)
         elif args.command == "cite":

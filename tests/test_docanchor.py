@@ -7,6 +7,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import tempfile
+import time
 import unittest
 from unittest.mock import patch
 
@@ -772,6 +773,145 @@ class FreshnessTests(Fixture):
             with contextlib.redirect_stdout(out):
                 self.assertEqual(docanchor.main(["hook", "session-start"]), 0)
             self.assertEqual(out.getvalue(), "")
+
+
+class FasterUpdateTests(Fixture):
+    """brief, sync --expect, the update lock, and the hooks that respect it."""
+
+    HELPER = "\n".join(["def first():", "    return 1", "", ""] + [f"# filler {i}" for i in range(40)]
+                       + ["", "def second():", "    return 2", ""])
+
+    def setUp(self):
+        super().setUp()
+        self.docs = self.handbook("# Overview\n\n## First\n\nSee [first](../../lib/helper.py#L1-L2).\n\n"
+                                  "## CI\n\nSee [ci](../../.github/workflows/ci.yml).\n", [page(covers=[])])
+        (self.root / "lib").mkdir()
+        (self.root / "lib/helper.py").write_text(self.HELPER, encoding="utf-8")
+        (self.root / ".github/workflows").mkdir(parents=True)
+        (self.root / ".github/workflows/ci.yml").write_text("name: ci\non: push\n", encoding="utf-8")
+        self.git("init", "-q", "-b", "main")
+        self.git("config", "user.name", "Docanchor Test")
+        self.git("config", "user.email", "test@example.invalid")
+        self.git("add", ".")
+        self.git("commit", "-qm", "baseline")
+        docanchor.sync_pages(self.root, self.config, [], True)
+        self.git("add", ".")
+        self.git("commit", "-qm", "synced")
+        data = tempfile.TemporaryDirectory(prefix="docanchor-data-")
+        self.addCleanup(data.cleanup)
+        self.data = patch.dict(os.environ, {"CLAUDE_PLUGIN_DATA": data.name})
+        self.data.start()
+        self.addCleanup(self.data.stop)
+
+    def git(self, *args):
+        return subprocess.check_output(["git", "-C", str(self.root), *args]).decode()
+
+    def edit_both_functions(self):
+        text = self.HELPER.replace("return 1", "return 10").replace("return 2", "return 20")
+        (self.root / "lib/helper.py").write_text(text, encoding="utf-8")
+
+    def test_brief_keeps_only_hunks_inside_cited_lines(self):
+        self.edit_both_functions()
+        report = docanchor.brief(self.root, self.config, [])
+        [item] = report["pages"]
+        self.assertEqual(item["state"], "stale")
+        self.assertEqual([(s["heading"], s["cites"]) for s in item["sections"]], [("First", ["L1-L2"])])
+        text = "\n".join(d["text"] for d in item["diffs"])
+        self.assertIn("+    return 10", text)
+        self.assertNotIn("return 20", text, "an edit outside every cited range is left out")
+        self.assertIn("INDEX", docanchor.read_update_lock(self.root))
+        code, output, _ = self.run_cli("brief")
+        self.assertEqual(code, 0)
+        self.assertIn(f"sync --page INDEX --expect {item['expect']}", output)
+
+    def test_sync_expect_keeps_a_page_that_changed_after_its_brief(self):
+        self.edit_both_functions()
+        expect = docanchor.brief(self.root, self.config, ["INDEX"])["pages"][0]["expect"]
+        (self.root / "lib/helper.py").write_text(self.HELPER.replace("return 1", "return 11"), encoding="utf-8")
+        code, output, _ = self.run_cli("sync", "--page", "INDEX", "--expect", expect)
+        self.assertEqual(code, 1)
+        self.assertIn("NOT SYNCED", output)
+        self.assertEqual(docanchor.freshness(self.root, self.config)["counts"]["stale"], 1)
+        self.assertEqual(docanchor.read_update_lock(self.root), {}, "sync releases the lock either way")
+        expect = docanchor.brief(self.root, self.config, ["INDEX"])["pages"][0]["expect"]
+        self.assertEqual(self.run_cli("sync", "--page", "INDEX", "--expect", expect)[0], 0)
+        self.assertEqual(docanchor.freshness(self.root, self.config)["counts"]["fresh"], 1)
+        for bad in ("INDEX", "INDEX=xyz", "=0123456789"):
+            with self.assertRaises(docanchor.DocanchorError):
+                docanchor.parse_expect([bad])
+
+    def test_update_lock_expires(self):
+        docanchor.write_update_lock(self.root, {"INDEX": "0123456789"})
+        self.assertEqual(docanchor.read_update_lock(self.root), {"INDEX": "0123456789"})
+        path = docanchor.update_lock_path(self.root)
+        self.assertTrue(path.is_relative_to(self.root / ".git"), "never in the working tree")
+        old = time.time() - docanchor.UPDATE_LOCK_SECONDS - 1
+        path.write_text(json.dumps({"started": old, "pages": {"INDEX": "0123456789"}}), encoding="utf-8")
+        self.assertEqual(docanchor.read_update_lock(self.root), {})
+
+    def test_state_lock_serializes_syncs(self):
+        with docanchor.state_lock(self.docs), self.assertRaises(docanchor.DocanchorError), \
+                docanchor.state_lock(self.docs, wait=0.1):
+            pass
+        with docanchor.state_lock(self.docs, wait=0.1):
+            pass
+
+    def test_whole_file_link_to_ci_config_asks_for_review(self):
+        with open(self.root / ".github/workflows/ci.yml", "a", encoding="utf-8") as file:
+            file.write("jobs: {}\n")
+        [entry] = docanchor.freshness(self.root, self.config)["needsSync"]
+        self.assertEqual(entry["state"], "review")
+        self.assertEqual(entry["changed"], [{"path": ".github/workflows/ci.yml", "change": "modified", "severity": "review"}])
+
+    def test_broad_citation_is_info_unless_it_is_one_symbol(self):
+        def codes(link):
+            (self.docs / "README.md").write_text(f"# Overview\n\nSee [x](../../lib/helper.py#{link}).\n", encoding="utf-8")
+            return [(f["severity"], f["code"]) for f in docanchor.check_documents(self.root, self.config)["findings"]]
+        self.assertEqual(codes("L1-L41"), [("info", "broad-citation")])
+        self.assertEqual(codes("L1-L40"), [])
+        long = "def big():\n" + "".join(f"    x{i} = {i}\n" for i in range(45))
+        (self.root / "lib/helper.py").write_text(long, encoding="utf-8")
+        self.assertEqual(codes("L1-L46"), [], "one whole function is a precise citation")
+
+    def test_branch_switch_does_not_count_other_branch_commits(self):
+        payload = {"session_id": "b"}
+        self.git("checkout", "-qb", "feature")
+        (self.root / "lib/helper.py").write_text(self.HELPER.replace("first", "renamed"), encoding="utf-8")
+        self.git("commit", "-qam", "feature work")
+        # The session starts on a feature commit that main lacks, then switches to main.
+        docanchor.hook_session_start(self.root, self.config, payload)
+        self.assertEqual(docanchor.session_changes(self.root, payload), set())
+        self.git("checkout", "-q", "main")
+        self.assertEqual(docanchor.session_changes(self.root, payload), set(),
+                         "main never had this session's commit")
+        self.assertEqual(docanchor.read_marker(f"head-{docanchor.session_key(self.root, payload)}.txt"),
+                         docanchor.head_commit(self.root))
+
+    def test_hooks_wait_for_a_running_update(self):
+        commit = {"session_id": "c", "tool_input": {"command": "git commit -m 'feat: x'"}}
+        docanchor.hook_session_start(self.root, self.config, commit)
+        (self.root / "lib/helper.py").write_text(self.HELPER.replace("first", "renamed"), encoding="utf-8")
+        docanchor.brief(self.root, self.config, ["INDEX"])
+        auto = dict(self.config, autoUpdate="auto")
+        self.assertIsNone(docanchor.hook_stop(self.root, auto, {"session_id": "s"}), "the update is already running")
+        for _ in range(2):
+            held = docanchor.hook_commit(self.root, self.config, commit)["hookSpecificOutput"]
+            self.assertEqual(held["permissionDecision"], "deny")
+            self.assertIn("in the background", held["permissionDecisionReason"])
+        docanchor.release_update_lock(self.root, {"INDEX"})
+        self.assertIn("decision", docanchor.hook_stop(self.root, auto, {"session_id": "t"}))
+
+    def test_commit_with_only_moved_links_stages_them_and_goes_through(self):
+        commit = {"session_id": "m", "tool_input": {"command": "git commit -m 'feat: x'"}}
+        docanchor.hook_session_start(self.root, self.config, commit)
+        (self.root / "lib/helper.py").write_text("# header\n\n" + self.HELPER, encoding="utf-8")
+        self.git("add", "lib/helper.py")
+        result = docanchor.hook_commit(self.root, self.config, commit)
+        self.assertNotIn("hookSpecificOutput", result)
+        self.assertIn("staged", result["systemMessage"])
+        staged = set(self.git("diff", "--cached", "--name-only").split())
+        self.assertEqual(staged, {"lib/helper.py", "docs/architecture/README.md", "docs/architecture/.docanchor-state.json"})
+        self.assertIn("helper.py#L3-L4", (self.docs / "README.md").read_text(encoding="utf-8"))
 
 
 @unittest.skipUnless(shutil.which("git"), "Git is required for anchor tests")

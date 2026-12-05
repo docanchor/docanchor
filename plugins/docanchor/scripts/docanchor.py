@@ -83,8 +83,9 @@ def unique_object(pairs):
     return result
 
 
-def read_text(path: Path, keep_bom: bool = False) -> str:
-    """A handbook or instruction file's text. Bytes that are not UTF-8 raise an error that names the file."""
+def read_text(path: Path, exact: bool = False) -> str:
+    """A handbook or instruction file's text, read like ``Path.read_text``: no BOM and ``\\n`` line endings.
+    With ``exact``, the BOM and line endings are kept. Bytes that are not UTF-8 raise an error that names the file."""
     data = path.read_bytes()
     try:
         text = data.decode("utf-8")
@@ -92,7 +93,9 @@ def read_text(path: Path, keep_bom: bool = False) -> str:
         line = data[:exc.start].count(b"\n") + 1
         raise DocanchorError(f"{path} is not valid UTF-8 (line {line}, byte {exc.start}). "
                              "Save it as UTF-8 and run the command again.") from None
-    return text if keep_bom else text.removeprefix("\ufeff")
+    if exact:
+        return text
+    return text.removeprefix("\ufeff").replace("\r\n", "\n").replace("\r", "\n")
 
 
 def read_json(path: Path):
@@ -2031,7 +2034,7 @@ def link_spellings(old: str, new: str):
 
 def read_exact(path: Path) -> str:
     """File text with its line endings and byte order mark kept, so a rewrite changes only the links."""
-    return read_text(path, keep_bom=True)
+    return read_text(path, exact=True)
 
 
 def write_exact(path: Path, text: str):

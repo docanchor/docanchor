@@ -1456,6 +1456,12 @@ class CommandLineTests(Fixture):
                         index + 1 < len(lines) and re.match(r"^ {8,}\S", lines[index + 1]))
                     self.assertTrue(described, f"{name} --help lists {line.strip()!r} without a description")
 
+    def test_page_text_has_plain_newlines_and_exact_text_keeps_them(self):
+        path = self.root / "page.md"
+        path.write_bytes(b"\xef\xbb\xbfa\r\nb\rc\n")
+        self.assertEqual(docanchor.read_text(path), "a\nb\nc\n")
+        self.assertEqual(docanchor.read_text(path, exact=True), "\ufeffa\r\nb\rc\n")
+
     def test_page_that_is_not_utf8_is_named_in_the_error(self):
         docs = self.handbook()
         (self.root / "src").mkdir()

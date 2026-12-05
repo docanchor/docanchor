@@ -5,6 +5,7 @@ import io
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import tempfile
@@ -1203,7 +1204,7 @@ class AnchorTests(Fixture):
         self.assertEqual((self.root / "docs/architecture/README.md").read_text(encoding="utf-8"), text)
         self.assertEqual(self.changes()[0], "stale", "the page still cites the old lines and says so")
 
-    def test_fixing_links_keeps_line_endings_and_untouched_pages_alone(self):
+    def test_fixing_links_keeps_crlf_line_endings(self):
         page_path = self.root / "docs/architecture/README.md"
         original = page_path.read_bytes().replace(b"\n", b"\r\n")
         page_path.write_bytes(original)
@@ -1419,6 +1420,64 @@ class ReferenceAndPointerTests(Fixture):
         self.assertIn("STALE", live)
         self.assertNotIn("STALE", static)
         self.assertIn("run the Docanchor `status` check", static)
+
+
+class CommandLineTests(Fixture):
+    COMMANDS = ("config", "check", "impact", "status", "brief", "sync", "context", "fix-anchors", "cite",
+                "query", "precommit", "hook")
+
+    def help_text(self, *args):
+        stdout = io.StringIO()
+        plain = patch.dict(os.environ, {"PYTHON_COLORS": "0", "NO_COLOR": "1", "COLUMNS": "80"})
+        with plain, contextlib.redirect_stdout(stdout), self.assertRaises(SystemExit) as exit_info:
+            docanchor.main([*args, "--help"])
+        self.assertEqual(exit_info.exception.code, 0)
+        return stdout.getvalue()
+
+    def test_top_level_help_describes_every_command(self):
+        text = self.help_text()
+        for name in self.COMMANDS:
+            line = re.search(rf"^    {re.escape(name)}(?:\s+(\S.*))?\n(?:\s{{8,}}(\S.*))?", text, re.M)
+            self.assertIsNotNone(line, name)
+            self.assertTrue(line.group(1) or line.group(2), f"{name} has no one-line help")
+
+    def test_each_command_help_has_a_description_and_explains_every_argument(self):
+        for name in self.COMMANDS:
+            with self.subTest(command=name):
+                text = self.help_text(name)
+                description = text.split("\n\n")[1]
+                self.assertFalse(description.startswith(("positional arguments", "optional arguments", "options")),
+                                 f"{name} --help has no description")
+                lines = text.splitlines()
+                for index, line in enumerate(lines):
+                    if not re.match(r"^  [-{a-z]", line):
+                        continue
+                    described = re.search(r"\S {2,}\S", line.strip()) or (
+                        index + 1 < len(lines) and re.match(r"^ {8,}\S", lines[index + 1]))
+                    self.assertTrue(described, f"{name} --help lists {line.strip()!r} without a description")
+
+    def test_page_text_has_plain_newlines_and_exact_text_keeps_them(self):
+        path = self.root / "page.md"
+        path.write_bytes(b"\xef\xbb\xbfa\r\nb\rc\n")
+        self.assertEqual(docanchor.read_text(path), "a\nb\nc\n")
+        self.assertEqual(docanchor.read_text(path, exact=True), "\ufeffa\r\nb\rc\n")
+
+    def test_page_that_is_not_utf8_is_named_in_the_error(self):
+        docs = self.handbook()
+        (self.root / "src").mkdir()
+        (self.root / "src/app.py").write_text("def run():\n    return 1\n", encoding="utf-8")
+        text = b"# Overview\n\nLatin-1 text \xff runs [app](../../src/app.py#L1-L2).\n"
+        commands = (["check"], ["status"], ["brief"], ["sync", "--all"], ["fix-anchors"], ["query", "overview"], ["context"])
+        # The bad byte is at offset 25 of the text: 11 + 1 + 13 bytes before it. A BOM adds 3.
+        for prefix, where in ((b"", "line 3, byte 25"), (b"\xef\xbb\xbf", "line 3, byte 28")):
+            (docs / "README.md").write_bytes(prefix + text)
+            for args in commands:
+                with self.subTest(command=args[0], bom=bool(prefix)):
+                    code, _, stderr = self.run_cli(*args)
+                    self.assertEqual(code, 2)
+                    self.assertIn(str(docs / "README.md"), stderr)
+                    self.assertIn(f"is not valid UTF-8 ({where})", stderr)
+                    self.assertIn("Save it as UTF-8", stderr)
 
 
 class SummaryTests(unittest.TestCase):

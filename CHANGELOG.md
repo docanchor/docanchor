@@ -53,6 +53,9 @@ website to https://docanchor.pages.dev/. Old GitHub URLs redirect.
   IDs, a held sync lock, and `impact` outside Git say what to do next. Messages that ask you to stage
   files name `map.json` when it may have changed.
 - Hooks read their input as UTF-8 on every platform.
+- A page or instruction file that is not valid UTF-8 gives an error that names the file and the line.
+- `docanchor.py --help` describes every command, and each command's `--help` describes the command and
+  each of its arguments.
 
 ### Project
 

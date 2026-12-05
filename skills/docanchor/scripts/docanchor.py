@@ -83,6 +83,21 @@ def unique_object(pairs):
     return result
 
 
+def read_text(path: Path, exact: bool = False) -> str:
+    """A handbook or instruction file's text, read like ``Path.read_text``: no BOM and ``\\n`` line endings.
+    With ``exact``, the BOM and line endings are kept. Bytes that are not UTF-8 raise an error that names the file."""
+    data = path.read_bytes()
+    try:
+        text = data.decode("utf-8")
+    except UnicodeDecodeError as exc:
+        line = data[:exc.start].count(b"\n") + 1
+        raise DocanchorError(f"{path} is not valid UTF-8 (line {line}, byte {exc.start}). "
+                             "Save it as UTF-8 and run the command again.") from None
+    if exact:
+        return text
+    return text.removeprefix("\ufeff").replace("\r\n", "\n").replace("\r", "\n")
+
+
 def read_json(path: Path):
     try:
         return json.loads(
@@ -841,7 +856,7 @@ def check_documents(root: Path, config: dict, style_gate: bool = False) -> dict:
         if not path.is_file():
             add("error", relative, 1, "missing-page", "Mapped page does not exist.")
             continue
-        text = path.read_text(encoding="utf-8-sig")
+        text = read_text(path)
         owned = path.is_relative_to(docs)
         # An adopted document keeps its own conventions: presentation advice is a note, not a warning.
         advice = "warning" if owned else "info"
@@ -1032,7 +1047,7 @@ def page_evidence(root: Path, docs: Path, page_path: Path, mapped=frozenset()) -
     """Linked project files or folders outside the handbook and other mapped pages,
     plus line-range anchors."""
     try:
-        text = page_path.read_text(encoding="utf-8-sig")
+        text = read_text(page_path)
     except OSError:
         return [], []
     prose, _, _ = markdown_sections(text)
@@ -2019,7 +2034,7 @@ def link_spellings(old: str, new: str):
 
 def read_exact(path: Path) -> str:
     """File text with its line endings and byte order mark kept, so a rewrite changes only the links."""
-    return path.read_bytes().decode("utf-8")
+    return read_text(path, exact=True)
 
 
 def write_exact(path: Path, text: str):
@@ -2139,7 +2154,7 @@ def cite(root: Path, file: str, names: list[str], page: str | None) -> dict:
 def page_brief(path: Path) -> tuple[str, str]:
     """A page's title and first explanatory sentence."""
     try:
-        text = path.read_text(encoding="utf-8-sig")
+        text = read_text(path)
     except OSError:
         return path.stem, ""
     prose, _, _ = markdown_sections(text)
@@ -2307,7 +2322,7 @@ def write_context(root: Path, config: dict, target: Path) -> str:
     if not target.resolve().is_relative_to(root):
         raise DocanchorError(f"Context file escapes the project: {target}")
     block = f"{BLOCK_START}\n{build_context(root, config, live=False).rstrip()}\n{BLOCK_END}"
-    existing = target.read_text(encoding="utf-8-sig") if target.exists() else ""
+    existing = read_text(target) if target.exists() else ""
     for start, end in ((BLOCK_START.split(" - ")[0], BLOCK_END), (LEGACY_BLOCK_START, LEGACY_BLOCK_END)):
         if start in existing:
             pattern = re.compile(re.escape(start) + r".*?" + re.escape(end), re.S)
@@ -2325,7 +2340,7 @@ def context_already_loaded(root: Path, config: dict) -> bool:
     """True when CLAUDE.md already carries the block directly or through an import."""
     claude = root / "CLAUDE.md"
     try:
-        text = claude.read_text(encoding="utf-8-sig")
+        text = read_text(claude)
     except OSError:
         return False
     if "docanchor:context:start" in text or LEGACY_BLOCK_START in text:
@@ -2421,7 +2436,7 @@ def section_record(root: Path, page: dict, section: dict, text_lines: list[str])
 def citing_sections(root: Path, docs: Path, page: dict, relative: str) -> list[dict]:
     """Sections of a page that link to a project file or to a folder that contains it."""
     try:
-        text = page["_file"].read_text(encoding="utf-8-sig")
+        text = read_text(page["_file"])
     except OSError:
         return []
     lines = text.splitlines()
@@ -2490,7 +2505,7 @@ def query_handbook(root: Path, config: dict, terms: list[str], page_name: str | 
     texts = {}
     for page in selected:
         try:
-            texts[page["id"]] = page["_file"].read_text(encoding="utf-8-sig")
+            texts[page["id"]] = read_text(page["_file"])
         except OSError:
             continue
 
@@ -3078,11 +3093,27 @@ def run_hook(event: str, raw: str | None = None) -> int:
     return 0
 
 
+COMMAND_HELP = {
+    "config": "Print the merged settings and the files they came from",
+    "check": "Check the handbook's map, links, citations, diagrams, and style",
+    "impact": "List pages and uncovered files that a code change may affect",
+    "status": "Report which pages are fresh, stale, unsynced, or need review",
+    "brief": "Show what changed for stale pages, with the diff inside cited lines",
+    "sync": "Record pages as checked against the current code",
+    "context": "Print the handbook digest for agent instructions, or write it to a file",
+    "fix-anchors": "Rewrite links to renamed files and line links to moved code",
+    "cite": "Print line-range links for functions and classes in a source file",
+    "query": "Find handbook sections, table rows, or diagrams",
+    "precommit": "Pre-commit gate: check staged changes against the pages that cite them, and fix moved line links",
+    "hook": "Claude Code hook entrypoint (silent unless the project opted in)",
+}
+
+
 def make_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
-    commands = parser.add_subparsers(dest="command", required=True)
-    for name in ("config", "check", "impact", "status", "sync", "context", "fix-anchors", "cite", "query", "precommit", "brief"):
-        command = commands.add_parser(name)
+    commands = parser.add_subparsers(dest="command", required=True, metavar="COMMAND")
+    for name in ("config", "check", "impact", "status", "brief", "sync", "context", "fix-anchors", "cite", "query", "precommit"):
+        command = commands.add_parser(name, help=COMMAND_HELP[name], description=f"{COMMAND_HELP[name]}.")
         command.add_argument("--root", type=Path, default=Path.cwd(), help="Project root (default: current folder)")
         output = command.add_mutually_exclusive_group()
         output.add_argument("--json", action="store_true", help="Emit the complete machine-readable report")
@@ -3129,8 +3160,10 @@ def make_parser() -> argparse.ArgumentParser:
             command.add_argument("--write", nargs="?", const="", metavar="FILE",
                                  help="Update the managed block in FILE (default: configured contextFile)")
             command.add_argument("--budget", type=int, help="Maximum digest bytes (default: contextBudget)")
-    hook = commands.add_parser("hook", help="Claude Code hook entrypoint (silent unless the project opted in)")
-    hook.add_argument("event", choices=["session-start", "stop", "file-pointer", "commit-gate"])
+    hook = commands.add_parser("hook", help=COMMAND_HELP["hook"], description=(
+        f"{COMMAND_HELP['hook']}. Reads the hook's JSON input on stdin. Errors while handling an event stay silent."))
+    hook.add_argument("event", choices=["session-start", "stop", "file-pointer", "commit-gate"],
+                      help="The hook event to handle")
     return parser
 
 

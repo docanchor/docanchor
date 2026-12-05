@@ -31,7 +31,7 @@ The checker rejects unknown keys and duplicate JSON keys.
 | `.docanchor-state.json` | Project team | Committed beside the map; rewritten by `sync`, and by `fix-anchors` or `precommit` when cited code moved. An old `.archlens-state.json` is read when this file is absent, and `sync` renames it |
 | Context block in `contextFile` | Project team | Rewritten by `sync` or `context --write`; text outside the block is kept |
 | Hook markers | Local user | Per session: the starting commit, the last reminder and commit-hold hashes, and pages and files already pointed to. Per project: an index of each page's links. All in the plugin data folder or a private temp folder |
-| Update lock | Local user | `docanchor-update.json` in the Git folder: the pages a running update is on and their file hashes. Written by `brief`, cleared by `sync`, ignored after 15 minutes. Never committed |
+| Update lock | Local user | `docanchor-update.json` in the Git folder: the pages a running update is on and their file hashes. Written by `brief`, cleared by `sync`; each page is ignored 15 minutes after its brief. Never committed |
 | Checker reports | Caller | Standard output, or an explicitly saved local file |
 | Agent context | Coding-agent host/provider | Governed by the host and provider policy |
 

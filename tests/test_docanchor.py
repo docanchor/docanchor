@@ -1,4 +1,5 @@
 import contextlib
+import hashlib
 import importlib.util
 import io
 import json
@@ -846,8 +847,15 @@ class FasterUpdateTests(Fixture):
         path = docanchor.update_lock_path(self.root)
         self.assertTrue(path.is_relative_to(self.root / ".git"), "never in the working tree")
         old = time.time() - docanchor.UPDATE_LOCK_SECONDS - 1
-        path.write_text(json.dumps({"started": old, "pages": {"INDEX": "0123456789"}}), encoding="utf-8")
+        path.write_text(json.dumps({"pages": {"INDEX": {"expect": "0123456789", "started": old}}}), encoding="utf-8")
         self.assertEqual(docanchor.read_update_lock(self.root), {})
+        # A later brief for another page must not extend a page left by an update that died.
+        now = time.time()
+        with patch.object(docanchor.time, "time", return_value=now - 800):
+            docanchor.write_update_lock(self.root, {"INDEX": "0123456789"})
+        docanchor.write_update_lock(self.root, {"OTHER": "abcdef0123"})
+        with patch.object(docanchor.time, "time", return_value=now + 200):
+            self.assertEqual(docanchor.read_update_lock(self.root), {"OTHER": "abcdef0123"})
 
     def test_state_lock_serializes_syncs(self):
         with docanchor.state_lock(self.docs), self.assertRaises(docanchor.DocanchorError), \
@@ -855,6 +863,19 @@ class FasterUpdateTests(Fixture):
             pass
         with docanchor.state_lock(self.docs, wait=0.1):
             pass
+        digest = hashlib.sha256(str(self.docs.resolve()).encode()).hexdigest()[:16]
+        dead = Path(tempfile.gettempdir()) / f"docanchor-state-{digest}.lock"
+        dead.touch()
+        self.addCleanup(lambda: dead.unlink(missing_ok=True))
+        os.utime(dead, (time.time() - 120, time.time() - 120))
+        with docanchor.state_lock(self.docs, wait=0.1):
+            pass
+        self.assertFalse(dead.exists(), "a lock left by a dead process is broken and released")
+
+    def test_readme_means_a_readme_document(self):
+        self.assertTrue(docanchor.context_file("README"))
+        self.assertTrue(docanchor.context_file("pkg/Readme.txt"))
+        self.assertFalse(docanchor.context_file("lib/readme_render.py"))
 
     def test_whole_file_link_to_ci_config_asks_for_review(self):
         with open(self.root / ".github/workflows/ci.yml", "a", encoding="utf-8") as file:
@@ -912,6 +933,23 @@ class FasterUpdateTests(Fixture):
         staged = set(self.git("diff", "--cached", "--name-only").split())
         self.assertEqual(staged, {"lib/helper.py", "docs/architecture/README.md", "docs/architecture/.docanchor-state.json"})
         self.assertIn("helper.py#L3-L4", (self.docs / "README.md").read_text(encoding="utf-8"))
+
+    def test_commit_without_the_moved_code_does_not_stage_link_fixes(self):
+        commit = {"session_id": "p", "tool_input": {"command": "git commit -m 'feat: x'"}}
+        docanchor.hook_session_start(self.root, self.config, commit)
+        (self.root / "lib/helper.py").write_text("# header\n\n" + self.HELPER, encoding="utf-8")
+        (self.root / "other.txt").write_text("x\n", encoding="utf-8")
+        self.git("add", "other.txt")
+        held = docanchor.hook_commit(self.root, self.config, commit)["hookSpecificOutput"]
+        self.assertEqual(held["permissionDecision"], "deny")
+        self.assertEqual(self.git("diff", "--cached", "--name-only").split(), ["other.txt"],
+                         "the commit's links must match the code it holds")
+
+    def test_hooks_leave_links_of_a_page_under_update(self):
+        docanchor.write_update_lock(self.root, {"INDEX": "0123456789"})
+        (self.root / "lib/helper.py").write_text("# header\n\n" + self.HELPER, encoding="utf-8")
+        docanchor.hook_stop(self.root, dict(self.config, autoUpdate="auto"), {"session_id": "u"})
+        self.assertIn("helper.py#L1-L2", (self.docs / "README.md").read_text(encoding="utf-8"))
 
 
 @unittest.skipUnless(shutil.which("git"), "Git is required for anchor tests")

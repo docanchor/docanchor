@@ -1604,7 +1604,7 @@ def context_file(path: str) -> bool:
     """Documents, configuration, and CI files: a whole-file link to one is context, not evidence."""
     pure = PurePosixPath(path)
     suffix = pure.suffix.lower()
-    return suffix in DOC_SUFFIXES or suffix in CONTEXT_SUFFIXES or pure.name.lower().startswith("readme")
+    return suffix in DOC_SUFFIXES or suffix in CONTEXT_SUFFIXES or (pure.stem.lower() == "readme" and suffix in {"", ".txt"})
 
 
 def page_changes(root: Path, coverage: Coverage, page_id: str, current: dict, record: dict) -> list[dict]:
@@ -1715,7 +1715,10 @@ def state_lock(docs: Path, wait: float = 10.0):
         except FileExistsError:
             with contextlib.suppress(OSError):
                 if time.time() - lock.stat().st_mtime > 60:
-                    lock.unlink()  # left behind by a process that died
+                    # Left behind by a process that died. Only one waiter's rename succeeds.
+                    stale = lock.with_name(f"{lock.name}.{os.getpid()}.stale")
+                    lock.rename(stale)
+                    stale.unlink()
                     continue
             if time.monotonic() > deadline:
                 raise DocanchorError(f"Another Docanchor sync holds {lock}; try again") from None
@@ -1813,36 +1816,48 @@ def update_lock_path(root: Path) -> Path | None:
     return root / out if out else None
 
 
-def read_update_lock(root: Path) -> dict[str, str]:
-    """Pages a running update is working on, with the file hashes its brief saw. Expires."""
+def lock_entries(root: Path) -> dict[str, dict]:
+    """Unexpired lock rows: page ID to {"expect": hash from brief, "started": time}. Each page
+    expires on its own, so a page left by an update that died is not held by later briefs."""
     path = update_lock_path(root)
     try:
-        lock = json.loads(path.read_text(encoding="utf-8")) if path and path.is_file() else {}
-        fresh = time.time() - float(lock.get("started", 0)) <= UPDATE_LOCK_SECONDS
-    except (OSError, ValueError, TypeError, AttributeError):
+        pages = json.loads(path.read_text(encoding="utf-8")).get("pages") if path and path.is_file() else {}
+    except (OSError, ValueError, AttributeError):
         return {}
-    pages = lock.get("pages") if fresh else None
-    return {k: v for k, v in pages.items() if isinstance(v, str)} if isinstance(pages, dict) else {}
+    now, rows = time.time(), {}
+    for key, row in (pages or {}).items() if isinstance(pages, dict) else ():
+        with contextlib.suppress(TypeError, ValueError, AttributeError):
+            if isinstance(row.get("expect"), str) and now - float(row["started"]) <= UPDATE_LOCK_SECONDS:
+                rows[key] = {"expect": row["expect"], "started": float(row["started"])}
+    return rows
+
+
+def read_update_lock(root: Path) -> dict[str, str]:
+    """Pages a running update is working on, with the file hashes its brief saw."""
+    return {key: row["expect"] for key, row in lock_entries(root).items()}
+
+
+def store_update_lock(root: Path, rows: dict[str, dict]):
+    path = update_lock_path(root)
+    if not path:
+        return
+    with contextlib.suppress(OSError):
+        if rows:
+            path.write_text(json.dumps({"pages": rows}), encoding="utf-8")
+        elif path.is_file():
+            path.unlink()
 
 
 def write_update_lock(root: Path, pages: dict[str, str]):
-    path = update_lock_path(root)
-    if path and pages:
-        merged = {**read_update_lock(root), **pages}
-        with contextlib.suppress(OSError):
-            path.write_text(json.dumps({"started": time.time(), "pages": merged}), encoding="utf-8")
+    if pages:
+        now = time.time()
+        store_update_lock(root, {**lock_entries(root), **{k: {"expect": v, "started": now} for k, v in pages.items()}})
 
 
 def release_update_lock(root: Path, ids: set[str]):
     path = update_lock_path(root) if in_git(root) else None
-    if not path or not path.is_file():
-        return
-    rest = {k: v for k, v in read_update_lock(root).items() if k not in ids}
-    with contextlib.suppress(OSError):
-        if rest:
-            path.write_text(json.dumps({"started": time.time(), "pages": rest}), encoding="utf-8")
-        else:
-            path.unlink()
+    if path and path.is_file():
+        store_update_lock(root, {k: v for k, v in lock_entries(root).items() if k not in ids})
 
 
 def diff_hunks(root: Path, commit: str, path: str) -> list[dict]:
@@ -1979,6 +1994,12 @@ def link_target(root: Path, page_path: Path, path: str) -> str:
 def fix_anchors(root: Path, config: dict, ids: list[str] | None = None, status: dict | None = None) -> dict:
     """Rewrite links whose cited file was renamed, and line links whose cited code moved
     but did not change. No model needed."""
+    docs, _ = load_map(root, config)
+    with state_lock(docs):
+        return locked_fix_anchors(root, config, ids, status)
+
+
+def locked_fix_anchors(root: Path, config: dict, ids: list[str] | None, status: dict | None) -> dict:
     docs, pages = load_map(root, config)
     status = status or freshness(root, config)
     state = load_state(docs)
@@ -2806,10 +2827,11 @@ def stale_from_changes(root: Path, config: dict, dirty: set[str]) -> tuple[list,
     """Rewrite moved links, then list pages whose cited evidence this change set made stale."""
     status = freshness(root, config)
     fixed = []
-    moved = any(c["change"] in {"evidence-moved", "evidence-removed", "removed"}
-                for e in status["needsSync"] for c in e["changed"])
-    if config["fixAnchors"] and moved:
-        fixed = fix_anchors(root, config, status=status)["fixed"]
+    running = read_update_lock(root)
+    movable = [e["id"] for e in status["needsSync"] if e["id"] not in running and any(
+        c["change"] in {"evidence-moved", "evidence-removed", "removed"} for c in e["changed"])]
+    if config["fixAnchors"] and movable:
+        fixed = fix_anchors(root, config, movable, status=status)["fixed"]
         if fixed:
             status = freshness(root, config)
     affected = []
@@ -2877,10 +2899,19 @@ def hook_commit(root: Path, config: dict, payload: dict) -> dict | None:
         return None
     before = worktree_changes(root)
     affected, fixed = stale_from_changes(root, config, dirty)
-    if not affected:
-        return stage_fixed_links(root, config, fixed, before) if fixed else None
     running = read_update_lock(root)
-    if any(page_id in running for _, page_id, _ in affected):
+    if not affected:
+        if not fixed:
+            return None
+        staged = stage_fixed_links(root, config, fixed, before)
+        if staged:
+            return staged
+        pages = sorted({item["page"] for item in fixed})
+        if not once(root, payload, "commit", pages):
+            return None
+        reason = (f"Docanchor rewrote moved line links in {', '.join(pages)}. Stage the code that moved, "
+                  "those pages, and the handbook's .docanchor-state.json, then run the commit again.")
+    elif any(page_id in running for _, page_id, _ in affected):
         lock = update_lock_path(root)
         reason = (
             f"Docanchor is updating {page_list(config, affected)} in the background. Wait for that update "
@@ -2891,8 +2922,8 @@ def hook_commit(root: Path, config: dict, payload: dict) -> dict | None:
         ids = " ".join(page_id for _, page_id, _ in affected)
         reason = (
             f"Docanchor: this commit would leave handbook pages stale: {page_list(config, affected)}. "
-            f"Before committing, invoke the docanchor:update skill with pages {ids}. "
-            "When it has finished, stage the updated pages and the handbook's .docanchor-state.json, and run the commit again. "
+            f"Before committing, invoke the docanchor:update skill with pages {ids}. It runs in the background: "
+            "wait for its result, then stage the updated pages and the handbook's .docanchor-state.json, and run the commit again. "
             "If the user said not to touch documentation, run the same commit again unchanged."
         )
     else:
@@ -2903,22 +2934,28 @@ def hook_commit(root: Path, config: dict, payload: dict) -> dict | None:
 
 
 def stage_fixed_links(root: Path, config: dict, fixed: list[dict], before: set[str]) -> dict | None:
-    """Stage the link rewrites with the commit, so it goes through. Only files that had no other
-    uncommitted change: a user's own edits to a page are never staged for them."""
+    """Stage the link rewrites with the commit, so it goes through. Only when the code they follow
+    is already staged or committed, so the commit's links match its code, and only files that had
+    no other uncommitted change: a user's own edits to a page are never staged for them."""
+    sources = {item["path"] for item in fixed} | {item["renamedTo"] for item in fixed if item.get("renamedTo")}
+    try:
+        unstaged = set(names(git(root, "diff", "--relative", "--no-ext-diff", "--no-renames", "--name-only", "-z")))
+        unstaged |= set(names(git(root, "ls-files", "--others", "--exclude-standard", "-z")))
+    except DocanchorError:
+        return None
+    if sources & unstaged:
+        return None
     docs = contained(root, config["docsRoot"], "docsRoot")
     rel = lambda path: path.relative_to(root).as_posix()  # noqa: E731
     touched = {item["page"] for item in fixed} | {rel(docs / STATE_FILE), rel(docs / "map.json")}
     ours = sorted((worktree_changes(root) & touched) - before)
-    if ours:
-        try:
-            git(root, "add", "--", *ours)
-        except DocanchorError:
-            ours = []
-    pages = sorted({item["page"] for item in fixed})
-    if ours:
-        return {"systemMessage": f"Docanchor rewrote moved line links in {', '.join(pages)} and staged them for this commit."}
-    return {"systemMessage": f"Docanchor rewrote moved line links in {', '.join(pages)}. Stage them with the handbook's "
-                             ".docanchor-state.json in your next commit."}
+    if not ours:
+        return None
+    try:
+        git(root, "add", "--", *ours)
+    except DocanchorError:
+        return None
+    return {"systemMessage": f"Docanchor rewrote moved line links and staged {', '.join(ours)} for this commit."}
 
 
 def run_hook(event: str, raw: str | None = None) -> int:

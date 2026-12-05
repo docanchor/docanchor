@@ -43,7 +43,8 @@ are not held; the turn-end message and the `docanchor-stale` pre-push hook still
 The update runs on Sonnet in a background task and starts from `brief`, which gives it only the
 cited sections and the diff hunks inside them. While it runs, the commit gate holds commits that
 would leave its pages stale, and the stop hook does not start a second update for them.
-A commit whose only doc change is rewritten line links goes through, with those pages staged.
+A commit whose only doc change is rewritten line links goes through, with those pages staged,
+when the moved code is staged too. Otherwise the gate asks once for you to stage both.
 
 A held commit tells the agent which pages are stale and how to finish. If the user said not to
 touch documentation, the agent runs the same commit again and Docanchor lets it through.

@@ -27,7 +27,8 @@ website to https://docanchor.pages.dev/. Old GitHub URLs redirect.
   wait for each other instead of losing page records.
 - `autoUpdate: "auto"` starts the update in the background. While it runs, the commit gate holds
   commits that would leave its pages stale, and the stop hook does not start a second update.
-- A commit whose only doc change is rewritten line links goes through, with those pages staged.
+- A commit whose only doc change is rewritten line links goes through, with those pages staged,
+  when the moved code is staged too. Otherwise the gate asks once for you to stage both.
 - A whole-file link to configuration or CI (`.yml`, `.yaml`, `.toml`, `.ini`, `.cfg`) or a README
   now asks for review instead of marking the page stale.
 - `check` reports line ranges wider than 40 lines that are not one function or class (`broad-citation`, info).

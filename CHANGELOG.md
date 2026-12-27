@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- `export` writes the handbook as a wiki for MkDocs or Zensical, Sphinx, or any tool that reads Markdown. Each page
+  shows whether the code it cites changed since its last check, and links to code open the exported commit.
+  Your site configuration and your own pages are kept. See [docs/wiki.md](docs/wiki.md).
+- Evidence for diagrams: a comment such as `%% [Api](../../src/api.py#L10-L40)` ties a node, an arrow, or a message to its
+  code. When that code changes, `status` and `brief` name the part of the diagram.
+- `check` reports common text that Mermaid cannot draw (`diagram-syntax`) and evidence for a part that the diagram does
+  not have (`diagram-evidence`).
+
 ## 0.7.0 - 2026-12-27
 
 ### Added

@@ -9,6 +9,7 @@ import bisect
 import contextlib
 from datetime import datetime, timezone
 import hashlib
+import importlib.util
 import io
 import json
 import math
@@ -540,6 +541,18 @@ def markdown_sections(text: str):
     return prose, blocks, start if fence_char else (1 if in_metadata else None)
 
 
+# Evidence inside a Mermaid block: a comment that names a node, an arrow, or a message, and links its code.
+#   %% [Api](../../src/api.py#L10-L40)     %% [Api -> Db](...)     %% [3](...)
+DIAGRAM_EVIDENCE = re.compile(r"^\s*%%\s*\[([^\[\]]+)\]\(")
+
+
+def evidence_lines(text: str) -> list[tuple[int, str]]:
+    """Every line whose links are evidence: prose, and evidence comments inside diagrams."""
+    prose, blocks, _ = markdown_sections(text)
+    return prose + [(number, line) for start, language, body in blocks if language == "mermaid"
+                    for number, line in enumerate(body.split("\n"), start + 1) if DIAGRAM_EVIDENCE.match(line)]
+
+
 INLINE_LINK = re.compile(r"!?\[[^\[\]]*\]\(\s*(<[^<>]*>|[^()\s]*(?:\([^()]*\)[^()\s]*)*)"
                          r'(?:\s+"[^"]*")?\s*\)')
 LINK_DEFINITION = re.compile(r"^\s{0,3}\[[^\]]+\]:\s*(<[^>]+>|\S+)")
@@ -873,6 +886,10 @@ def sequence_messages(body: str) -> int:
 
 
 def flowchart_nodes(body: str) -> int:
+    return len(flowchart_ids(body))
+
+
+def flowchart_ids(body: str) -> set[str]:
     """Distinct node IDs in a Mermaid flowchart. A heuristic reader, not a parser."""
     nodes = set()
     for line in body.splitlines():
@@ -890,7 +907,81 @@ def flowchart_nodes(body: str) -> int:
         for token in re.findall(r"[A-Za-z_][\w-]*", line):
             if token.lower() not in FLOW_WORDS:
                 nodes.add(token)
-    return len(nodes)
+    return nodes
+
+
+def flowchart_label(body: str, node: str) -> str:
+    """The visible text of a flowchart node, or an empty string."""
+    match = re.search(rf'(?<![\w-]){re.escape(node)}[\[({{>/\\]+\s*(?:"([^"]*)"|([^"\[\](){{}}|]*))[\])}}/\\]', body)
+    text = re.sub(r"<[^>]*>", " ", (match[1] or match[2] or "") if match else "")
+    return " ".join(re.sub(r"[\[\]`*_\\]", " ", text).split())
+
+
+ARROW_NAME = re.compile(r"\s*(?:-+>+|,)\s*")
+SEQUENCE_BLOCKS = ("alt", "opt", "loop", "par", "critical", "break", "rect", "box")
+LABEL_START = re.compile(r"(?<![\w-])[A-Za-z_][\w-]*(\[(?![\[(/\\])|\((?![\[(])|\{(?!\{))")
+
+
+def diagram_evidence(body: str, first: int = 1) -> list[tuple[int, str, str]]:
+    """(line, name, link target) of the evidence comments in a Mermaid block."""
+    found = []
+    for number, line in enumerate(body.split("\n"), first):
+        match = DIAGRAM_EVIDENCE.match(line)
+        if match:
+            found += [(number, match[1].strip(), target) for target in local_targets(line)]
+    return found
+
+
+def diagram_problems(kind: str, body: str, first: int) -> list[tuple[int, str, str]]:
+    """(line, code, message) for evidence that names nothing in the diagram, and for text that
+    stops Mermaid from drawing it. These are known traps, not a Mermaid parser."""
+    problems = []
+    flow, sequence = kind in {"flowchart", "graph"}, kind == "sequenceDiagram"
+    code = "\n".join("" if line.lstrip().startswith("%%") else line for line in body.split("\n"))
+    names = flowchart_ids(code) if flow else set(re.findall(r"[^\W\d][\w-]*", code))
+    messages = sequence_messages(body) if sequence else 0
+    for number, name, _ in diagram_evidence(body, first):
+        for part in ARROW_NAME.split(name):
+            known = 0 < int(part) <= messages if sequence and part.isdecimal() else part in names or (
+                not flow and re.search(rf"(?<!\w){re.escape(part)}(?!\w)", code) is not None)
+            if part and not known:
+                problems.append((number, "diagram-evidence", f"The diagram has no '{part}'. Name a node ID, an arrow "
+                                 "(A -> B), or a message number, or remove this evidence line."))
+    opened = 0
+    for number, line in enumerate(code.split("\n"), first):
+        words = line.split()
+        if not words:
+            continue
+        if sequence:
+            opened += words[0] in SEQUENCE_BLOCKS
+            if words[0] == "end":
+                opened -= 1
+            elif ";" in re.sub(r"#\w+;", "", line).rstrip().rstrip(";") and SEQUENCE_ARROW.search(line):
+                problems.append((number, "diagram-syntax", "A semicolon ends a Mermaid statement. Use a comma, or #59; in the text."))
+        elif flow:
+            opened += words[0] == "subgraph"
+            opened -= words == ["end"] or words == ["end;"]
+            if words[0].lower() in {"classdef", "class", "style", "linkstyle", "click", "direction", "subgraph"}:
+                continue
+            edge = re.search(r'\|\s*([^|"\s][^|"]*[()\[\]{}][^|"]*)\|', line)
+            quoted = re.search(r'[\[({]\s*([^\s"\[\](){}|/\\>][^"\[\](){}|]*"[^"]*")', line)
+            if edge or quoted:
+                problems.append((number, "diagram-syntax", "Put the whole label in double quotes, without other double quotes inside: "
+                                 f"{(edge or quoted)[1].strip()[:60]}"))
+                continue
+            bare = re.sub(r'"[^"]*"', "", re.sub(r"\|[^|]*\|", " ", line))
+            if re.search(r"(?:^\s*|[->.=]\s+)end(?:\s*[\[({]|\s+[-=.]|\s*$)", bare) and words != ["end"]:
+                problems.append((number, "diagram-syntax", "Mermaid reads 'end' as a keyword. Give this node another ID."))
+            for match in LABEL_START.finditer(bare):
+                close = {"[": "]", "(": ")", "{": "}"}[match[1]]
+                stop = bare.find(close, match.end())
+                label = bare[match.end():stop] if stop >= 0 else ""
+                if re.search(r"[()\[\]{}]", label):
+                    problems.append((number, "diagram-syntax", f"Put this label in double quotes, because it holds a bracket: {label[:60]}"))
+                    break
+    if (flow or sequence) and opened > 0:
+        problems.append((first - 1, "diagram-syntax", "A block in this diagram has no 'end'."))
+    return problems
 
 
 SENTENCE_BREAK = re.compile(r"(?<=[.!?])[\"')\]]*\s+(?=[\"'(\[]?[A-Z0-9])")
@@ -1104,7 +1195,7 @@ def check_documents(root: Path, config: dict, style_gate: bool = False) -> dict:
             for number, name in unknown_columns(prose):
                 add("info", relative, number, "unknown-column",
                     f"Column '{name}' is unknown in every row. Drop it and state the unknown once.")
-        for number, line in prose:
+        for number, line in evidence_lines(text):
             for target in local_targets(line):
                 location, fragment, problem = resolve_link(root, path, target)
                 if problem:
@@ -1120,6 +1211,7 @@ def check_documents(root: Path, config: dict, style_gate: bool = False) -> dict:
                         add("warning", relative, number, "anchor-offset", near)
                     elif not historical and (broad := broad_citation(root, location, fragment)):
                         add("info", relative, number, "broad-citation", broad)
+        for number, line in prose:
             if not historical:
                 for problem in references.problems(path, line):
                     add("warning", relative, number, "stale-reference", problem)
@@ -1150,6 +1242,8 @@ def check_documents(root: Path, config: dict, style_gate: bool = False) -> dict:
             kind = mermaid_type(body)
             if kind not in MERMAID_TYPES and kind != "frontmatter":
                 add("error", relative, number, "mermaid-type", f"Unknown Mermaid diagram type: {kind}")
+            for line, code, message in diagram_problems(kind or "", body, number + 1):
+                add("warning", relative, line, code, message)
             if kind in {"flowchart", "graph"}:
                 nodes = flowchart_nodes(body)
                 if nodes > config["maxDiagramNodes"]:
@@ -1279,9 +1373,8 @@ def page_evidence(root: Path, docs: Path, page_path: Path, mapped=frozenset()) -
         text = read_text(page_path)
     except OSError:
         return [], []
-    prose, _, _ = markdown_sections(text)
     links, anchors = set(), set()
-    for _, line in prose:
+    for _, line in evidence_lines(text):
         for target in local_targets(line):
             location, fragment, problem = resolve_link(root, page_path, target)
             # A link whose target was deleted still names evidence: its removal makes the page stale.
@@ -2963,6 +3056,29 @@ def page_changes(root: Path, coverage: Coverage, page_id: str, current: dict, re
     return changes
 
 
+def name_diagram_parts(root: Path, page_path: Path, changes: list[dict]):
+    """Add to each change the nodes, arrows, or messages that a diagram on the page ties to that code."""
+    try:
+        blocks = markdown_sections(read_text(page_path))[1]
+    except OSError:
+        return
+    drawn: dict[tuple, list[str]] = {}
+    for _, language, body in blocks:
+        for _, name, target in diagram_evidence(body) if language == "mermaid" else ():
+            location, fragment, _ = resolve_link(root, page_path, target)
+            if location is None:
+                continue
+            span = LINE_FRAGMENT.fullmatch("#" + (fragment or ""))
+            lines = [int(span[1]), max(int(span[1]), int(span[3] or span[1]))] if span else None
+            names = drawn.setdefault((location.relative_to(root).as_posix(), str(lines)), [])
+            if name not in names:
+                names.append(name)
+    for change in changes if drawn else ():
+        names = drawn.get((change["path"], str(change.get("lines"))))
+        if names and change["severity"] == "stale":
+            change["drawnAs"] = names
+
+
 def freshness(root: Path, config: dict) -> dict:
     """Compare each page's covered files and cited evidence with its last sync."""
     docs, pages = load_map(root, config)
@@ -2986,6 +3102,8 @@ def freshness(root: Path, config: dict) -> dict:
                 # The documentation rules changed, not the code: a review, which never holds a commit.
                 changes.append({"path": (docs / SCHEMA_FILE).relative_to(root).as_posix(),
                                 "change": "schema-changed", "severity": "review"})
+            if changes:
+                name_diagram_parts(root, page["_file"], changes)
             level = "stale" if any(c["severity"] == "stale" for c in changes) else "review" if changes else "fresh"
             entry.update(
                 state=level, changed=changes, coveredFiles=len(current),
@@ -3268,7 +3386,8 @@ def print_brief(report: dict):
             lines = f"#L{change['lines'][0]}-L{change['lines'][1]}" if change.get("lines") else ""
             moved = f" -> #L{change['newLines'][0]}-L{change['newLines'][1]}" if change.get("newLines") else ""
             symbol = f" ({change['symbol']})" if change.get("symbol") else ""
-            print(f"- {change['severity']} {change['change']} {change['path']}{lines}{symbol}{moved}")
+            drawn = f" (in the diagram: {', '.join(change['drawnAs'])})" if change.get("drawnAs") else ""
+            print(f"- {change['severity']} {change['change']} {change['path']}{lines}{symbol}{moved}{drawn}")
         if item.get("schema"):
             rule = item["schema"]
             print(f"Schema for kind '{rule['kind']}': {'; '.join(rule['problems']) or 'the page matches it'}.")
@@ -3348,7 +3467,7 @@ def rewrite_links(root: Path, page_path: Path, text: str, renames: dict[str, str
     blocks, and links to other files keep every byte. All changes come from the original text,
     so one move never feeds the next. Returns the text and the renames and moves it applied."""
     done, result = set(), []
-    prose = {number for number, _ in markdown_sections(text.removeprefix("\ufeff"))[0]}
+    prose = {number for number, _ in evidence_lines(text.removeprefix("\ufeff"))}
     for number, line in enumerate(text.splitlines(keepends=True), 1):
         edits = []
         for start, end in target_spans(line) if number in prose else ():
@@ -3794,7 +3913,7 @@ def citing_sections(root: Path, docs: Path, page: dict, relative: str) -> list[d
     except OSError:
         return []
     lines = text.splitlines()
-    prose, _, _ = markdown_sections(text)
+    prose = evidence_lines(text)
     found = []
     for section in page_sections(text):
         first, last = section["lines"]
@@ -4622,6 +4741,7 @@ COMMAND_HELP = {
     "cite": "Print line-range links for functions and classes in a source file",
     "query": "Find handbook sections, table rows, or diagrams",
     "precommit": "Pre-commit gate: check staged changes against the pages that cite them, and fix moved line links",
+    "export": "Write the handbook as a wiki: MkDocs or Zensical, Sphinx, or plain Markdown, with freshness notes and source links",
     "schema": "Print the page kinds, sections, and fields this handbook follows, or start a schema.json",
     "hook": "Claude Code hook entrypoint (silent unless the project opted in)",
 }
@@ -4630,7 +4750,7 @@ COMMAND_HELP = {
 def make_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True, metavar="COMMAND")
-    for name in ("config", "check", "impact", "status", "brief", "sync", "context", "fix-anchors", "cite", "query", "precommit", "schema"):
+    for name in ("config", "check", "impact", "status", "brief", "sync", "context", "fix-anchors", "cite", "query", "precommit", "schema", "export"):
         command = commands.add_parser(name, help=COMMAND_HELP[name], description=f"{COMMAND_HELP[name]}.")
         command.add_argument("--root", type=Path, default=Path.cwd(), help="Project root (default: current folder)")
         output = command.add_mutually_exclusive_group()
@@ -4641,6 +4761,13 @@ def make_parser() -> argparse.ArgumentParser:
         if name == "schema":
             command.add_argument("--init", action="store_true",
                                  help="Write schema.json from the sections that existing pages of a kind share")
+        if name == "export":
+            command.add_argument("--to", choices=["mkdocs", "sphinx", "markdown"], default="mkdocs",
+                                 help="mkdocs also builds with Zensical; markdown is a folder for any other tool (default: mkdocs)")
+            command.add_argument("--out", type=Path, default=Path("handbook-site"), help="Folder to write (default: handbook-site)")
+            command.add_argument("--source-url", metavar="TEMPLATE",
+                                 help="Where source links go, such as https://host/team/app/blob/{commit}/{path} (default: from the Git remote)")
+            command.add_argument("--no-freshness", action="store_true", help="Leave out the freshness notes and the status page")
         if name == "check":
             command.add_argument("--strict", action="store_true", help="Also fail on warnings")
             command.add_argument("--style", action="store_true",
@@ -4765,6 +4892,7 @@ def print_report(report: dict, as_json: bool):
                 where = c["path"] + (f"#L{c['lines'][0]}-L{c['lines'][1]}" if c.get("lines") else "")
                 where += f" ({c['symbol']})" if c.get("symbol") else ""
                 where += f" now `{c['renamedTo']}`?" if c.get("renamedTo") else ""
+                where += f" (diagram: {', '.join(c['drawnAs'])})" if c.get("drawnAs") else ""
                 moved = f" -> #L{c['newLines'][0]}-L{c['newLines'][1]}" if c.get("newLines") else ""
                 return f"{c['change']} {where}{moved}"
             hard = [c for c in entry["changed"] if c["severity"] == "stale"]
@@ -4774,6 +4902,10 @@ def print_report(report: dict, as_json: bool):
                 detail += ("; " if detail else "") + "review: " + ", ".join(describe(c) for c in soft[:3])
                 detail += f" +{len(soft) - 3}" if len(soft) > 3 else ""
             print(f"{entry['state'].upper()} {entry['page']} [{entry['id']}] {detail}".rstrip())
+    elif report["command"] == "export":
+        print(f"Wrote {report['pageCount']} page(s) to {report['out']}. {report['next']}")
+        for path in report["kept"]:
+            print(f"Kept your {path}")
     elif report["command"] == "fix-anchors":
         print(f"Fixed {len(report['fixed'])} moved link(s).")
         for item in report["fixed"]:
@@ -4837,6 +4969,17 @@ def print_github(report: dict, folder: str = ""):
     print(f"Docanchor {report['command']}: {'PASS' if report['ok'] else 'FAIL'}")
 
 
+def load_export():
+    """The wiki export lives in its own file, so hooks do not pay for it."""
+    path = Path(__file__).resolve().with_name("docanchor_export.py")
+    if not path.is_file():
+        raise DocanchorError(f"The export needs {path.name} beside {Path(__file__).name}. Install the whole plugin or skill.")
+    spec = importlib.util.spec_from_file_location("docanchor_export", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
 def repository_folder(root: Path) -> str:
     """The project's path from the top of its Git repository, or an empty string."""
     try:
@@ -4859,6 +5002,8 @@ def main(argv=None) -> int:
             report = {"command": "config", "root": str(root), "config": config, "sources": sources}
         elif args.command == "schema":
             report = schema_report(root, config, args.init)
+        elif args.command == "export":
+            report = load_export().export(argparse.Namespace(**globals()), root, config, args.to, args.out, args.source_url, not args.no_freshness)
         elif args.command == "check":
             report = check_documents(root, config, args.style)
             failed = any(f["severity"] == "error" or (args.strict and f["severity"] == "warning")

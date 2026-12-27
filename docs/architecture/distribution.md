@@ -12,6 +12,9 @@ flowchart LR
     P --> Z["Release ZIP"]
     G --> Z
     G -->|"skills CLI"| A["Codex, Cursor, Copilot, Gemini CLI, and others"]
+    %% [P -> G](../../tools/sync_portable.py#L35-L46)
+    %% [V](../../tools/sync_portable.py#L60-L85)
+    %% [Z](../../tools/package_release.py#L12-L40)
 ```
 
 ## Generation rules
@@ -23,7 +26,7 @@ The generator is [`tools/sync_portable.py`](../../tools/sync_portable.py).
 | `plugins/docanchor/skills/<op>/SKILL.md` | `skills/docanchor/workflows/<op>.md` | Drops frontmatter. Replaces `${CLAUDE_PLUGIN_ROOT}` with `<skill-dir>` and `$ARGUMENTS` with "the relevant part of the user's request" |
 | `/docanchor:setup` in a command | Same workflow | Becomes "the Docanchor setup operation" |
 | Claude-only sentences, such as the session map | Same workflow | Reworded for hosts without plugin hooks |
-| `references/*.md`, `scripts/docanchor.py`, `defaults.json`, `LICENSE` | Same paths | Copied byte for byte |
+| `references/*.md`, `scripts/docanchor.py`, `scripts/docanchor_export.py`, `defaults.json`, `LICENSE` | Same paths | Copied byte for byte |
 | Router `skills/docanchor/SKILL.md` | Not generated | Maintained by hand; links each workflow once |
 
 `--check` reports missing, stale, unexpected, and symlinked resources without writing.

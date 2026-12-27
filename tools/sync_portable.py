@@ -37,6 +37,7 @@ def expected_files():
         Path("LICENSE"): (PLUGIN / "LICENSE").read_bytes(),
         Path("defaults.json"): (PLUGIN / "defaults.json").read_bytes(),
         Path("scripts/docanchor.py"): (PLUGIN / "scripts" / "docanchor.py").read_bytes(),
+        Path("scripts/docanchor_export.py"): (PLUGIN / "scripts" / "docanchor_export.py").read_bytes(),
     }
     for path in sorted((PLUGIN / "references").glob("*.md")):
         files[Path("references") / path.name] = path.read_bytes()

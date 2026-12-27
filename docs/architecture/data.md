@@ -16,6 +16,9 @@ flowchart LR
     S -->|"status reads"| R
     R -->|"context"| X["Agent map or context block"]
     R --> O["Full report or bounded summary"]
+    R -->|"export"| W["Wiki source folder"]
+    %% [C](../../plugins/docanchor/scripts/docanchor.py#L175-L204)
+    %% [M](../../plugins/docanchor/scripts/docanchor.py#L454-L516)
 ```
 
 Later preference layers replace earlier keys. One selected user preference file
@@ -32,6 +35,7 @@ The checker rejects unknown keys and duplicate JSON keys.
 | Context block in `contextFile` | Project team | Rewritten by `sync` or `context --write`; text outside the block is kept |
 | Hook markers | Local user | Per session: the starting commit, the last reminder and commit-hold hashes, and pages and files already pointed to. Per project: an index of each page's links. All in the plugin data folder or a private temp folder |
 | Update lock | Local user | `docanchor-update.json` in the Git folder: the pages a running update is on and their file hashes. Written by `brief`, cleared by `sync`; each page is ignored 15 minutes after its brief. Never committed |
+| Wiki source folder | Project team | Written by `export`. Pages are written again each time; the site configuration and `extra/` stay |
 | Checker reports | Caller | Standard output, or an explicitly saved local file |
 | Agent context | Coding-agent host/provider | Governed by the host and provider policy |
 

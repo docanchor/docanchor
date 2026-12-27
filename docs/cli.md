@@ -231,6 +231,17 @@ view of a flow. Then ask for one step or one unit, and follow that row's source 
 Limits: word match only, with light stemming. It knows no synonyms. Section boundaries are
 headings. On a small handbook, reading a whole page costs little more; see [benchmarks](benchmarks.md).
 
+### export
+
+```text
+python "/path/to/docanchor.py" export --root . --to mkdocs --out handbook-site
+```
+
+Writes the handbook as the source of a site: `--to mkdocs` (also for Zensical), `sphinx`, or `markdown`. Each page gets a
+note about its cited code, and links to code open the exported commit. `--source-url TEMPLATE` sets where these links go.
+`--no-freshness` leaves out the notes. The handbook is not changed, your site configuration is written once, and a folder
+that is not an export is refused. See [Publish the handbook as a wiki](wiki.md).
+
 ### precommit
 
 One deterministic gate for a commit. It needs no model and no network. It runs three steps:

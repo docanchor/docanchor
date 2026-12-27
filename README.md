@@ -247,6 +247,17 @@ Setup writes new pages to your schema, and `check` reports pages that differ fro
 schema later, only the pages it affects are marked for review, and `/docanchor:update` restructures them.
 See [configuration](docs/configuration.md#documentation-schema).
 
+## Publish it as a wiki
+
+```text
+python plugins/docanchor/scripts/docanchor.py export --root . --to mkdocs   # or sphinx, or markdown
+```
+
+The export writes a site folder for Material for MkDocs, Zensical, Sphinx, or any tool that reads Markdown.
+Theme, menu, plugins, and extra pages are yours to change. Each page tells its readers whether the code that it cites
+changed since the last check, and links open that code. In a flowchart, a box whose code changed gets a dashed outline.
+See [wiki export and diagram evidence](docs/wiki.md).
+
 ## Configuration
 
 Defaults work. To change them, add `.docanchor.json` to a project, or
@@ -309,6 +320,7 @@ Use `python3` or `py -3` where needed. Everything except `sync`, `fix-anchors`, 
 
 - [Benchmarks, competitor review, and raw data](docs/benchmarks.md)
 - [Automation for Claude Code, other agents, Git, and CI](docs/automation.md)
+- [Wiki export and diagram evidence](docs/wiki.md)
 - [Installation, updates, and troubleshooting](docs/installation.md)
 - [Context architecture and budgets](docs/context-efficiency.md)
 - [How Docanchor itself works](docs/architecture/README.md), documented with Docanchor

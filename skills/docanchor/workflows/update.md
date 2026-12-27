@@ -19,6 +19,7 @@ Read more only to settle a specific claim. A path match is not proof of stale pr
 Change only prose that source now contradicts or leaves incomplete. Keep the rest stable.
 Cite code as a relative link with a line range. `cite <file> <symbol>` prints exact ranges.
 Cite the lines that hold the claim, not a whole module. Code does not prove rationale.
+If the brief names a diagram part, check that node, arrow, or step, and its `%% [name](link)` line.
 A `review` page needs only a quick confirmation. If a page needs no change, say why.
 
 With more than 3 pages, start one subagent per page in parallel if this host can.

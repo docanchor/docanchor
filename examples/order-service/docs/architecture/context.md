@@ -9,6 +9,8 @@ flowchart LR
     C["Python caller"] -->|"submit_order arguments"| L["Order library"]
     L -->|"Parameterized SQL"| D[("SQLite orders")]
     L -->|"Order ID or exception"| C
+    %% [L](../../order_service.py#L20-L38)
+    %% [D](../../order_service.py#L10-L17)
 ```
 
 The arrows show calls and results, not network connections.

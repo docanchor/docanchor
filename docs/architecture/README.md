@@ -34,7 +34,7 @@ There is no Docanchor server or database.
 | Portable skill | Route one operation for compatible hosts | [Portable skill](../../skills/docanchor/SKILL.md) |
 | Generator | Keep portable resources aligned with the native plugin | [Sync tool](../../tools/sync_portable.py) |
 | References | Evidence, config, writing, and page conventions | [References](../../plugins/docanchor/references) |
-| Checker | Config, structural checks, freshness, sync, context map, section queries, pre-commit gate, impact, hooks | [Python tool](../../plugins/docanchor/scripts/docanchor.py) |
+| Checker | Config, structural checks, freshness, sync, context map, section queries, pre-commit gate, impact, hooks, wiki export | [Python tool](../../plugins/docanchor/scripts/docanchor.py) |
 | GitHub Action | Run `check` and `status` on a pull request and annotate cited code | [Action](../../action.yml) |
 | Budget check | Prevent instruction growth and eager-loading additions | [Budget tool](../../tools/prompt_budget.py) |
 

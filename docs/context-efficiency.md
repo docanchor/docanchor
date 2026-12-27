@@ -83,7 +83,7 @@ These are instructions to the model, not enforced read limits.
 | Portable operation | Router + workflow + contract | Required cold load including named sections |
 |---|---:|---:|
 | setup | 6,463 bytes | 12,049 bytes |
-| update | 4,060 bytes | 4,060 bytes |
+| update | 4,160 bytes | 4,160 bytes |
 | check | 5,915 bytes | 5,915 bytes |
 | explain | 5,502 bytes | 5,502 bytes |
 | decide | 5,748 bytes | 6,885 bytes |

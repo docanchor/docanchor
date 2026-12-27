@@ -3,7 +3,8 @@
 language: en-US
 
 reviews:
-  profile: chill
+  # Report minor problems too: an automated review is the first of two, not the last.
+  profile: assertive
   high_level_summary: true
   poem: false
   review_status: true
@@ -12,6 +13,9 @@ reviews:
   auto_review:
     enabled: true
     drafts: false
+    # Review every push, also in a long pull request. The default stops after five.
+    auto_incremental_review: true
+    auto_pause_after_reviewed_commits: 0
     ignore_usernames:
       - dependabot[bot]
       - renovate[bot]
@@ -40,6 +44,12 @@ reviews:
         in tests/. Keep evidence-based results separate from inference, and do not label
         heuristics as official STE compliance. hook.py runs on every Read, Edit, Write and Bash
         call, so flag work that adds latency to its fast path.
+        Order of harm: a changed function reported as unchanged or moved is the worst error, a link
+        moved to the wrong copy is next, and a false alarm is the least bad. For a change in the
+        source reader or in check_anchor, look for code in each supported language that would now
+        be missed. Files, state and configuration of a cloned repository are untrusted input: look
+        for paths outside the project, options passed to Git, regular expressions with
+        catastrophic backtracking, and loops that hostile text can make slow.
     - path: "plugins/docanchor/**"
       instructions: |
         The native plugin is the source of truth for the portable skill. A change to shared
@@ -56,7 +66,8 @@ reviews:
       instructions: |
         Tests use unittest (python -m unittest discover -s tests), not pytest. They must use
         temporary project and home directories, never the developer's agent settings, and must
-        pass on Windows (file locks, read-only Git objects, path separators).
+        pass on Windows (file locks, read-only Git objects, path separators). A bug fix needs a
+        test that fails without it, and the expected value must not come from the code under test.
     - path: "tools/**"
       instructions: |
         Development scripts. Python scripts use only the standard library. package_release.py builds a deterministic,
@@ -87,6 +98,30 @@ reviews:
         Legal text adapted from the Apache ICLA v2.2. Do not suggest style edits. Flag any change
         to legal substance, and remind the author that CLA Assistant signs against the published
         gist, which must be updated with the same text.
+
+  pre_merge_checks:
+    title:
+      mode: warning
+      requirements: Conventional Commits with a scope from AGENTS.md, imperative, lowercase, at most 72 characters, no final period.
+    description:
+      mode: warning
+    custom_checks:
+      - name: Regression test
+        mode: warning
+        instructions: |
+          If the pull request fixes a bug in plugins/docanchor/scripts, it must add or change a test in
+          tests/ that would fail without the fix. Pass when no bug is fixed.
+      - name: Changelog
+        mode: warning
+        instructions: |
+          If users can notice the change, the Unreleased section of CHANGELOG.md must have a line for it.
+          Pass for tests, CI, refactoring and internal documentation.
+      - name: Claims have evidence
+        mode: warning
+        instructions: |
+          Every new number or comparison in README.md, docs/ or CHANGELOG.md must agree with a file in
+          benchmarks/results/ or with docs/benchmarks.md. Fail when a number has no source, or when
+          the text claims more than the measurement shows.
 
   tools:
     ruff:

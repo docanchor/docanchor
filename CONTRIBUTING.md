@@ -59,6 +59,10 @@ Its settings are in [.coderabbit.yaml](.coderabbit.yaml). Its comments are sugge
 a maintainer decides what is required. Reply in a thread to discuss a comment,
 or mention `@coderabbitai` in a comment to ask it something, for example
 `@coderabbitai explain this change` or `@coderabbitai review` to review again.
+
+The CodeRabbit GitHub App must be installed on the organization that owns the repository. It can wait for a
+request in open-source repositories with fewer than 10 stars. If no summary appears within ten minutes,
+comment `@coderabbitai full review`. A review by CodeRabbit does not replace a review by a person.
 Resolve its threads when they are addressed, because the ruleset requires resolved threads.
 
 ## Commit and pull request conventions

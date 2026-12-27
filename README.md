@@ -97,7 +97,7 @@ checks (the macOS system Python works); the commands still run without it. **On 
 ### Codex, Cursor, Copilot, Gemini CLI, and other agents
 
 ```text
-npx skills@1.9.1 add docanchor/docanchor --skill docanchor --agent codex --copy --yes
+npx skills@1.11.0 add docanchor/docanchor --skill docanchor --agent codex --copy --yes
 ```
 
 Replace `codex` with `cursor`, `github-copilot`, `gemini-cli`, `opencode`, `roo`, or `devin`.
@@ -141,7 +141,7 @@ Reinstall the plugin or skill under the new name:
 /plugin install docanchor@docanchor
 ```
 
-For the portable skill, run `npx skills@1.9.1 remove archlens --yes`, then the `npx skills` command above.
+For the portable skill, run `npx skills@1.11.0 remove archlens --yes`, then the `npx skills` command above.
 For pre-commit, change the repository URL to `https://github.com/docanchor/docanchor` and the hook
 IDs from `archlens*` to `docanchor*`. Rename `.archlens.json` to `.docanchor.json` when convenient.
 

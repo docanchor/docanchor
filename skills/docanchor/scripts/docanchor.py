@@ -899,7 +899,7 @@ WORDY = re.compile(
     r"\b(in order to|in the event of|due to the fact that|a number of|utili[sz](?:e|es|ed|ing)|simply|"
     r"basically|obviously|of course|and/or|etc|as needed|as appropriate|very)\b", re.I)
 PASSIVE_BY = re.compile(
-    r"\b(?:is|are|was|were|be|been|being)\s+(?:(?:not|also|never|always|only|then|\w+ly)\s+)*(\w+)\s+by\b", re.I)
+    r"\b(?:is|are|was|were|be|been|being)\s+(?:(?:not|also|never|always|then|\w+ly)\s+){0,4}(\w+)\s+by\b", re.I)
 PARTICIPLES = {
     "built", "bound", "brought", "caught", "chosen", "done", "drawn", "driven", "found", "given", "held", "hidden",
     "kept", "known", "left", "lost", "made", "meant", "paid", "read", "run", "seen", "sent", "set", "shown", "sold",

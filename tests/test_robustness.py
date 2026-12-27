@@ -389,6 +389,12 @@ class HostileInputTests(Fixture):
         self.assertEqual(docanchor.page_headings("## a" + " " * 4000 + "b"), ["a b"])
         self.assertLess(time.perf_counter() - started, 1)
 
+    def test_repeated_adverbs_stay_fast(self):
+        started = time.perf_counter()
+        self.assertIsNone(docanchor.PASSIVE_BY.search("is " + "only " * 40 + "x"))
+        self.assertLess(time.perf_counter() - started, 1)
+        self.assertIsNotNone(docanchor.PASSIVE_BY.search("It is only read by the hook"))
+
     def test_a_marker_named_in_prose_is_not_the_block(self):
         self.handbook()
         target = self.root / "AGENTS.md"

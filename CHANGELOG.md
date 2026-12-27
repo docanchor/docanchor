@@ -33,7 +33,7 @@
 ### Fixed
 
 - Link repair no longer changes prose, code blocks, or links to other files, and handles chained moves.
-- Hostile glob patterns, named pipes, unfinished strings and tags, and very long lines no longer hang the checker.
+- Hostile glob patterns, named pipes, unfinished strings and tags, repeated adverbs in prose, and very long lines no longer hang the checker.
 - Changes are no longer missed in Swift and C# string interpolation, Ruby and shell heredocs, regular
   expressions after a condition, several declarations on one line, and Python files with form feeds.
 - `context --write` keeps Windows line endings and refuses to write when the end marker is missing or the

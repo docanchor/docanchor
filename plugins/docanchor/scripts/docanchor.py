@@ -8,6 +8,7 @@ import ast
 import bisect
 import contextlib
 from datetime import datetime, timezone
+import functools
 import hashlib
 import importlib
 import io
@@ -1723,7 +1724,7 @@ def quoted_end(text: str, i: int, quote_mark: str, multiline: bool, opener: str)
         if opener == "{" and text.startswith("{{", j):  # C#: a literal brace
             j += 2
         elif opener and text.startswith(opener, j):
-            j = interpolation_end(text, j + len(opener), opener)
+            j = interpolation_end(text, j + len(opener), opener, quote_mark == "`")
         elif char == "\\":
             j += 2
         elif char == "\n" and not multiline:
@@ -1733,18 +1734,34 @@ def quoted_end(text: str, i: int, quote_mark: str, multiline: bool, opener: str)
     return ~j
 
 
-def interpolation_end(text: str, i: int, opener: str = "${") -> int:
-    """End of a `${...}` expression, or `\\(...)` in Swift, which can hold strings and further templates."""
-    size = len(text)
+def regex_can_start(text: str, begin: int, i: int) -> bool:
+    """True when a `/` at i, in an expression that starts at begin, is not a division."""
+    while i > begin and text[i - 1].isspace():
+        i -= 1
+    return i == begin or text[i - 1] in "(,=:[!&|?{;+-*%~^<>" or bool(
+        re.search(r"(?<![\w$.])(?:return|typeof|case|in|of|void|delete|new|else|await|yield)$", text[max(begin, i - 12):i]))
+
+
+def interpolation_end(text: str, i: int, opener: str = "${", script: bool = False) -> int:
+    """End of a `${...}` expression, or `\\(...)` in Swift, which can hold strings and further templates.
+    In JavaScript it can also hold comments and regular expressions, with quotes in them."""
+    size, start = len(text), i
     begin, finish = ("(", ")") if opener == "\\(" else ("{", "}")
     waiting = [finish]
     while i < size and waiting:
         char, mode = text[i], waiting[-1]
         if mode == finish:
-            if finish == "}" and char == "/" and text[i + 1:i + 2] in ("/", "*"):
-                close = text.find("\n", i) if text[i + 1] == "/" else text.find("*/", i + 2)
-                if close >= 0:  # A comment can hold a quote or a backtick.
-                    i = close + (1 if text[i + 1] == "/" else 2)
+            if script and char == "/":
+                following = text[i + 1:i + 2]
+                if following in ("/", "*"):
+                    close = text.find("\n", i) if following == "/" else text.find("*/", i + 2)
+                    if close < 0:
+                        return size
+                    i = close + (1 if following == "/" else 2)
+                    continue
+                literal = REGEX_LITERAL.match(text, i) if regex_can_start(text, start, i) else None
+                if literal:
+                    i = literal.end()
                     continue
             if char == "\\":
                 i += 1
@@ -2782,9 +2799,6 @@ def locate_span(units, record: dict, expected: int) -> list[int] | None:
             chosen = close[0]
         elif at and len(starts) == 1:
             chosen = at[0]
-        elif len(starts) == 1 and size > 1 and units[starts[0]][1].startswith("def ") \
-                and only_definition(units, units[starts[0]][0], units[starts[0]][0]):
-            chosen = starts[0]
         elif size > (SHORT_LINES if len(units[0]) == 3 else SHORT_TOKENS):
             nearest = min(close or starts, key=lambda i: abs(units[i][0] - lead - expected))
             chosen = nearest if close or left_its_place(units, near, nearest) else None
@@ -2797,18 +2811,80 @@ def locate_span(units, record: dict, expected: int) -> list[int] | None:
     return [max(1, units[chosen][0] - lead), units[chosen + size - 1][0] + record["spanPad"][1]]
 
 
-def only_definition(units, first: int, last: int) -> bool:
-    """True when the file has one definition with this header, so its text cannot be a copy."""
-    header = next((unit[1] for unit in units if first <= unit[0] <= last and unit[1].startswith(("def ", "async def ", "class "))), None)
-    return header is not None and sum(unit[1] == header for unit in units) == 1
+CONFLICT = re.compile(r"^(?:<{7}|>{7}|={7})(?: |$)", re.M)
 
 
-def stands_alone(units, start: int, size: int) -> bool:
-    """False when a decorator now stands above this definition, or its body now goes on below."""
-    indent = units[start][2]
-    above, below = units[start - 1:start], units[start + size:start + size + 1]
-    return (not (above and above[0][2] == indent and above[0][1].startswith(("@", ")", "]", "}")))
-            and not (below and below[0][2] > indent))
+def indent_of(line: str) -> int:
+    wide = line.expandtabs(4)
+    return len(wide) - len(wide.lstrip())
+
+
+def enclosing(lines: list[str], index: int) -> str:
+    """A hash of the headers around a line, such as `class A:`, found by indentation."""
+    limit, headers = indent_of(lines[index]), []
+    for line in reversed(lines[:index]):
+        if not limit:
+            break
+        if line.strip() and not line.lstrip().startswith("#") and indent_of(line) < limit:
+            limit = indent_of(line)
+            headers.append(line.strip())
+    return short_hash("\0".join(headers))
+
+
+@functools.lru_cache(maxsize=32)
+def python_definitions(text: str) -> list[tuple[int, str]] | None:
+    """(line, name) of each `def` and `class`, by tokens. None when even the tokens cannot be read."""
+    found, start = [], True
+    try:
+        tokens = [t for t in tokenize.generate_tokens(io.StringIO(text).readline) if t.type not in (tokenize.COMMENT, tokenize.NL)]
+    except (tokenize.TokenError, SyntaxError, ValueError):
+        return None
+    for token, following in zip(tokens, tokens[1:]):
+        if start and token.type == tokenize.NAME and token.string in ("def", "class"):
+            found.append((token.start[0], following.string))
+        start = (token.type in (tokenize.NEWLINE, tokenize.INDENT, tokenize.DEDENT)
+                 or (start and token.type == tokenize.NAME and token.string == "async"))
+    return found
+
+
+def locate_text(text: str, name: str, lead: int, size: int) -> dict[str, list[tuple[int, str]]]:
+    """Python definitions with this name: {headers around it: [(first line, hash of the raw text)]}.
+
+    This is for a file that the local Python cannot parse: it has a syntax error in the middle of an
+    edit, or it needs a newer Python. A place in doubt is left out, which reports a change."""
+    definitions = None if CONFLICT.search(text) else python_definitions(text)
+    lines, found = source_lines(text), {}
+    for number, leaf in definitions or []:
+        if leaf != name or number - lead < 1 or number - lead + size - 1 > len(lines):
+            continue
+        first, indent = number - lead, indent_of(lines[number - 1])
+        code = [line for line in lines[first + size - 1:] if line.strip() and not line.lstrip().startswith("#")]
+        above = next((line for line in reversed(lines[:first - 1]) if line.strip() and indent_of(line) <= indent), "").strip()
+        if code and indent_of(code[0]) > indent:
+            continue  # the body goes on
+        if above.startswith("@") or (above[:1] in {")", "]", "}"} and not above.endswith(":")):
+            continue  # a decorator that was not there
+        around = enclosing(lines, number - 1)
+        found.setdefault(around, []).append((first, short_hash("\0".join([around, *lines[first - 1:first + size - 1]]))))
+    return found
+
+
+def only_text(text: str, name: str, lead: int, size: int, digest: str = "") -> tuple[int, str] | None:
+    """The one place from locate_text, with this digest when one is given."""
+    places = [group[0] for group in locate_text(text, name, lead, size).values() if len(group) == 1]
+    places = [place for place in places if not digest or place[1] == digest]
+    return places[0] if len(places) == 1 else None
+
+
+def ruby_definition(text: str, line: int) -> str | None:
+    """A hash of the classes around the `def` on this line, or None when another `def` has its name there."""
+    lines = source_lines(text)
+    names = {number: match[1] for number, one in enumerate(lines, 1) if (match := re.match(r"\s*def\s+([^\s(;=]+)", one))}
+    if line not in names or CONFLICT.search(text):
+        return None
+    around = enclosing(lines, line - 1)
+    same = [number for number, name in names.items() if name == names[line] and enclosing(lines, number - 1) == around]
+    return around if same == [line] else None
 
 
 def fingerprint_anchor(root: Path, path: str, first: int, last: int) -> dict:
@@ -2852,16 +2928,20 @@ def fingerprint_anchor(root: Path, path: str, first: int, last: int) -> dict:
             # A narrower range also records its own content, so an edit elsewhere in the same
             # function does not flag this citation.
             record.update(span_record([u for u in units if start <= u[0] <= end], first, last))
-        if units and len(units[0]) == 3 and not record.get("span"):
-            # The same code as text, for when this Python cannot parse the file: it has a syntax error
-            # in the middle of an edit, or it needs a newer Python than the one that runs the checker.
-            plain = span_record(units, first, last)
-            if plain and "copies" not in plain and only_definition(units, first, last):
-                record["text"] = [plain["span"], plain["spanHead"], plain["spanSize"], *plain["spanPad"]]
+        if path.endswith(".py"):
+            leaf, lead, size = name.rpartition(".")[2], declared - start, end - start + 1
+            place = next((group[0] for group in locate_text(text, leaf, lead, size).values()
+                          if len(group) == 1 and group[0][0] == start), None)
+            if place:
+                record["text"] = [place[1], lead]
         return record
     # No single declaration holds the range: module-level code, several functions, or a file
     # without symbol support. Its content is the fingerprint, wherever it moves.
     record.update(span_record(units, first, last) or {"digest": text_digest(lines[first - 1:last])})
+    if path.endswith(".rb") and record.get("spanSize", 0) > 1 and record.get("copies", 1) == 1:
+        inside = ruby_definition(text, first + record["spanPad"][0])
+        if inside:
+            record["inside"] = inside
     return record
 
 
@@ -2882,16 +2962,11 @@ def check_anchor(root: Path, record: dict) -> dict | None:
         base["symbol"] = record["symbol"]
         symbols = code_symbols(path, text)
         if symbols is None:
-            units, plain, found = source_units(path, text), record.get("text"), None
-            if record.get("span"):
-                found = locate_span(units, record, first)
-            elif plain:
-                starts = run_starts(units, plain[2], plain[0], plain[1])
-                if len(starts) == 1:
-                    at, to = units[starts[0]][0], units[starts[0] + plain[2] - 1][0]
-                    if only_definition(units, at, to) and stands_alone(units, starts[0], plain[2]):
-                        found = [max(1, at - plain[3]), to + plain[4]]
-            return moved(found) if found else dict(base, change="evidence-changed")
+            plain, (start, end) = record.get("text"), record["symbolLines"]
+            place = plain and only_text(text, record["symbol"].rpartition(".")[2], plain[1], end - start + 1, plain[0])
+            if not place:
+                return dict(base, change="evidence-changed")
+            return moved([first + place[0] - start, last + place[0] - start])
         match = [s for s in symbols if s[0] == record["symbol"]]
         old_start, old_end = record["symbolLines"]
         if not match:
@@ -2935,7 +3010,14 @@ def check_anchor(root: Path, record: dict) -> dict | None:
             return dict(base, change="evidence-changed", **({"newLines": expected} if expected != [first, last] else {}))
         return moved(expected)
     if record.get("span"):
-        found = locate_span(source_units(path, text), record, first)
+        units = source_units(path, text)
+        found = locate_span(units, record, first)
+        if not found and record.get("inside"):
+            # Both neighbors are new, but it is the one `def` with this name in the same class.
+            starts = run_starts(units, record["spanSize"], record["span"], record["spanHead"])
+            if len(starts) == 1 and ruby_definition(text, units[starts[0]][0]) == record["inside"]:
+                found = [max(1, units[starts[0]][0] - record["spanPad"][0]),
+                         units[starts[0] + record["spanSize"] - 1][0] + record["spanPad"][1]]
         return moved(found) if found else dict(base, change="evidence-changed")
     if record.get("digest") is None:
         return None
@@ -3045,9 +3127,9 @@ def usable_anchor(anchor) -> bool:
                     if current else numbers([anchor.get("spanLines") or 0], 1, 0) and (
                         not anchor.get("spanPad") or numbers(anchor["spanPad"], 2, 0))))
                 and all(not anchor.get(key) or (isinstance(anchor[key], list) and len(anchor[key]) == 2) for key in ("near", "around"))
-                and (not anchor.get("text") or (
-                    len(anchor["text"]) == 5 and all(isinstance(value, str) for value in anchor["text"][:2])
-                    and numbers(anchor["text"][2:3], 1) and numbers(anchor["text"][3:], 2, -sys.maxsize)))
+                and (not anchor.get("text") or (len(anchor["text"]) == 2 and isinstance(anchor["text"][0], str)
+                                                and numbers(anchor["text"][1:], 1, 0)))
+                and isinstance(anchor.get("inside") or "", str)
                 and (not anchor.get("named") or (numbers(anchor["named"], 2, 0) and anchor["named"][1] < anchor["named"][0]))
                 and type(anchor.get("twins", 1)) is int)
     except (DocanchorError, KeyError, TypeError):

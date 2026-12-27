@@ -44,7 +44,7 @@ as they stood in December 2025, and checked the citations against December 2026:
 
 | | Docanchor | Plain `#L10-L20` link |
 |---|---:|---:|
-| Unchanged code: still points at the right lines | **62,280 of 62,313** | 28,949 of 62,313 |
+| Unchanged code: still points at the right lines | **62,283 of 62,313** | 28,990 of 62,313 |
 | Changed code: flagged | **14,394 of 14,403** | Never |
 
 The other 9 changed functions were only reformatted. Independent parsers give the expected answers. 13 of the repositories were new to the checker:
@@ -61,6 +61,15 @@ whether a page that cites the function is out of date:
 Harmless edits are comments, blank lines, wrapped arguments, and changes elsewhere in the file. The commits are
 pinned, no model is involved, and `python tools/language_benchmark.py` repeats it in about ten seconds after the
 download. The first run had 1 miss and 16 false alarms; [benchmarks](docs/benchmarks.md) explains each and lists the limits.
+
+**How it is tested.** Each number is from a script in this repository, and the raw results are in [benchmarks/results](benchmarks/results).
+
+| Question | Test | Result |
+|---|---|---|
+| Is it fast in a large repository? | `tools/benchmark.py`, 50,000 synthetic files | Drift check at the end of a turn: 0.3 s |
+| Does it find the right section without a model? | `tools/query_benchmark.py`, 28 fixed questions | See [section retrieval](docs/benchmarks.md#5-section-retrieval-without-a-model) |
+| Does it work on each system? | Unit tests in CI on each pull request | Linux, macOS, and Windows, with Python 3.9 and 3.13 |
+| Does it fit its own project? | Docanchor checks this repository's handbook in CI | 0 stale pages, or the build fails |
 
 **We withdrew our agent-savings numbers.** Earlier versions of this page said that agents used 31% fewer
 input tokens with Docanchor. An audit found that the test workspaces contained the answer key, and that

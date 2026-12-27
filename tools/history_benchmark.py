@@ -176,6 +176,8 @@ def measure(job: tuple[dict, str, int, int, int]) -> dict:
                 row["fileChanged"] += before != after
                 cited = before.split("\n")[first - 1:last]
                 wrong = after is None or after.split("\n")[first - 1:last] != cited
+                if spans and spans[0][2] == shape and list(spans[0][:2]) == [first, last]:
+                    wrong = False  # Only a comment or layout differs, and the lines are still the right ones.
                 row["lineLinkWrong"] += wrong
                 if not spans:
                     # The full name is gone. Right: a flag, or the same text found at the new lines.

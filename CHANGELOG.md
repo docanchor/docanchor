@@ -20,7 +20,12 @@
 - Declarations that the reader named or ended wrongly: C++ and C# operators, Rust `pub(crate)` functions and functions
   that return `impl Iterator<Item = ...>`, C# methods with a nullable result or behind `#if`, Kotlin and Swift code after
   an `import` or a nullable property, and TypeScript after a comment inside a template literal.
-- A Ruby method whose neighbors both changed is followed when it is the only one with its header.
+- A Ruby method whose neighbors both changed is followed when it is the only one with its name in the same class.
+- JavaScript and TypeScript after a template literal with `//` or `/*` in a regular expression: an edit to a later string
+  was missed.
+
+After you upgrade from 0.7.0, a page that cites one of these declarations can be marked once, although its code did not
+change. Check it and run `sync`.
 
 ## 0.7.0 - 2026-12-27
 

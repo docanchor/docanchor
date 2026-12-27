@@ -17,8 +17,8 @@ flowchart LR
     R -->|"context"| X["Agent map or context block"]
     R --> O["Full report or bounded summary"]
     R -->|"export"| W["Wiki source folder"]
-    %% [C](../../plugins/docanchor/scripts/docanchor.py#L175-L204)
-    %% [M](../../plugins/docanchor/scripts/docanchor.py#L454-L516)
+    %% [C](../../plugins/docanchor/scripts/docanchor.py#L176-L205)
+    %% [M](../../plugins/docanchor/scripts/docanchor.py#L455-L517)
 ```
 
 Later preference layers replace earlier keys. One selected user preference file

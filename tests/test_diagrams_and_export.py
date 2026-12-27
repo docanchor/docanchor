@@ -70,8 +70,9 @@ def codes(body):
 class DiagramTests(Fixture):
     def project(self, text=DIAGRAM):
         (self.root / "src").mkdir(exist_ok=True)
-        (self.root / "src/a.py").write_text("def web():\n    return 1\n")
-        (self.root / "src/b.py").write_text("def limit():\n    return 10\n")
+        # Bytes, because Git for Windows would turn CRLF into LF when a test commits after the sync.
+        (self.root / "src/a.py").write_bytes(b"def web():\n    return 1\n")
+        (self.root / "src/b.py").write_bytes(b"def limit():\n    return 10\n")
         docs = self.handbook(text)
         self.assertEqual(self.run_cli("sync", "--all")[0], 0)
         return docs

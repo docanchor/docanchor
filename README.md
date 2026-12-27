@@ -67,7 +67,7 @@ download. The first run had 1 miss and 16 false alarms; [benchmarks](docs/benchm
 | Question | Test | Result |
 |---|---|---|
 | Is it fast in a large repository? | `tools/benchmark.py`, 50,000 synthetic files | Drift check at the end of a turn: 0.3 s |
-| Does it find the right section without a model? | `tools/query_benchmark.py`, 28 fixed questions | See [section retrieval](docs/benchmarks.md#5-section-retrieval-without-a-model) |
+| Does it find the right section without a model? | `tools/query_benchmark.py`, 8 fixed questions on this handbook | The first 3 sections hold 71% of the key terms, the whole handbook 89%. [Limits](docs/benchmarks.md#5-section-retrieval-without-a-model) |
 | Does it work on each system? | Unit tests in CI on each pull request | Linux, macOS, and Windows, with Python 3.9 and 3.13 |
 | Does it fit its own project? | Docanchor checks this repository's handbook in CI | 0 stale pages, or the build fails |
 

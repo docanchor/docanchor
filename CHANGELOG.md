@@ -15,8 +15,9 @@
 
 ### Fixed
 
-- A Python file that the local Python cannot parse, because of a syntax error in the middle of an edit or a newer syntax,
-  no longer marks every page that cites it. The cited code is compared as text.
+- A Python file that the local Python cannot parse, because of a newer syntax or an error in the middle of an edit, no
+  longer marks every page that cites it. The cited function is compared as text. An unclosed bracket or string still
+  marks these pages.
 - Declarations that the reader named or ended wrongly: C++ and C# operators, Rust `pub(crate)` functions and functions
   that return `impl Iterator<Item = ...>`, C# methods with a nullable result or behind `#if`, Kotlin and Swift code after
   an `import` or a nullable property, and TypeScript after a comment inside a template literal.

@@ -4,8 +4,8 @@
  "total": {
   "functions": 82147,
   "unchanged": 62313,
-  "kept": 62283,
-  "placed": 62283,
+  "kept": 62276,
+  "placed": 62276,
   "changed": 14403,
   "detected": 14394,
   "gone": 5431,
@@ -13,14 +13,14 @@
   "lineLinkWrong": 53105,
   "unchangedLinkWrong": 33323,
   "fileChanged": 62435,
-  "seconds": 33.842
+  "seconds": 33.743
  },
  "sets": {
   "unseen": {
    "functions": 39829,
    "unchanged": 29165,
-   "kept": 29143,
-   "placed": 29143,
+   "kept": 29148,
+   "placed": 29148,
    "changed": 7744,
    "detected": 7737,
    "gone": 2920,
@@ -28,13 +28,13 @@
    "lineLinkWrong": 23436,
    "unchangedLinkWrong": 12821,
    "fileChanged": 28166,
-   "seconds": 15.749
+   "seconds": 16.471
   },
   "tuned": {
    "functions": 42318,
    "unchanged": 33148,
-   "kept": 33140,
-   "placed": 33140,
+   "kept": 33128,
+   "placed": 33128,
    "changed": 6659,
    "detected": 6657,
    "gone": 2511,
@@ -42,7 +42,7 @@
    "lineLinkWrong": 29669,
    "unchangedLinkWrong": 20502,
    "fileChanged": 34269,
-   "seconds": 18.093
+   "seconds": 17.272
   }
  },
  "rows": [
@@ -63,7 +63,7 @@
    "lineLinkWrong": 2379,
    "unchangedLinkWrong": 1163,
    "fileChanged": 2716,
-   "seconds": 1.721,
+   "seconds": 1.822,
    "disagreements": [
     {
      "file": "packages/next/src/build/webpack/config/blocks/css/index.ts",
@@ -128,7 +128,7 @@
    "lineLinkWrong": 1396,
    "unchangedLinkWrong": 658,
    "fileChanged": 1463,
-   "seconds": 2.513,
+   "seconds": 2.647,
    "disagreements": []
   },
   {
@@ -148,7 +148,7 @@
    "lineLinkWrong": 1603,
    "unchangedLinkWrong": 1181,
    "fileChanged": 2119,
-   "seconds": 1.512,
+   "seconds": 1.554,
    "disagreements": []
   },
   {
@@ -168,7 +168,7 @@
    "lineLinkWrong": 1897,
    "unchangedLinkWrong": 1080,
    "fileChanged": 2047,
-   "seconds": 1.066,
+   "seconds": 1.099,
    "disagreements": [
     {
      "file": "lib/internal/webstreams/adapters.js",
@@ -334,8 +334,8 @@
    "new": "840c3e475f4d5e45888debe12966d94c469d2b16",
    "functions": 4001,
    "unchanged": 1359,
-   "kept": 1350,
-   "placed": 1350,
+   "kept": 1356,
+   "placed": 1356,
    "changed": 2230,
    "detected": 2223,
    "gone": 412,
@@ -343,30 +343,8 @@
    "lineLinkWrong": 3809,
    "unchangedLinkWrong": 1211,
    "fileChanged": 3973,
-   "seconds": 1.227,
+   "seconds": 1.324,
    "disagreements": [
-    {
-     "file": "homeassistant/components/homeassistant_yellow/update.py",
-     "function": "firmware_type_changed",
-     "lines": [
-      123,
-      130
-     ],
-     "parser": "unchanged",
-     "now": [
-      126,
-      133
-     ],
-     "docanchor": {
-      "path": "case.py",
-      "lines": [
-       123,
-       130
-      ],
-      "symbol": "_async_create_update_entity.firmware_type_changed",
-      "change": "evidence-changed"
-     }
-    },
     {
      "file": "homeassistant/components/discovergy/sensor.py",
      "function": "__init__",
@@ -434,28 +412,6 @@
        256
       ],
       "symbol": "async_setup_entry.scheduled_client_scan",
-      "change": "evidence-changed"
-     }
-    },
-    {
-     "file": "homeassistant/components/template/image.py",
-     "function": "async_setup_platform",
-     "lines": [
-      64,
-      79
-     ],
-     "parser": "unchanged",
-     "now": [
-      84,
-      99
-     ],
-     "docanchor": {
-      "path": "case.py",
-      "lines": [
-       64,
-       79
-      ],
-      "symbol": "async_setup_platform",
       "change": "evidence-changed"
      }
     },
@@ -564,50 +520,6 @@
      }
     },
     {
-     "file": "homeassistant/components/cloud/http_api.py",
-     "function": "error_handler",
-     "lines": [
-      161,
-      173
-     ],
-     "parser": "unchanged",
-     "now": [
-      184,
-      196
-     ],
-     "docanchor": {
-      "path": "case.py",
-      "lines": [
-       161,
-       173
-      ],
-      "symbol": "_handle_cloud_errors.error_handler",
-      "change": "evidence-changed"
-     }
-    },
-    {
-     "file": "homeassistant/components/asuswrt/config_flow.py",
-     "function": "_is_file",
-     "lines": [
-      118,
-      121
-     ],
-     "parser": "unchanged",
-     "now": [
-      131,
-      134
-     ],
-     "docanchor": {
-      "path": "case.py",
-      "lines": [
-       118,
-       121
-      ],
-      "symbol": "_is_file",
-      "change": "evidence-changed"
-     }
-    },
-    {
      "file": "homeassistant/components/intellifire/config_flow.py",
      "function": "_async_poll_local_fireplace_for_serial",
      "lines": [
@@ -626,50 +538,6 @@
        66
       ],
       "symbol": "_async_poll_local_fireplace_for_serial",
-      "change": "evidence-changed"
-     }
-    },
-    {
-     "file": "homeassistant/components/wyoming/tts.py",
-     "function": "data_gen",
-     "lines": [
-      187,
-      193
-     ],
-     "parser": "unchanged",
-     "now": [
-      225,
-      231
-     ],
-     "docanchor": {
-      "path": "case.py",
-      "lines": [
-       187,
-       193
-      ],
-      "symbol": "WyomingTtsProvider.async_stream_tts_audio.data_gen",
-      "change": "evidence-changed"
-     }
-    },
-    {
-     "file": "homeassistant/components/template/helpers.py",
-     "function": "templates_with_blueprint",
-     "lines": [
-      79,
-      88
-     ],
-     "parser": "unchanged",
-     "now": [
-      58,
-      67
-     ],
-     "docanchor": {
-      "path": "case.py",
-      "lines": [
-       79,
-       88
-      ],
-      "symbol": "templates_with_blueprint",
       "change": "evidence-changed"
      }
     },
@@ -744,7 +612,7 @@
    "lineLinkWrong": 2408,
    "unchangedLinkWrong": 1574,
    "fileChanged": 3176,
-   "seconds": 2.672,
+   "seconds": 2.73,
    "disagreements": []
   },
   {
@@ -755,8 +623,8 @@
    "new": "caa0adc8fb0db8c22c22dd734e8ba3c5aab7ea06",
    "functions": 4005,
    "unchanged": 2973,
-   "kept": 2972,
-   "placed": 2972,
+   "kept": 2971,
+   "placed": 2971,
    "changed": 704,
    "detected": 704,
    "gone": 328,
@@ -764,8 +632,29 @@
    "lineLinkWrong": 1956,
    "unchangedLinkWrong": 924,
    "fileChanged": 2463,
-   "seconds": 0.978,
+   "seconds": 1.064,
    "disagreements": [
+    {
+     "file": "app/services/topic_status_updater.rb",
+     "function": "manually_closing_topic?",
+     "lines": [
+      193,
+      195
+     ],
+     "parser": "unchanged",
+     "now": [
+      201,
+      203
+     ],
+     "docanchor": {
+      "path": "case.rb",
+      "lines": [
+       193,
+       195
+      ],
+      "change": "evidence-changed"
+     }
+    },
     {
      "file": "lib/service/contract_base.rb",
      "function": "options",
@@ -806,7 +695,7 @@
    "lineLinkWrong": 552,
    "unchangedLinkWrong": 422,
    "fileChanged": 687,
-   "seconds": 0.303,
+   "seconds": 0.345,
    "disagreements": []
   },
   {
@@ -826,7 +715,7 @@
    "lineLinkWrong": 2012,
    "unchangedLinkWrong": 1544,
    "fileChanged": 2586,
-   "seconds": 1.044,
+   "seconds": 1.098,
    "disagreements": []
   },
   {
@@ -846,7 +735,7 @@
    "lineLinkWrong": 1571,
    "unchangedLinkWrong": 1111,
    "fileChanged": 1920,
-   "seconds": 0.73,
+   "seconds": 0.779,
    "disagreements": []
   },
   {
@@ -866,7 +755,7 @@
    "lineLinkWrong": 2184,
    "unchangedLinkWrong": 1188,
    "fileChanged": 2666,
-   "seconds": 1.082,
+   "seconds": 1.093,
    "disagreements": []
   },
   {
@@ -886,7 +775,7 @@
    "lineLinkWrong": 1274,
    "unchangedLinkWrong": 736,
    "fileChanged": 1950,
-   "seconds": 0.794,
+   "seconds": 0.806,
    "disagreements": [
     {
      "file": "src/Symfony/Component/Translation/Command/TranslationPushCommand.php",
@@ -985,7 +874,7 @@
    "lineLinkWrong": 395,
    "unchangedLinkWrong": 29,
    "fileChanged": 400,
-   "seconds": 0.107,
+   "seconds": 0.11,
    "disagreements": []
   },
   {
@@ -1005,7 +894,7 @@
    "lineLinkWrong": 293,
    "unchangedLinkWrong": 159,
    "fileChanged": 413,
-   "seconds": 0.513,
+   "seconds": 0.478,
    "disagreements": []
   },
   {
@@ -1025,7 +914,7 @@
    "lineLinkWrong": 2374,
    "unchangedLinkWrong": 1432,
    "fileChanged": 2849,
-   "seconds": 1.895,
+   "seconds": 1.851,
    "disagreements": []
   },
   {
@@ -1045,7 +934,7 @@
    "lineLinkWrong": 2482,
    "unchangedLinkWrong": 1490,
    "fileChanged": 2874,
-   "seconds": 1.372,
+   "seconds": 1.365,
    "disagreements": []
   },
   {
@@ -1065,7 +954,7 @@
    "lineLinkWrong": 228,
    "unchangedLinkWrong": 50,
    "fileChanged": 237,
-   "seconds": 0.171,
+   "seconds": 0.167,
    "disagreements": []
   },
   {
@@ -1085,7 +974,7 @@
    "lineLinkWrong": 2487,
    "unchangedLinkWrong": 1553,
    "fileChanged": 3204,
-   "seconds": 2.533,
+   "seconds": 2.455,
    "disagreements": []
   },
   {
@@ -1105,7 +994,7 @@
    "lineLinkWrong": 1884,
    "unchangedLinkWrong": 1584,
    "fileChanged": 2502,
-   "seconds": 1.443,
+   "seconds": 1.482,
    "disagreements": [
     {
      "file": "django/contrib/gis/gdal/envelope.py",
@@ -1140,7 +1029,7 @@
    "lineLinkWrong": 4000,
    "unchangedLinkWrong": 3641,
    "fileChanged": 4008,
-   "seconds": 1.088,
+   "seconds": 1.012,
    "disagreements": []
   },
   {
@@ -1160,7 +1049,7 @@
    "lineLinkWrong": 735,
    "unchangedLinkWrong": 553,
    "fileChanged": 900,
-   "seconds": 1.677,
+   "seconds": 1.544,
    "disagreements": []
   },
   {
@@ -1180,7 +1069,7 @@
    "lineLinkWrong": 1746,
    "unchangedLinkWrong": 1087,
    "fileChanged": 2199,
-   "seconds": 1.372,
+   "seconds": 1.262,
    "disagreements": []
   },
   {
@@ -1191,8 +1080,8 @@
    "new": "1aa97e7f4933d1f85f5f95d48626505479c8b5f9",
    "functions": 4003,
    "unchanged": 3168,
-   "kept": 3166,
-   "placed": 3166,
+   "kept": 3154,
+   "placed": 3154,
    "changed": 648,
    "detected": 648,
    "gone": 187,
@@ -1200,8 +1089,29 @@
    "lineLinkWrong": 3071,
    "unchangedLinkWrong": 2236,
    "fileChanged": 3549,
-   "seconds": 1.185,
+   "seconds": 1.037,
    "disagreements": [
+    {
+     "file": "activerecord/lib/active_record/tasks/postgresql_database_tasks.rb",
+     "function": "psql_env",
+     "lines": [
+      80,
+      91
+     ],
+     "parser": "unchanged",
+     "now": [
+      98,
+      109
+     ],
+     "docanchor": {
+      "path": "case.rb",
+      "lines": [
+       80,
+       91
+      ],
+      "change": "evidence-changed"
+     }
+    },
     {
      "file": "activerecord/lib/active_record/coders/json.rb",
      "function": "dump",
@@ -1219,6 +1129,216 @@
       "lines": [
        15,
        17
+      ],
+      "change": "evidence-changed"
+     }
+    },
+    {
+     "file": "activerecord/lib/active_record/associations/association_scope.rb",
+     "function": "join",
+     "lines": [
+      54,
+      56
+     ],
+     "parser": "unchanged",
+     "now": [
+      41,
+      43
+     ],
+     "docanchor": {
+      "path": "case.rb",
+      "lines": [
+       54,
+       56
+      ],
+      "change": "evidence-changed"
+     }
+    },
+    {
+     "file": "activerecord/lib/active_record/inheritance.rb",
+     "function": "compute_type",
+     "lines": [
+      241,
+      267
+     ],
+     "parser": "unchanged",
+     "now": [
+      291,
+      317
+     ],
+     "docanchor": {
+      "path": "case.rb",
+      "lines": [
+       241,
+       267
+      ],
+      "change": "evidence-changed"
+     }
+    },
+    {
+     "file": "actionview/lib/action_view/base.rb",
+     "function": "inspect",
+     "lines": [
+      212,
+      214
+     ],
+     "parser": "unchanged",
+     "now": [
+      281,
+      283
+     ],
+     "docanchor": {
+      "path": "case.rb",
+      "lines": [
+       212,
+       214
+      ],
+      "change": "evidence-changed"
+     }
+    },
+    {
+     "file": "activerecord/lib/active_record/connection_adapters/trilogy_adapter.rb",
+     "function": "error_number",
+     "lines": [
+      152,
+      154
+     ],
+     "parser": "unchanged",
+     "now": [
+      138,
+      140
+     ],
+     "docanchor": {
+      "path": "case.rb",
+      "lines": [
+       152,
+       154
+      ],
+      "change": "evidence-changed"
+     }
+    },
+    {
+     "file": "activerecord/lib/active_record/attribute_methods/serialization.rb",
+     "function": "build_column_serializer",
+     "lines": [
+      218,
+      236
+     ],
+     "parser": "unchanged",
+     "now": [
+      226,
+      244
+     ],
+     "docanchor": {
+      "path": "case.rb",
+      "lines": [
+       218,
+       236
+      ],
+      "change": "evidence-changed"
+     }
+    },
+    {
+     "file": "activerecord/lib/active_record/associations/preloader/through_association.rb",
+     "function": "data_available?",
+     "lines": [
+      65,
+      68
+     ],
+     "parser": "unchanged",
+     "now": [
+      97,
+      100
+     ],
+     "docanchor": {
+      "path": "case.rb",
+      "lines": [
+       65,
+       68
+      ],
+      "change": "evidence-changed"
+     }
+    },
+    {
+     "file": "actionview/lib/action_view/helpers/tags/text_field.rb",
+     "function": "field_type",
+     "lines": [
+      27,
+      29
+     ],
+     "parser": "unchanged",
+     "now": [
+      34,
+      36
+     ],
+     "docanchor": {
+      "path": "case.rb",
+      "lines": [
+       27,
+       29
+      ],
+      "change": "evidence-changed"
+     }
+    },
+    {
+     "file": "activerecord/lib/active_record/log_subscriber.rb",
+     "function": "colorize_payload_name",
+     "lines": [
+      75,
+      81
+     ],
+     "parser": "unchanged",
+     "now": [
+      57,
+      63
+     ],
+     "docanchor": {
+      "path": "case.rb",
+      "lines": [
+       75,
+       81
+      ],
+      "change": "evidence-changed"
+     }
+    },
+    {
+     "file": "actionpack/lib/action_dispatch/http/request.rb",
+     "function": "check_method",
+     "lines": [
+      502,
+      508
+     ],
+     "parser": "unchanged",
+     "now": [
+      655,
+      661
+     ],
+     "docanchor": {
+      "path": "case.rb",
+      "lines": [
+       502,
+       508
+      ],
+      "change": "evidence-changed"
+     }
+    },
+    {
+     "file": "activesupport/lib/active_support/parameter_filter.rb",
+     "function": "call",
+     "lines": [
+      125,
+      133
+     ],
+     "parser": "unchanged",
+     "now": [
+      172,
+      180
+     ],
+     "docanchor": {
+      "path": "case.rb",
+      "lines": [
+       125,
+       133
       ],
       "change": "evidence-changed"
      }
@@ -1243,6 +1363,27 @@
       ],
       "change": "evidence-changed"
      }
+    },
+    {
+     "file": "activerecord/lib/active_record/persistence.rb",
+     "function": "_touch_row",
+     "lines": [
+      907,
+      915
+     ],
+     "parser": "unchanged",
+     "now": [
+      966,
+      974
+     ],
+     "docanchor": {
+      "path": "case.rb",
+      "lines": [
+       907,
+       915
+      ],
+      "change": "evidence-changed"
+     }
     }
    ]
   },
@@ -1263,7 +1404,7 @@
    "lineLinkWrong": 3410,
    "unchangedLinkWrong": 1721,
    "fileChanged": 3681,
-   "seconds": 2.236,
+   "seconds": 2.14,
    "disagreements": [
     {
      "file": "crates/ruff_linter/src/rules/pylint/rules/compare_to_empty_string.rs",
@@ -1384,7 +1525,7 @@
    "lineLinkWrong": 3586,
    "unchangedLinkWrong": 2700,
    "fileChanged": 3844,
-   "seconds": 1.03,
+   "seconds": 0.95,
    "disagreements": []
   },
   {
@@ -1404,7 +1545,7 @@
    "lineLinkWrong": 2443,
    "unchangedLinkWrong": 1544,
    "fileChanged": 2871,
-   "seconds": 0.914,
+   "seconds": 0.887,
    "disagreements": [
     {
      "file": "ktor-shared/ktor-serialization/ktor-serialization-kotlinx/common/src/io/ktor/serialization/kotlinx/SerializerLookup.kt",
@@ -1568,7 +1709,7 @@
    "lineLinkWrong": 930,
    "unchangedLinkWrong": 752,
    "fileChanged": 1138,
-   "seconds": 0.664,
+   "seconds": 0.642,
    "disagreements": []
   }
  ]

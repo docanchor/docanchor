@@ -44,7 +44,7 @@ as they stood in December 2025, and checked the citations against December 2026:
 
 | | Docanchor | Plain `#L10-L20` link |
 |---|---:|---:|
-| Unchanged code: still points at the right lines | **62,283 of 62,313** | 28,990 of 62,313 |
+| Unchanged code: still points at the right lines | **62,276 of 62,313** | 28,990 of 62,313 |
 | Changed code: flagged | **14,394 of 14,403** | Never |
 
 The other 9 changed functions were only reformatted. Independent parsers give the expected answers. 13 of the repositories were new to the checker:
@@ -328,7 +328,10 @@ Use `python3` or `py -3` where needed. Everything except `sync`, `fix-anchors`, 
 - When cited code changes and an identical copy stood elsewhere at the last sync, Docanchor reports a change and
   does not guess. If someone pastes a copy directly beside the code and edits the original in the same change,
   the link can follow the copy, because the result looks the same as new code added next to it.
-- A Python file that the local Python cannot parse is compared as text, so reformatted code in it counts as changed.
+- In a Python file that the local Python cannot parse, functions are compared as text, so reformatted code counts as changed.
+  With an unclosed bracket or string in the file, every citation of it counts as changed.
+- Ruby is compared as text. If a method is deleted and an identical one between the same lines is added to another
+  class, the link follows it.
 - Known misses: a `#` in YAML block text counts as a comment, and code that only a compiler can read,
   such as macros that hide brackets, falls back to a wider range or to text.
 - Plugin hooks use the handbook at the Git root. In a monorepo with a handbook in a subfolder, start the agent

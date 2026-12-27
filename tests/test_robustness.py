@@ -63,25 +63,38 @@ EDITS = [
     ("ruby method with new neighbors", "a.rb", "class A\n  x 1\n  def limit(a)\n    a + 30\n  end\n  y 2\nend\n", (3, 5), "class A\n  x 1\n  def limit(a)\n    a + 30\n  end\n  y 2\n", "class A\n  z 1\n  w 1\n  def limit(a)\n    a + 30\n  end\n  v 2\n", "kept"),
     ("ruby method copied before its edit", "a.rb", "class A\n  x 1\n  def limit(a)\n    a + 30\n  end\n  y 2\nend\n", (3, 5), "  x 1\n  def limit(a)\n    a + 30\n  end\n  y 2\nend\n", "  z 1\n  def limit(a)\n    a + 99\n  end\n  v 2\nend\nclass B\n  p 1\n  def limit(a)\n    a + 30\n  end\n  q 1\nend\n", "changed"),
     ("c# method with a nullable result changed", "A.cs", "class K {\n  Image? A() {\n    return 1;\n  }\n  Image? B() {\n    return 2;\n  }\n}\n", (5, 7), "return 2", "return 3", "changed"),
-    ("python function in a file that breaks later", "a.py", "def f(a):\n    return a + 1\n\n\ndef g(a):\n    return a\n", (1, 2), "def g(a):", "def g(a)", "kept"),
-    ("python function moves in a broken file", "a.py", "import x\n\n\ndef f(a):\n    return a + 1\n\n\ndef g(a):\n    return a\n", (4, 5), "import x\n\n\ndef f(a):\n    return a + 1\n\n\ndef g(a):", "import x\nimport y\n\n\ndef f(a):\n    return a + 1\n\n\ndef g(a)", "kept"),
-    ("python function changes in a broken file", "a.py", "def f(a):\n    return a + 1\n\n\ndef g(a):\n    return a\n", (1, 2), "a + 1\n\n\ndef g(a):", "a + 2\n\n\ndef g(a)", "changed"),
+    ("python function in a file that breaks later", "a.py", "def f(a):\n    return a + 1\n\n\ndef g(a):\n    return a\n", (1, 2), "def g(a):", "def g(a) -> = 1:", "kept"),
+    ("python function moves in a broken file", "a.py", "import x\n\n\ndef f(a):\n    return a + 1\n\n\ndef g(a):\n    return a\n", (4, 5), "import x\n\n\ndef f(a):\n    return a + 1\n\n\ndef g(a):", "import x\nimport y\n\n\ndef f(a):\n    return a + 1\n\n\ndef g(a) -> = 1:", "kept"),
+    ("python function changes in a broken file", "a.py", "def f(a):\n    return a + 1\n\n\ndef g(a):\n    return a\n", (1, 2), "a + 1\n\n\ndef g(a):", "a + 2\n\n\ndef g(a) -> = 1:", "changed"),
     ("python method copied in a broken file", "a.py", "class A:\n    def f(self):\n        return 1\n\n\nclass B:\n    pass\n", (2, 3), "        return 1\n\n\nclass B:\n    pass\n", "        return 2\n\n\nclass B()\n    def f(self):\n        return 1\n", "changed"),
-    ("python decorator added in a broken file", "a.py", "def f(a):\n    return a + 1\n\n\ndef g(a):\n    return a\n", (1, 2), "def f(a):\n    return a + 1\n\n\ndef g(a):", "@cache\ndef f(a):\n    return a + 1\n\n\ndef g(a)", "changed"),
-    ("python body extended in a broken file", "a.py", "def f(a):\n    a = a + 1\n\n\ndef g(a):\n    return a\n", (1, 2), "    a = a + 1\n\n\ndef g(a):", "    a = a + 1\n    save(a)\n\n\ndef g(a)", "changed"),
+    ("python decorator added in a broken file", "a.py", "def f(a):\n    return a + 1\n\n\ndef g(a):\n    return a\n", (1, 2), "def f(a):\n    return a + 1\n\n\ndef g(a):", "@cache\ndef f(a):\n    return a + 1\n\n\ndef g(a) -> = 1:", "changed"),
+    ("python body extended in a broken file", "a.py", "def f(a):\n    a = a + 1\n\n\ndef g(a):\n    return a\n", (1, 2), "    a = a + 1\n\n\ndef g(a):", "    a = a + 1\n    save(a)\n\n\ndef g(a) -> = 1:", "changed"),
     ("python partial citation with a copy in a broken file", "a.py", "def f(a):\n    log(a)\n    x = a + 1\n    y = x * 2\n    return y\n\n\ndef g(a):\n    log(a)\n    x = a + 1\n    y = x * 2\n    return y\n", (3, 4), "def f(a):\n    log(a)\n    x = a + 1", "def broken(a)\ndef f(a):\n    log(a)\n    x = a - 99", "changed"),
-    ("python partial citation in a broken file", "a.py", "def f(a):\n    log(a)\n    x = a + 1\n    return x\n\n\ndef g(a):\n    return a\n", (3, 3), "def g(a):", "def g(a)", "kept"),
-    ("python decorator with an aligned line in a broken file", "a.py", "def f(a):\n    return a + 1\n\n\ndef g(a):\n    return a\n", (1, 2), "def f(a):\n    return a + 1\n\n\ndef g(a):", "@app.route('/x',\n           methods=['POST'])\ndef f(a):\n    return a + 1\n\n\ndef g(a)", "changed"),
+    ("python partial citation in a broken file", "a.py", "def f(a):\n    log(a)\n    x = a + 1\n    return x\n\n\ndef g(a):\n    return a\n", (3, 3), "def g(a):", "def g(a) -> = 1:", "kept"),
+    ("python decorator with an aligned line in a broken file", "a.py", "def f(a):\n    return a + 1\n\n\ndef g(a):\n    return a\n", (1, 2), "def f(a):\n    return a + 1\n\n\ndef g(a):", "@app.route('/x',\n           methods=['POST'])\ndef f(a):\n    return a + 1\n\n\ndef g(a) -> = 1:", "changed"),
     ("python string text in a broken file", "a.py", "def f(a):\n    return \"\"\"a\n  b\"\"\"\n\n\ndef g(a):\n    return a\n", (1, 3), "  b\"\"\"\n\n\ndef g(a):", "  # c: off\n  b\"\"\"\n\n\ndef g(a", "changed"),
-    ("python old text in another class of a broken file", "a.py", "def f(a):\n    return a + 1\n\n\ndef g(a):\n    return a\n", (1, 2), "def f(a):\n    return a + 1\n\n\ndef g(a):", "def f(a, b):\n    return a + b\n\n\nclass Legacy:\n    def f(a):\n        return a + 1\n\n\ndef g(a)", "changed"),
+    ("python old text in another class of a broken file", "a.py", "def f(a):\n    return a + 1\n\n\ndef g(a):\n    return a\n", (1, 2), "def f(a):\n    return a + 1\n\n\ndef g(a):", "def f(a, b):\n    return a + b\n\n\nclass Legacy:\n    def f(a):\n        return a + 1\n\n\ndef g(a) -> = 1:", "changed"),
     ("python merge conflict", "a.py", "def f(a):\n    return a + 1\n\n\ndef g(a):\n    return a\n", (1, 2), "def f(a):\n    return a + 1\n", "<<<<<<< ours\ndef f(a):\n    return a + 1\n=======\ndef f(a, b):\n    return a + b\n>>>>>>> theirs\n", "changed"),
-    ("python old text in a string of a broken file", "a.py", "def f(a):\n    return a + 1\n\n\ndef g(a):\n    return a\n", (1, 2), "def f(a):\n    return a + 1\n\n\ndef g(a):", "\"\"\"\ndef f(a):\n    return a + 1\n\"\"\"\n\n\ndef f(a, b):\n    return a + b\n\n\ndef g(a)", "changed"),
-    ("python class renamed in a broken file", "a.py", "class A:\n    def f(self):\n        return 1\n\n\ndef g(a):\n    return a\n", (2, 3), "class A:\n    def f(self):\n        return 1\n\n\ndef g(a):", "class B(Z):\n    def f(self):\n        return 1\n\n\ndef g(a)", "changed"),
+    ("python old text in a string of a broken file", "a.py", "def f(a):\n    return a + 1\n\n\ndef g(a):\n    return a\n", (1, 2), "def f(a):\n    return a + 1\n\n\ndef g(a):", "\"\"\"\ndef f(a):\n    return a + 1\n\"\"\"\n\n\ndef f(a, b):\n    return a + b\n\n\ndef g(a) -> = 1:", "changed"),
+    ("python class renamed in a broken file", "a.py", "class A:\n    def f(self):\n        return 1\n\n\ndef g(a):\n    return a\n", (2, 3), "class A:\n    def f(self):\n        return 1\n\n\ndef g(a):", "class B(Z):\n    def f(self):\n        return 1\n\n\ndef g(a) -> = 1:", "changed"),
     ("javascript url after a regex with slashes in a template", "a.js", "function b(x) {\n  return `${x.replace(/[^//]+/, '')} b`;\n}\nfunction url() {\n  return `http://old.example/a`;\n}\n", (4, 6), "old.example", "new.example", "changed"),
     ("javascript code after a regex that looks like a comment", "a.js", "function b(x) {\n  return `${x.replace(/[/*]/g, '')} b`;\n}\nfunction c() {\n  return 1; /* one */\n}\n", (4, 6), "return 1", "return 2", "changed"),
     ("ruby method edited with its old text in another class", "a.rb", "class A\n  x 1\n  def limit(a)\n    a + 30\n  end\n  y 2\nend\n", (3, 5), "  x 1\n  def limit(a)\n    a + 30\n  end\n  y 2\nend\n", "  z 1\n  def limit(a, b)\n    a + b\n  end\n  w 2\nend\nclass Legacy\n  p 1\n  def limit(a)\n    a + 30\n  end\n  q 1\nend\n", "changed"),
     ("ruby method deleted with a copy in another class", "a.rb", "class A\n  x 1\n  def limit(a)\n    a + 30\n  end\n  y 2\nend\n", (3, 5), "  x 1\n  def limit(a)\n    a + 30\n  end\n  y 2\nend\n", "  z 1\n  w 2\nend\nclass Other\n  p 1\n  def limit(a)\n    a + 30\n  end\n  q 1\nend\n", "changed"),
     ("elixir function with new neighbors", "a.ex", "defmodule A do\n  x 1\n  def limit(a) do\n    a + 30\n  end\n  y 2\nend\n", (3, 5), "  x 1\n  def limit(a) do\n    a + 30\n  end\n  y 2\nend\n", "  z 1\n  w 2\nend\ndefmodule B do\n  p 1\n  def limit(a) do\n    a + 30\n  end\n  q 1\nend\n", "changed"),
+    ("python cached decorator in a broken file", "a.py", "def f(a):\n    return a + 1\n", (1, 2), "def f(a):\n    return a + 1\n", "@cache\n# why\ndef f(a):\n    return a + 1\nx = = 1\n", "changed"),
+    ("python decorator with a long string in a broken file", "a.py", "def f(a):\n    return a + 1\n", (1, 2), "def f(a):\n    return a + 1\n", "@doc('''\nHelp.\n''')\ndef f(a):\n    return a + 1\nx = = 1\n", "changed"),
+    ("python decorator over several lines in a broken file", "a.py", "def f(a):\n    return a + 1\n", (1, 2), "def f(a):\n    return a + 1\n", "@doc(\n'x',\n  y)\ndef f(a):\n    return a + 1\nx = = 1\n", "changed"),
+    ("python class with a long header renamed in a broken file", "a.py", "class A(\n    Base,\n):\n    def f(self):\n        return 1\n", (4, 5), "class A(\n    Base,\n):\n    def f(self):\n        return 1\n", "class B(\n    Base,\n):\n    def f(self):\n        return 1\nx = = 1\n", "changed"),
+    ("python method in another class with a long header", "a.py", "class A(\n    Base,\n):\n    def f(self):\n        return 1\n", (4, 5), "class A(\n    Base,\n):\n    def f(self):\n        return 1\n", "class A(\n    Base,\n):\n    def f2(self):\n        return 2\nclass B(\n    Base,\n):\n    def f(self):\n        return 1\nx = = 1\n", "changed"),
+    ("python class renamed around a string at the margin", "a.py", "class A:\n    '''a\nb\n'''\n    def f(self):\n        return 1\n", (5, 6), "class A:\n    '''a\nb\n'''\n    def f(self):\n        return 1\n", "class B:\n    '''a\nb\n'''\n    def f(self):\n        return 1\nx = = 1\n", "changed"),
+    ("python function moves beside a syntax error", "a.py", "def f(a):\n    return a + 1\n", (1, 2), "def f(a):\n    return a + 1\n", "import os\n\ndef f(a):\n    return a + 1\nx = = 1\n", "kept"),
+    ("python async method with a decorator beside a syntax error", "a.py", "class A:\n    @cache\n    async def f(self):\n        return 1\n", (2, 4), "class A:\n    @cache\n    async def f(self):\n        return 1\n", "import os\n\nclass A:\n    @cache\n    async def f(self):\n        return 1\nx = = 1\n", "kept"),
+    ("typescript division after a non-null mark", "a.ts", "function b(w, i) {\n  return `${w! / 2}px`; // half\n}\nfunction url() {\n  return `http://old.example/a`;\n}\n", (4, 6), "function b(w, i) {\n  return `${w! / 2}px`; // half\n}\nfunction url() {\n  return `http://old.example/a`;\n}\n", "function b(w, i) {\n  return `${w! / 2}px`; // half\n}\nfunction url() {\n  return `http://new.example/a`;\n}\n", "changed"),
+    ("typescript two divisions in a template", "a.ts", "function b(w, i) {\n  return `${w! / 2}/${w! / 2}px`; // half\n}\nfunction url() {\n  return `http://old.example/a`;\n}\n", (4, 6), "function b(w, i) {\n  return `${w! / 2}/${w! / 2}px`; // half\n}\nfunction url() {\n  return `http://old.example/a`;\n}\n", "function b(w, i) {\n  return `${w! / 2}/${w! / 2}px`; // half\n}\nfunction url() {\n  return `http://new.example/a`;\n}\n", "changed"),
+    ("typescript division after an increment", "a.ts", "function b(w, i) {\n  return `${i++ / 2}px`; // half\n}\nfunction url() {\n  return `http://old.example/a`;\n}\n", (4, 6), "function b(w, i) {\n  return `${i++ / 2}px`; // half\n}\nfunction url() {\n  return `http://old.example/a`;\n}\n", "function b(w, i) {\n  return `${i++ / 2}px`; // half\n}\nfunction url() {\n  return `http://new.example/a`;\n}\n", "changed"),
+    ("ruby method beside a text at the margin moves to another class", "a.rb", "class A\n  Q = <<SQL\nselect 1\nSQL\n  x 1\n  def limit(a)\n    a + 30\n  end\nend\n", (6, 8), "class A\n  Q = <<SQL\nselect 1\nSQL\n  x 1\n  def limit(a)\n    a + 30\n  end\nend\n", "class A\n  Q = <<SQL\nselect 1\nSQL\n  z 1\nend\nclass Other\n  Q = <<SQL\nselect 1\nSQL\n  p 1\n  def limit(a)\n    a + 30\n  end\n  q 1\nend\n", "changed"),
+    ("ruby class with a long header renamed", "a.rb", "class A < Struct.new(\n  :a\n)\n  x 1\n  def limit(a)\n    a + 30\n  end\n  y 1\nend\n", (5, 7), "class A < Struct.new(\n  :a\n)\n  x 1\n  def limit(a)\n    a + 30\n  end\n  y 1\nend\n", "w 0\nclass B < Struct.new(\n  :a\n)\n  z 1\n  def limit(a)\n    a + 30\n  end\n  w 1\nend\n", "changed"),
     # Twins: the other copy must never stand in for the cited one.
     ("rust impl twin", "a.rs", "impl Display for A {\n    fn fmt(&self) -> R {\n        w(\"x\")\n    }\n}\n\nimpl Display for B {\n    fn fmt(&self) -> R {\n        w(\"x\")\n    }\n}\n", (2, 4), '"x"', '"y"', "changed"),
     ("yaml twin line", "c.yml", "dev:\n  retries: 3\n  host: a\nprod:\n  retries: 3\n  host: b\n", (2, 2), "retries: 3", "retries: 9", "changed"),
@@ -134,6 +147,21 @@ SYMBOLS = [
 
 
 class LanguageTests(Fixture):
+    def test_many_methods_with_one_name_are_not_slow(self):
+        text = "".join(f"class C{n}:\n    def __init__(self):\n        self.n = {n}\n\n" for n in range(4_000))
+        (self.root / "a.py").write_text(text)
+        started = time.perf_counter()
+        for first in range(2, 42, 4):
+            docanchor.fingerprint_anchor(self.root, "a.py", first, first + 1)
+        self.assertLess(time.perf_counter() - started, 5)
+
+    def test_many_ruby_methods_are_not_slow(self):
+        (self.root / "a.rb").write_text("".join(f"class C{n}\n  def go\n    {n}\n  end\nend\n" for n in range(4_000)))
+        started = time.perf_counter()
+        for first in range(2, 52, 5):
+            docanchor.fingerprint_anchor(self.root, "a.rb", first, first + 2)
+        self.assertLess(time.perf_counter() - started, 5)
+
     def test_unfinished_comment_in_templates_is_not_slow(self):
         started = time.perf_counter()
         docanchor.code_symbols("a.js", "`${/*" * 40_000)

@@ -173,9 +173,9 @@ checker about a commit from about December 2026. These are the edits that people
 | [ggml-org/llama.cpp](https://github.com/ggml-org/llama.cpp/tree/f81a5a79b057ddc4f09ca02718eaa037b16dc07b) | C++ | 1,497 | 658 of 759 | 759 of 759 | 403 of 403 | 335 of 335 |
 | [golang/go](https://github.com/golang/go/tree/203c30e5a71d9c7be4c271af79364a1120c6c541) | Go | 4,011 | 1,181 of 3,589 | 3,589 of 3,589 | 293 of 293 | 129 of 129 |
 | [nodejs/node](https://github.com/nodejs/node/tree/ab69a4f23711d37b0afd7ceba6960deac1910fda) | JavaScript | 2,357 | 1,080 of 1,540 | 1,533 of 1,540 | 555 of 555 | 262 of 262 |
-| [home-assistant/core](https://github.com/home-assistant/core/tree/840c3e475f4d5e45888debe12966d94c469d2b16) | Python | 4,001 | 1,211 of 1,359 | 1,350 of 1,359 | 2,223 of 2,230 | 412 of 412 |
+| [home-assistant/core](https://github.com/home-assistant/core/tree/840c3e475f4d5e45888debe12966d94c469d2b16) | Python | 4,001 | 1,211 of 1,359 | 1,356 of 1,359 | 2,223 of 2,230 | 412 of 412 |
 | [git/git](https://github.com/git/git/tree/5ee38162b53799059288bc672b6c525737654afb) | C | 4,001 | 1,574 of 3,167 | 3,167 of 3,167 | 722 of 722 | 112 of 112 |
-| [discourse/discourse](https://github.com/discourse/discourse/tree/caa0adc8fb0db8c22c22dd734e8ba3c5aab7ea06) | Ruby | 4,005 | 924 of 2,973 | 2,972 of 2,973 | 704 of 704 | 328 of 328 |
+| [discourse/discourse](https://github.com/discourse/discourse/tree/caa0adc8fb0db8c22c22dd734e8ba3c5aab7ea06) | Ruby | 4,005 | 924 of 2,973 | 2,971 of 2,973 | 704 of 704 | 328 of 328 |
 | [square/okhttp](https://github.com/square/okhttp/tree/eaf0ced0d2ee4b50ac3312bff1df82cfb3f6ed51) | Kotlin | 1,199 | 422 of 1,069 | 1,069 of 1,069 | 88 of 88 | 42 of 42 |
 | [apache/kafka](https://github.com/apache/kafka/tree/6def8f0aa71bae54dee3412140d408818abcc8b1) | Java | 4,002 | 1,544 of 3,533 | 3,533 of 3,533 | 281 of 281 | 188 of 188 |
 | [tokio-rs/tokio](https://github.com/tokio-rs/tokio/tree/664b1d866772c69aa8358a0fe9059919c70bbf22) | Rust | 2,606 | 1,111 of 2,142 | 2,142 of 2,142 | 379 of 379 | 85 of 85 |
@@ -191,12 +191,12 @@ checker about a commit from about December 2026. These are the edits that people
 | [spring-projects/spring-boot](https://github.com/spring-projects/spring-boot/tree/3b8ef95bb4d1642988bd7f1a74bc31fd50d77479) | Java | 4,008 | 3,641 of 3,649 | 3,649 of 3,649 | 175 of 175 | 184 of 184 |
 | [redis/redis](https://github.com/redis/redis/tree/41eb2cb372fb7b90b72004f4fe455a0195823f59) | C | 1,168 | 553 of 986 | 986 of 986 | 170 of 170 | 12 of 12 |
 | [jellyfin/jellyfin](https://github.com/jellyfin/jellyfin/tree/6d6fd2e6cb1f90ee3c24b49db4846550d08a342d) | C# | 3,395 | 1,087 of 2,736 | 2,736 of 2,736 | 580 of 580 | 79 of 79 |
-| [rails/rails](https://github.com/rails/rails/tree/1aa97e7f4933d1f85f5f95d48626505479c8b5f9) | Ruby | 4,003 | 2,236 of 3,168 | 3,166 of 3,168 | 648 of 648 | 187 of 187 |
+| [rails/rails](https://github.com/rails/rails/tree/1aa97e7f4933d1f85f5f95d48626505479c8b5f9) | Ruby | 4,003 | 2,236 of 3,168 | 3,154 of 3,168 | 648 of 648 | 187 of 187 |
 | [astral-sh/ruff](https://github.com/astral-sh/ruff/tree/3945055f401c53bfb392732823518ce29e0aaba9) | Rust | 4,008 | 1,721 of 2,319 | 2,315 of 2,319 | 877 of 877 | 812 of 812 |
 | [laravel/framework](https://github.com/laravel/framework/tree/49be9fa4207424902560070094aad8e81493caef) | PHP | 4,007 | 2,700 of 3,121 | 3,121 of 3,121 | 839 of 839 | 47 of 47 |
 | [ktorio/ktor](https://github.com/ktorio/ktor/tree/8e2dd499899f54b6010eca571308ff596c7822b9) | Kotlin | 3,769 | 1,544 of 2,870 | 2,868 of 2,870 | 631 of 632 | 264 of 267 |
 | [apple/swift-nio](https://github.com/apple/swift-nio/tree/6323f1689970aba0c20c5b8c531e610e478c5a05) | Swift | 1,727 | 752 of 1,549 | 1,549 of 1,549 | 127 of 127 | 51 of 51 |
-| **All** |  | **82,147** | **33,323 of 62,313** | **62,283 of 62,313** | **14,394 of 14,403** | **5,428 of 5,431** |
+| **All** |  | **82,147** | **33,323 of 62,313** | **62,276 of 62,313** | **14,394 of 14,403** | **5,428 of 5,431** |
 
 **First run on code it had not seen.** We used 14 of the repositories to find and fix bugs in the reader. Then we added
 13 more and ran them once before we changed anything: 29,053 of 29,165 unchanged functions were right (99.6%), and
@@ -204,8 +204,9 @@ checker about a commit from about December 2026. These are the edits that people
 syntax, and the checker ran on Python 3.13. The run also found bugs in the TypeScript and C# readers. We fixed these, so the table above is not a blind test.
 
 **What is left.** We examined every disagreement in the table. The 9 changed and 3 gone functions that were not flagged
-have the same behavior as before: long strings split over lines, optional parentheses, and blank lines. The 30 false alarms are
-mostly functions whose outer function got another name, and Python files that the local Python cannot parse.
+have the same behavior as before: long strings split over lines, optional parentheses, and blank lines. The 37 false alarms are
+Ruby methods whose neighbors all changed (16), functions whose outer function got another name, and code that only got a
+new layout.
 Three of them are not wrong: a blank line was added inside a PHP help text, which the grammar does not report.
 
 Limits: whole functions of 3 to 80 lines, up to 12 from one file. The sample leaves out tests, examples, documentation, benchmarks,

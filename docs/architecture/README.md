@@ -34,7 +34,8 @@ There is no Docanchor server or database.
 | Portable skill | Route one operation for compatible hosts | [Portable skill](../../skills/docanchor/SKILL.md) |
 | Generator | Keep portable resources aligned with the native plugin | [Sync tool](../../tools/sync_portable.py) |
 | References | Evidence, config, writing, and page conventions | [References](../../plugins/docanchor/references) |
-| Checker | Config, structural checks, freshness, sync, context map, section queries, pre-commit gate, impact, hooks | [Python tool](../../plugins/docanchor/scripts/docanchor.py) |
+| Checker | Config, structural checks, freshness, sync, context map, section queries, pre-commit gate, impact, hooks, wiki export | [Python tool](../../plugins/docanchor/scripts/docanchor.py) |
+| GitHub Action | Run `check` and `status` on a pull request and annotate cited code | [Action](../../action.yml) |
 | Budget check | Prevent instruction growth and eager-loading additions | [Budget tool](../../tools/prompt_budget.py) |
 
 ## Reading path and coverage
@@ -48,7 +49,7 @@ There is no Docanchor server or database.
 | Why JSON metadata? | [ADR-002](decisions/ADR-002.md) | Authors must maintain coverage patterns |
 | Why a passive map and fingerprints? | [ADR-003](decisions/ADR-003.md) | The map costs context in every session |
 | What does prompt loading cost? | [Context budgets](../context-efficiency.md) | Byte estimates are not exact tokens |
-| How does it compare with alternatives? | [Benchmarks](../benchmarks.md) | Small question set; one repository |
+| How does it compare with alternatives? | [Benchmarks](../benchmarks.md) | Drift accuracy only; agent savings are not measured |
 
 **Implementation observed:** links above.
 **Test evidence:** [checker tests](../../tests/test_docanchor.py#L271-L393),

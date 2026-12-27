@@ -425,7 +425,7 @@ class FingerprintTests(Fixture):
 
     def test_range_with_a_trailing_blank_line_belongs_to_its_function(self):
         record = docanchor.fingerprint_anchor(self.root, "src/m.py", 8, 12)
-        self.assertEqual((record["symbol"], record["symbolLines"], record["spanKind"]), ("first", [8, 11], 2))
+        self.assertEqual((record["symbol"], record["symbolLines"], record["format"]), ("first", [8, 11], 3))
         self.assertIsNone(docanchor.check_anchor(self.root, record))
         self.assertEqual(self.verdict(record, "src/m.py", "# header\n" + self.PY), ("evidence-moved", [9, 13]))
         commented = self.PY.replace("    if value > LIMIT:\n", "    # a note\n    if value > LIMIT:  # inline\n")
@@ -438,7 +438,7 @@ class FingerprintTests(Fixture):
         constants = docanchor.fingerprint_anchor(self.root, "src/m.py", 3, 5)
         for record in (both, constants):
             self.assertNotIn("symbol", record)
-            self.assertEqual(record["spanKind"], 2)
+            self.assertIn("span", record)
         self.assertIsNone(self.verdict(constants, "src/m.py", self.PY.replace("# about the timeout", "# reworded; longer")))
         self.assertIsNone(self.verdict(constants, "src/m.py", self.PY.replace("TIMEOUT = 10", "TIMEOUT = 10  # seconds")))
         self.assertEqual(self.verdict(constants, "src/m.py", self.PY.replace("TIMEOUT = 10", "TIMEOUT = 11"))[0], "evidence-changed")
@@ -462,14 +462,14 @@ class FingerprintTests(Fixture):
 
     def test_config_files_ignore_comments_and_keep_indent(self):
         record = docanchor.fingerprint_anchor(self.root, "deploy.yaml", 1, 4)
-        self.assertEqual(record["spanLines"], 3)
+        self.assertEqual(record["spanSize"], 3)
         text = "limits:\n  # how many\n  workers: 4\n  timeout: 30\nname: api\n"
         self.assertIsNone(self.verdict(record, "deploy.yaml", text.replace("# how many", "# reworded")))
         self.assertIsNone(self.verdict(record, "deploy.yaml", text.replace("workers: 4", "workers: 4  # per host")))
         self.assertEqual(self.verdict(record, "deploy.yaml", "version: 1\n" + text), ("evidence-moved", [2, 5]))
         self.assertEqual(self.verdict(record, "deploy.yaml", text.replace("  timeout: 30", "timeout: 30"))[0], "evidence-changed")
         self.assertEqual(self.verdict(record, "deploy.yaml", text.replace("workers: 4", "workers: 5"))[0], "evidence-changed")
-        quoted = docanchor.content_lines("a.yaml", 'color: "#fff"  # white\nurl: http://x/#frag\nnote: don\'t # cut\n')
+        quoted = docanchor.source_units("a.yaml", 'color: "#fff"  # white\nurl: http://x/#frag\nnote: don\'t # cut\n')
         self.assertEqual([code for _, code, _ in quoted], ['color: "#fff"', "url: http://x/#frag", "note: don't # cut"])
 
     def test_records_from_before_this_version_still_compare(self):
@@ -502,8 +502,8 @@ class FingerprintTests(Fixture):
         report = docanchor.sync_pages(self.root, self.config, [], False, fresh=True)
         self.assertEqual(report["synced"], ["INDEX"], "the stale page is left for a reviewer")
         state = json.loads((docs / ".docanchor-state.json").read_text())["pages"]
-        self.assertEqual(state["INDEX"]["anchors"][0]["spanKind"], 2)
-        self.assertNotIn("spanKind", state["B"]["anchors"][0])
+        self.assertEqual(state["INDEX"]["anchors"][0]["format"], 3)
+        self.assertNotIn("format", state["B"]["anchors"][0])
         self.assertEqual(docanchor.freshness(self.root, self.config)["counts"]["stale"], 1)
         self.assertEqual(self.run_cli("sync", "--fresh")[0], 0)
         self.assertEqual(self.run_cli("sync")[0], 2)

@@ -2,75 +2,75 @@
   "machine": "Darwin arm64",
   "python": "3.9.6",
   "footprint": {
-    "startupDescriptionBytes": 178,
+    "startupDescriptionBytes": 180,
     "sessionMapBudgetBytes": 3000,
     "sessionMaps": {
       "this repository": {
-        "mapBytes": 1630,
-        "roughTokens": 408,
-        "handbookBytes": 19867,
-        "ratio": 0.082
+        "mapBytes": 1613,
+        "roughTokens": 404,
+        "handbookBytes": 24090,
+        "ratio": 0.067
       },
       "order example": {
-        "mapBytes": 1131,
-        "roughTokens": 283,
+        "mapBytes": 1106,
+        "roughTokens": 277,
         "handbookBytes": 7469,
-        "ratio": 0.151
+        "ratio": 0.148
       }
     },
     "nativeCommands": {
-      "/archlens:check": 4162,
-      "/archlens:decide": 5042,
-      "/archlens:explain": 3655,
-      "/archlens:learn": 1907,
-      "/archlens:setup": 10323,
-      "/archlens:update": 4941
+      "/docanchor:check": 4263,
+      "/docanchor:decide": 5236,
+      "/docanchor:explain": 3839,
+      "/docanchor:learn": 2071,
+      "/docanchor:setup": 10494,
+      "/docanchor:update": 2467
     },
     "portableOperations": {
-      "setup": 11865,
-      "update": 6542,
-      "check": 5801,
-      "explain": 5305,
-      "decide": 6678,
-      "learn": 3597
+      "setup": 12049,
+      "update": 4060,
+      "check": 5915,
+      "explain": 5502,
+      "decide": 6885,
+      "learn": 3773
     }
   },
   "performance": [
     {
       "files": 1000,
       "pages": 20,
-      "syncMs": 61,
-      "statusMs": 49,
-      "contextMs": 49,
-      "stopHookMs": 81,
-      "checkMs": 10,
+      "syncMs": 94,
+      "statusMs": 50,
+      "contextMs": 52,
+      "stopHookMs": 98,
+      "checkMs": 11,
       "stalePages": 0,
-      "mapBytes": 2069,
-      "stateFileBytes": 36215
+      "mapBytes": 2289,
+      "stateFileBytes": 38156
     },
     {
       "files": 10000,
       "pages": 100,
-      "syncMs": 82,
-      "statusMs": 75,
-      "contextMs": 88,
-      "stopHookMs": 109,
-      "checkMs": 26,
+      "syncMs": 118,
+      "statusMs": 80,
+      "contextMs": 91,
+      "stopHookMs": 128,
+      "checkMs": 30,
       "stalePages": 0,
-      "mapBytes": 3000,
-      "stateFileBytes": 357086
+      "mapBytes": 2995,
+      "stateFileBytes": 366787
     },
     {
       "files": 50000,
       "pages": 300,
-      "syncMs": 228,
-      "statusMs": 199,
-      "contextMs": 216,
-      "stopHookMs": 276,
-      "checkMs": 59,
+      "syncMs": 288,
+      "statusMs": 219,
+      "contextMs": 473,
+      "stopHookMs": 322,
+      "checkMs": 78,
       "stalePages": 0,
-      "mapBytes": 2982,
-      "stateFileBytes": 1828468
+      "mapBytes": 2983,
+      "stateFileBytes": 1857569
     }
   ]
 }

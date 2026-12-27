@@ -1,0 +1,45 @@
+name: Docanchor
+description: Check that architecture pages still match the code they cite. No model, no token, no network calls.
+branding:
+  icon: anchor
+  color: blue
+inputs:
+  root:
+    description: Project folder that holds the handbook, relative to the workspace.
+    default: "."
+  fail-on:
+    description: "What fails the job besides structure errors: stale, review, or none."
+    default: stale
+  strict:
+    description: "Set to true to also fail on check warnings, such as a section that schema.json requires."
+    default: "false"
+runs:
+  using: composite
+  steps:
+    - name: Check the handbook
+      shell: bash
+      env:
+        ROOT: ${{ inputs.root }}
+        FAIL_ON: ${{ inputs.fail-on }}
+        STRICT: ${{ inputs.strict }}
+        CHECKER: ${{ github.action_path }}/plugins/docanchor/scripts/docanchor.py
+      run: |
+        python=$(command -v python3 || command -v python) || { echo "::error::Docanchor needs Python 3.9 or later"; exit 2; }
+        check=(); status=()
+        if [ "$STRICT" = "true" ]; then check+=(--strict); fi
+        case "$FAIL_ON" in
+          stale) status+=(--fail-on-stale) ;;
+          review) status+=(--fail-on-review) ;;
+          none) ;;
+          *) echo "::error::fail-on must be stale, review, or none"; exit 2 ;;
+        esac
+        result=0
+        "$python" "$CHECKER" check --root "$ROOT" --github "${check[@]+"${check[@]}"}" || result=1
+        "$python" "$CHECKER" status --root "$ROOT" --github "${status[@]+"${status[@]}"}" || result=1
+        {
+          echo "### Docanchor"
+          echo '```text'
+          "$python" "$CHECKER" status --root "$ROOT" | grep -vE '^(Note|Docanchor status):'
+          echo '```'
+        } >> "${GITHUB_STEP_SUMMARY:-/dev/null}" || true
+        exit "$result"

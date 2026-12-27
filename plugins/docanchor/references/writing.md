@@ -87,6 +87,10 @@ A C4 container means a deployable application or store, not necessarily a Docker
 - Add a caption or equivalent table. Do not rely on color alone.
 - Prefer a table over a tangled branch graph.
 - Do not add a diagram when three sentences explain the point better.
+- Tie each main node, arrow, or step to its code with a comment line inside the diagram:
+  `%% [Api](../../src/api.py#L10-L40)`, `%% [Api -> Db](...)`, or `%% [3](...)` for message 3.
+  Readers do not see it. When that code changes, `status` names the part of the diagram to fix.
+- Put labels that hold brackets in double quotes. Do not name a node `end`.
 
 Each important sequence needs a step table with source and test links.
 Name its first column "Step" and use the diagram's message numbers, such as `7` or `4-5`.
@@ -99,5 +103,6 @@ Render private diagrams locally. Do not use a remote render API.
 Pin the renderer in CI using the project's normal dependency tools.
 GitHub controls its own Mermaid version; a local pin does not pin GitHub.
 For stable published output, export SVG locally and keep its editable source.
+For a wiki, run `export --root <project> --to mkdocs|sphinx|markdown`. Do not write site pages by hand.
 When repeated elements become hard to maintain, consider Structurizr DSL or LikeC4.
 Their shared model still needs evidence and review to stay current.

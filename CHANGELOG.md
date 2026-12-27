@@ -1,5 +1,80 @@
 # Changelog
 
+## Unreleased
+
+## 0.8.0 - 2026-12-27
+
+This release also contains 0.7.0, which was not published on its own. It fixes a security problem in 0.6.0: see 0.7.0 below.
+
+### Added
+
+- `export` writes the handbook as a wiki for MkDocs or Zensical, Sphinx, or any tool that reads Markdown. Each page
+  shows whether the code it cites changed since its last check, and links to code open the exported commit.
+  Your site configuration and your own pages are kept. See [docs/wiki.md](docs/wiki.md).
+- Evidence for diagrams: a comment such as `%% [Api](../../src/api.py#L10-L40)` ties a node, an arrow, or a message to its
+  code. When that code changes, `status` and `brief` name the part of the diagram.
+- `check` reports common text that Mermaid cannot draw (`diagram-syntax`) and evidence for a part that the diagram does
+  not have (`diagram-evidence`).
+- `tools/history_benchmark.py`: a drift benchmark on a year of real commits in 27 popular repositories.
+
+### Fixed
+
+- A Python file that the local Python cannot parse, because of a newer syntax or an error in the middle of an edit, no
+  longer marks every page that cites it. The cited function is compared as text. An unclosed bracket or string still
+  marks these pages.
+- Declarations that the reader named or ended wrongly: C++ and C# operators, Rust `pub(crate)` functions and functions
+  that return `impl Iterator<Item = ...>`, C# methods with a nullable result or behind `#if`, Kotlin and Swift code after
+  an `import` or a nullable property, and TypeScript after a comment inside a template literal.
+- A Ruby method whose neighbors both changed is followed when it is the only one with its name in the same class.
+- JavaScript and TypeScript after a template literal with `//` or `/*` in a regular expression: an edit to a later string
+  was missed.
+
+## 0.7.0 - 2026-12-27
+
+Published as part of 0.8.0.
+
+### Added
+
+- Project documentation schema: `schema.json` beside `map.json` sets page kinds, sections, writing guidance,
+  required pages, decision states, and extra page fields. `schema --init` derives one from existing pages.
+  After a schema edit, `status` marks only the affected pages for review.
+- GitHub Action (`uses: docanchor/docanchor@<tag>`) that annotates changed code cited by a page, and
+  `--github` output for `check` and `status`.
+- `tools/language_benchmark.py`: a drift benchmark on 13 pinned public repositories in 13 languages.
+
+### Changed
+
+- New source reader for C-family languages. It handles regular expressions, JSX, template and raw strings,
+  nested comments, heredocs, and methods with receivers. Annotations and decorators count as part of a symbol.
+  Wrapped arguments and re-indented Ruby no longer mark a page stale.
+- When cited code changes and an identical copy stood elsewhere at the last sync, the page is stale. The link is not moved to the copy.
+- Old state records keep working. The first `sync` upgrades the records of fresh pages.
+- State files merge: syncs of different pages no longer conflict, and a file with conflict markers is read.
+- The commit gate judges only what the commit would hold, understands quoted and chained commands and
+  PowerShell, and holds a commit at most three times while an update runs.
+- `impact` and rename detection work when the project is a folder of a larger repository.
+- A broken configuration or state file gives one line at session start instead of silence.
+
+### Security
+
+- A crafted `.docanchor-state.json` in a cloned repository could make `fix-anchors`, `precommit`, or the
+  plugin hooks overwrite a file that the user can write, through an option passed to `git diff`. Version 0.6.0 is affected, and
+  earlier versions probably are too. State files now pass strict checks, and only commit IDs reach Git.
+
+### Fixed
+
+- Link repair no longer changes prose, code blocks, or links to other files, and handles chained moves.
+- Hostile glob patterns, named pipes, unfinished strings and tags, repeated adverbs in prose, and very long lines no longer hang the checker.
+- Changes are no longer missed in Swift and C# string interpolation, Ruby and shell heredocs, regular
+  expressions after a condition, several declarations on one line, and Python files with form feeds.
+- `context --write` keeps Windows line endings and refuses to write when the end marker is missing or the
+  block occurs twice. A marker named in prose is not the block.
+
+### Withdrawn
+
+- The agent-savings numbers (31% fewer input tokens, 32% lower cost, 89% recall). The test workspaces
+  contained the answer key. The harness now leaves it out; the run was not repeated.
+
 ## 0.6.0 - 2026-12-05
 
 ### Renamed to Docanchor

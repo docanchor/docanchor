@@ -46,6 +46,10 @@ would leave its pages stale, and the stop hook does not start a second update fo
 A commit whose only doc change is rewritten line links goes through, with those pages staged,
 when the moved code is staged too. Otherwise the gate asks once for you to stage both.
 
+The gate looks only at what the commit would hold: staged files, files that `-a` or a path adds, or files
+that `git add` stages in the same command. Commits in other repositories pass. If an update does not
+finish, the gate holds the commit at most three times.
+
 A held commit tells the agent which pages are stale and how to finish. If the user said not to
 touch documentation, the agent runs the same commit again and Docanchor lets it through.
 There is no need to add update instructions to `CLAUDE.md`: the hooks run deterministically
@@ -76,7 +80,7 @@ Add Docanchor to `.pre-commit-config.yaml`:
 ```yaml
 repos:
   - repo: https://github.com/docanchor/docanchor
-    rev: v0.6.0
+    rev: v0.8.0
     hooks:
       - id: docanchor-check
       - id: docanchor-stale
@@ -110,9 +114,7 @@ edit it if needed, run `sync --page <ID>`, and stage the page with `.docanchor-s
 
 ## CI
 
-This GitHub Actions job fails a pull request whose code changes leave pages stale.
-Copy `docanchor.py` into your repository first, for example as `tools/docanchor.py`, or
-check out this repository in the job.
+This GitHub Actions job fails a pull request whose code changes leave pages stale, and annotates the changed code.
 
 ```yaml
 name: architecture-docs
@@ -124,12 +126,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: docanchor/docanchor@v0.8.0
         with:
-          python-version: "3.13"
-      - run: python tools/docanchor.py check --root . --summary
-      - run: python tools/docanchor.py status --root . --fail-on-stale
+          fail-on: stale    # stale, review, or none
+          strict: "false"   # "true" also fails on warnings, such as a missing schema section
+          # root: services/api   # for a handbook in a folder of a monorepo
 ```
+
+The action needs no token. A shallow checkout is enough. On other CI systems, run
+`docanchor.py check --root .` and `docanchor.py status --root . --fail-on-stale` from a clone or a release.
 
 To rewrite stale pages in CI, run your coding agent's headless mode with the
 Docanchor update operation, and open a pull request for human review.

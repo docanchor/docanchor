@@ -7,3 +7,4 @@ dist/
 .docanchor.json
 .archlens.json
 .claude/settings.local.json
+.cache/

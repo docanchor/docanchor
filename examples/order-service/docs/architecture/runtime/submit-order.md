@@ -26,6 +26,10 @@ sequenceDiagram
             Library-->>Caller: Return order ID
         end
     end
+    %% [2, 3](../../../order_service.py#L21-L26)
+    %% [4](../../../order_service.py#L28-L32)
+    %% [5, 6](../../../order_service.py#L33-L35)
+    %% [7, 8](../../../order_service.py#L36-L37)
 ```
 
 The diagram omits SQLite exceptions. The function propagates those exceptions to the caller.

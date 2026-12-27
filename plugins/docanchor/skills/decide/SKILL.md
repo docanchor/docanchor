@@ -24,6 +24,7 @@ Require an existing handbook or project `.docanchor.json`. Otherwise suggest `/d
 If the problem, options, or decision authority is missing, ask for that information.
 Do not invent a meeting, date, approving person, benchmark, or rejected option.
 
+If `schema.json` exists, `schema --root <project>` prints the sections and statuses to use.
 Draft a new record in the project's existing decision folder and numbering, such as an
 adopted `docs/adr/`, not in a second handbook folder. Choose an unused ID.
 Include context, quality drivers, feasible options, consequences, reversal cost, and review triggers.

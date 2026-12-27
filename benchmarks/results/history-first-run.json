@@ -1,0 +1,2942 @@
+{
+ "note": "First run on repositories that were not used to develop the checker, before any fix.",
+ "total": {
+  "functions": 39829,
+  "unchanged": 29165,
+  "kept": 29053,
+  "placed": 29053,
+  "changed": 7744,
+  "detected": 7737,
+  "gone": 2920,
+  "goneFlagged": 2920,
+  "lineLinkWrong": 23447,
+  "unchangedLinkWrong": 12832,
+  "fileChanged": 28166,
+  "seconds": 18.692
+ },
+ "rows": [
+  {
+   "repository": "vercel/next.js",
+   "set": "unseen",
+   "language": "typescript",
+   "old": "100253c450f67eba6b9a0d936c1eedbe3a8446cf",
+   "new": "3274eaaf893629062452d8b2ac2311235cabbbce",
+   "functions": 3745,
+   "unchanged": 2529,
+   "kept": 2526,
+   "placed": 2526,
+   "changed": 779,
+   "detected": 779,
+   "gone": 437,
+   "goneFlagged": 437,
+   "lineLinkWrong": 2385,
+   "unchangedLinkWrong": 1169,
+   "fileChanged": 2716,
+   "seconds": 2.078,
+   "disagreements": [
+    {
+     "file": "packages/next/src/server/route-modules/route-module.ts",
+     "function": "onRequestError",
+     "lines": [
+      482,
+      506
+     ],
+     "parser": "unchanged",
+     "now": [
+      619,
+      643
+     ],
+     "docanchor": {
+      "path": "case.ts",
+      "lines": [
+       482,
+       506
+      ],
+      "symbol": "RouteModule.onRequestError",
+      "change": "symbol-removed"
+     }
+    },
+    {
+     "file": "packages/next/src/build/webpack/config/blocks/css/index.ts",
+     "function": "get",
+     "lines": [
+      78,
+      81
+     ],
+     "parser": "unchanged",
+     "now": [
+      78,
+      81
+     ],
+     "docanchor": {
+      "path": "case.ts",
+      "lines": [
+       78,
+       81
+      ],
+      "symbol": "lazyPostCSS.get",
+      "change": "symbol-removed"
+     }
+    },
+    {
+     "file": "packages/next/src/build/webpack/config/blocks/css/index.ts",
+     "function": "creator",
+     "lines": [
+      69,
+      74
+     ],
+     "parser": "unchanged",
+     "now": [
+      69,
+      74
+     ],
+     "docanchor": {
+      "path": "case.ts",
+      "lines": [
+       69,
+       74
+      ],
+      "symbol": "lazyPostCSS.creator",
+      "change": "symbol-removed"
+     }
+    }
+   ]
+  },
+  {
+   "repository": "ggml-org/llama.cpp",
+   "set": "unseen",
+   "language": "c++",
+   "old": "74e05131e98661d56b30a1a9a1165165a0c70230",
+   "new": "f81a5a79b057ddc4f09ca02718eaa037b16dc07b",
+   "functions": 1497,
+   "unchanged": 759,
+   "kept": 759,
+   "placed": 759,
+   "changed": 403,
+   "detected": 403,
+   "gone": 335,
+   "goneFlagged": 335,
+   "lineLinkWrong": 1396,
+   "unchangedLinkWrong": 658,
+   "fileChanged": 1463,
+   "seconds": 3.04,
+   "disagreements": []
+  },
+  {
+   "repository": "golang/go",
+   "set": "unseen",
+   "language": "go",
+   "old": "70c22e0ad7d89504ab26fb157864f61a79cd4d47",
+   "new": "203c30e5a71d9c7be4c271af79364a1120c6c541",
+   "functions": 4011,
+   "unchanged": 3589,
+   "kept": 3589,
+   "placed": 3589,
+   "changed": 293,
+   "detected": 293,
+   "gone": 129,
+   "goneFlagged": 129,
+   "lineLinkWrong": 1603,
+   "unchangedLinkWrong": 1181,
+   "fileChanged": 2119,
+   "seconds": 1.836,
+   "disagreements": []
+  },
+  {
+   "repository": "nodejs/node",
+   "set": "unseen",
+   "language": "javascript",
+   "old": "4e1f39b678b37017ac9baa0971e3aeecd3b67b51",
+   "new": "ab69a4f23711d37b0afd7ceba6960deac1910fda",
+   "functions": 2357,
+   "unchanged": 1540,
+   "kept": 1533,
+   "placed": 1533,
+   "changed": 555,
+   "detected": 555,
+   "gone": 262,
+   "goneFlagged": 262,
+   "lineLinkWrong": 1897,
+   "unchangedLinkWrong": 1080,
+   "fileChanged": 2047,
+   "seconds": 1.252,
+   "disagreements": [
+    {
+     "file": "lib/internal/webstreams/adapters.js",
+     "function": "done",
+     "lines": [
+      376,
+      387
+     ],
+     "parser": "unchanged",
+     "now": [
+      535,
+      546
+     ],
+     "docanchor": {
+      "path": "case.js",
+      "lines": [
+       376,
+       387
+      ],
+      "symbol": "newStreamWritableFromWritableStream.writable.final.done",
+      "change": "symbol-removed"
+     }
+    },
+    {
+     "file": "lib/internal/webstreams/adapters.js",
+     "function": "closeReader",
+     "lines": [
+      847,
+      850
+     ],
+     "parser": "unchanged",
+     "now": [
+      998,
+      1001
+     ],
+     "docanchor": {
+      "path": "case.js",
+      "lines": [
+       847,
+       850
+      ],
+      "symbol": "newStreamDuplexFromReadableWritablePair.duplex.destroy.closeReader",
+      "change": "symbol-removed"
+     }
+    },
+    {
+     "file": "lib/internal/webstreams/adapters.js",
+     "function": "closeWriter",
+     "lines": [
+      842,
+      845
+     ],
+     "parser": "unchanged",
+     "now": [
+      993,
+      996
+     ],
+     "docanchor": {
+      "path": "case.js",
+      "lines": [
+       842,
+       845
+      ],
+      "symbol": "newStreamDuplexFromReadableWritablePair.duplex.destroy.closeWriter",
+      "change": "symbol-removed"
+     }
+    },
+    {
+     "file": "lib/internal/webstreams/adapters.js",
+     "function": "done",
+     "lines": [
+      344,
+      355
+     ],
+     "parser": "unchanged",
+     "now": [
+      503,
+      514
+     ],
+     "docanchor": {
+      "path": "case.js",
+      "lines": [
+       344,
+       355
+      ],
+      "symbol": "newStreamWritableFromWritableStream.writable.destroy.done",
+      "change": "symbol-removed"
+     }
+    },
+    {
+     "file": "lib/internal/webstreams/adapters.js",
+     "function": "destroy",
+     "lines": [
+      581,
+      603
+     ],
+     "parser": "unchanged",
+     "now": [
+      751,
+      773
+     ],
+     "docanchor": {
+      "path": "case.js",
+      "lines": [
+       581,
+       603
+      ],
+      "symbol": "newStreamReadableFromReadableStream.readable.destroy",
+      "change": "symbol-removed"
+     }
+    },
+    {
+     "file": "lib/internal/webstreams/adapters.js",
+     "function": "done",
+     "lines": [
+      794,
+      805
+     ],
+     "parser": "unchanged",
+     "now": [
+      940,
+      951
+     ],
+     "docanchor": {
+      "path": "case.js",
+      "lines": [
+       794,
+       805
+      ],
+      "symbol": "newStreamDuplexFromReadableWritablePair.duplex.final.done",
+      "change": "symbol-removed"
+     }
+    },
+    {
+     "file": "lib/internal/webstreams/adapters.js",
+     "function": "final",
+     "lines": [
+      793,
+      813
+     ],
+     "parser": "unchanged",
+     "now": [
+      939,
+      959
+     ],
+     "docanchor": {
+      "path": "case.js",
+      "lines": [
+       793,
+       813
+      ],
+      "symbol": "newStreamDuplexFromReadableWritablePair.duplex.final",
+      "change": "symbol-removed"
+     }
+    }
+   ]
+  },
+  {
+   "repository": "home-assistant/core",
+   "set": "unseen",
+   "language": "python",
+   "old": "065b0eb5b2457e56a4fe05003a9d9b400f56d7d4",
+   "new": "840c3e475f4d5e45888debe12966d94c469d2b16",
+   "functions": 4001,
+   "unchanged": 1359,
+   "kept": 1262,
+   "placed": 1262,
+   "changed": 2230,
+   "detected": 2223,
+   "gone": 412,
+   "goneFlagged": 412,
+   "lineLinkWrong": 3809,
+   "unchangedLinkWrong": 1211,
+   "fileChanged": 3973,
+   "seconds": 1.419,
+   "disagreements": [
+    {
+     "file": "homeassistant/components/homeassistant_yellow/update.py",
+     "function": "firmware_type_changed",
+     "lines": [
+      123,
+      130
+     ],
+     "parser": "unchanged",
+     "now": [
+      126,
+      133
+     ],
+     "docanchor": {
+      "path": "case.py",
+      "lines": [
+       123,
+       130
+      ],
+      "symbol": "_async_create_update_entity.firmware_type_changed",
+      "change": "evidence-changed"
+     }
+    },
+    {
+     "file": "homeassistant/components/discovergy/sensor.py",
+     "function": "__init__",
+     "lines": [
+      200,
+      220
+     ],
+     "parser": "changed",
+     "now": [
+      202,
+      226
+     ],
+     "docanchor": {
+      "path": "case.py",
+      "lines": [
+       200,
+       220
+      ],
+      "symbol": "DiscovergySensor.__init__",
+      "change": "evidence-moved",
+      "newLines": [
+       202,
+       226
+      ]
+     }
+    },
+    {
+     "file": "homeassistant/components/broadlink/device.py",
+     "function": "available",
+     "lines": [
+      69,
+      74
+     ],
+     "parser": "unchanged",
+     "now": [
+      66,
+      71
+     ],
+     "docanchor": {
+      "path": "case.py",
+      "lines": [
+       69,
+       74
+      ],
+      "symbol": "BroadlinkDevice.available",
+      "change": "evidence-changed"
+     }
+    },
+    {
+     "file": "homeassistant/components/broadlink/device.py",
+     "function": "unique_id",
+     "lines": [
+      59,
+      62
+     ],
+     "parser": "unchanged",
+     "now": [
+      56,
+      59
+     ],
+     "docanchor": {
+      "path": "case.py",
+      "lines": [
+       59,
+       62
+      ],
+      "symbol": "BroadlinkDevice.unique_id",
+      "change": "evidence-changed"
+     }
+    },
+    {
+     "file": "homeassistant/components/broadlink/device.py",
+     "function": "get_domains",
+     "lines": [
+      35,
+      37
+     ],
+     "parser": "unchanged",
+     "now": [
+      30,
+      32
+     ],
+     "docanchor": {
+      "path": "case.py",
+      "lines": [
+       35,
+       37
+      ],
+      "symbol": "get_domains",
+      "change": "evidence-changed"
+     }
+    },
+    {
+     "file": "homeassistant/components/broadlink/device.py",
+     "function": "mac_address",
+     "lines": [
+      64,
+      67
+     ],
+     "parser": "unchanged",
+     "now": [
+      61,
+      64
+     ],
+     "docanchor": {
+      "path": "case.py",
+      "lines": [
+       64,
+       67
+      ],
+      "symbol": "BroadlinkDevice.mac_address",
+      "change": "evidence-changed"
+     }
+    },
+    {
+     "file": "homeassistant/components/homekit/util.py",
+     "function": "format_version",
+     "lines": [
+      591,
+      598
+     ],
+     "parser": "unchanged",
+     "now": [
+      690,
+      697
+     ],
+     "docanchor": {
+      "path": "case.py",
+      "lines": [
+       591,
+       598
+      ],
+      "symbol": "format_version",
+      "change": "evidence-changed"
+     }
+    },
+    {
+     "file": "homeassistant/components/homekit/util.py",
+     "function": "get_aid_storage_fullpath_for_entry_id",
+     "lines": [
+      573,
+      577
+     ],
+     "parser": "unchanged",
+     "now": [
+      672,
+      676
+     ],
+     "docanchor": {
+      "path": "case.py",
+      "lines": [
+       573,
+       577
+      ],
+      "symbol": "get_aid_storage_fullpath_for_entry_id",
+      "change": "evidence-changed"
+     }
+    },
+    {
+     "file": "homeassistant/components/homekit/util.py",
+     "function": "async_find_next_available_port",
+     "lines": [
+      635,
+      643
+     ],
+     "parser": "unchanged",
+     "now": [
+      737,
+      745
+     ],
+     "docanchor": {
+      "path": "case.py",
+      "lines": [
+       635,
+       643
+      ],
+      "symbol": "async_find_next_available_port",
+      "change": "evidence-changed"
+     }
+    },
+    {
+     "file": "homeassistant/components/homekit/util.py",
+     "function": "validate_media_player_features",
+     "lines": [
+      402,
+      419
+     ],
+     "parser": "unchanged",
+     "now": [
+      474,
+      491
+     ],
+     "docanchor": {
+      "path": "case.py",
+      "lines": [
+       402,
+       419
+      ],
+      "symbol": "validate_media_player_features",
+      "change": "evidence-changed"
+     }
+    },
+    {
+     "file": "homeassistant/components/homekit/util.py",
+     "function": "cleanup_name_for_homekit",
+     "lines": [
+      470,
+      483
+     ],
+     "parser": "unchanged",
+     "now": [
+      542,
+      555
+     ],
+     "docanchor": {
+      "path": "case.py",
+      "lines": [
+       470,
+       483
+      ],
+      "symbol": "cleanup_name_for_homekit",
+      "change": "evidence-changed"
+     }
+    },
+    {
+     "file": "homeassistant/components/homekit/util.py",
+     "function": "_get_test_socket",
+     "lines": [
+      617,
+      622
+     ],
+     "parser": "unchanged",
+     "now": [
+      716,
+      721
+     ],
+     "docanchor": {
+      "path": "case.py",
+      "lines": [
+       617,
+       622
+      ],
+      "symbol": "_get_test_socket",
+      "change": "evidence-changed"
+     }
+    },
+    {
+     "file": "homeassistant/components/homekit/util.py",
+     "function": "get_persist_fullpath_for_entry_id",
+     "lines": [
+      568,
+      570
+     ],
+     "parser": "unchanged",
+     "now": [
+      667,
+      669
+     ],
+     "docanchor": {
+      "path": "case.py",
+      "lines": [
+       568,
+       570
+      ],
+      "symbol": "get_persist_fullpath_for_entry_id",
+      "change": "evidence-changed"
+     }
+    },
+    {
+     "file": "homeassistant/components/homekit/util.py",
+     "function": "pid_is_alive",
+     "lines": [
+      664,
+      670
+     ],
+     "parser": "unchanged",
+     "now": [
+      766,
+      772
+     ],
+     "docanchor": {
+      "path": "case.py",
+      "lines": [
+       664,
+       670
+      ],
+      "symbol": "pid_is_alive",
+      "change": "evidence-changed"
+     }
+    },
+    {
+     "file": "homeassistant/components/homekit/util.py",
+     "function": "get_aid_storage_filename_for_entry_id",
+     "lines": [
+      558,
+      560
+     ],
+     "parser": "unchanged",
+     "now": [
+      657,
+      659
+     ],
+     "docanchor": {
+      "path": "case.py",
+      "lines": [
+       558,
+       560
+      ],
+      "symbol": "get_aid_storage_filename_for_entry_id",
+      "change": "evidence-changed"
+     }
+    },
+    {
+     "file": "homeassistant/components/homekit/util.py",
+     "function": "accessory_friendly_name",
+     "lines": [
+      673,
+      685
+     ],
+     "parser": "unchanged",
+     "now": [
+      775,
+      787
+     ],
+     "docanchor": {
+      "path": "case.py",
+      "lines": [
+       673,
+       685
+      ],
+      "symbol": "accessory_friendly_name",
+      "change": "evidence-changed"
+     }
+    },
+    {
+     "file": "homeassistant/components/pushbullet/sensor.py",
+     "function": "__init__",
+     "lines": [
+      93,
+      109
+     ],
+     "parser": "unchanged",
+     "now": [
+      93,
+      109
+     ],
+     "docanchor": {
+      "path": "case.py",
+      "lines": [
+       93,
+       109
+      ],
+      "symbol": "PushBulletNotificationSensor.__init__",
+      "change": "evidence-changed"
+     }
+    },
+    {
+     "file": "homeassistant/components/mqtt/light/schema_json.py",
+     "function": "_supports_color_mode",
+     "lines": [
+      399,
+      404
+     ],
+     "parser": "unchanged",
+     "now": [
+      383,
+      388
+     ],
+     "docanchor": {
+      "path": "case.py",
+      "lines": [
+       399,
+       404
+      ],
+      "symbol": "MqttLightJson._supports_color_mode",
+      "change": "evidence-changed"
+     }
+    },
+    {
+     "file": "homeassistant/components/alexa/handlers.py",
+     "function": "async_api_bands_directive",
+     "lines": [
+      1851,
+      1865
+     ],
+     "parser": "unchanged",
+     "now": [
+      2139,
+      2153
+     ],
+     "docanchor": {
+      "path": "case.py",
+      "lines": [
+       1851,
+       1865
+      ],
+      "symbol": "async_api_bands_directive",
+      "change": "evidence-changed"
+     }
+    },
+    {
+     "file": "homeassistant/components/alexa/handlers.py",
+     "function": "async_api_accept_grant",
+     "lines": [
+      148,
+      169
+     ],
+     "parser": "unchanged",
+     "now": [
+      313,
+      334
+     ],
+     "docanchor": {
+      "path": "case.py",
+      "lines": [
+       148,
+       169
+      ],
+      "symbol": "async_api_accept_grant",
+      "change": "evidence-changed"
+     }
+    },
+    {
+     "file": "homeassistant/components/alexa/handlers.py",
+     "function": "async_api_reportstate",
+     "lines": [
+      1083,
+      1091
+     ],
+     "parser": "unchanged",
+     "now": [
+      1322,
+      1330
+     ],
+     "docanchor": {
+      "path": "case.py",
+      "lines": [
+       1083,
+       1091
+      ],
+      "symbol": "async_api_reportstate",
+      "change": "evidence-changed"
+     }
+    },
+    {
+     "file": "homeassistant/components/denonavr/config_flow.py",
+     "function": "__init__",
+     "lines": [
+      107,
+      116
+     ],
+     "parser": "unchanged",
+     "now": [
+      105,
+      114
+     ],
+     "docanchor": {
+      "path": "case.py",
+      "lines": [
+       107,
+       116
+      ],
+      "symbol": "DenonAvrFlowHandler.__init__",
+      "change": "evidence-changed"
+     }
+    },
+    {
+     "file": "homeassistant/components/denonavr/config_flow.py",
+     "function": "construct_unique_id",
+     "lines": [
+      284,
+      287
+     ],
+     "parser": "unchanged",
+     "now": [
+      326,
+      329
+     ],
+     "docanchor": {
+      "path": "case.py",
+      "lines": [
+       284,
+       287
+      ],
+      "symbol": "DenonAvrFlowHandler.construct_unique_id",
+      "change": "evidence-changed"
+     }
+    },
+    {
+     "file": "homeassistant/components/plex/__init__.py",
+     "function": "plex_websocket_callback",
+     "lines": [
+      188,
+      215
+     ],
+     "parser": "unchanged",
+     "now": [
+      180,
+      207
+     ],
+     "docanchor": {
+      "path": "case.py",
+      "lines": [
+       188,
+       215
+      ],
+      "symbol": "async_setup_entry.plex_websocket_callback",
+      "change": "evidence-changed"
+     }
+    },
+    {
+     "file": "homeassistant/components/plex/__init__.py",
+     "function": "gdm_scan",
+     "lines": [
+      91,
+      93
+     ],
+     "parser": "unchanged",
+     "now": [
+      94,
+      96
+     ],
+     "docanchor": {
+      "path": "case.py",
+      "lines": [
+       91,
+       93
+      ],
+      "symbol": "async_setup.gdm_scan",
+      "change": "evidence-changed"
+     }
+    },
+    {
+     "file": "homeassistant/components/plex/__init__.py",
+     "function": "is_plex_media_id",
+     "lines": [
+      64,
+      66
+     ],
+     "parser": "unchanged",
+     "now": [
+      67,
+      69
+     ],
+     "docanchor": {
+      "path": "case.py",
+      "lines": [
+       64,
+       66
+      ],
+      "symbol": "is_plex_media_id",
+      "change": "evidence-changed"
+     }
+    },
+    {
+     "file": "homeassistant/components/plex/__init__.py",
+     "function": "scheduled_client_scan",
+     "lines": [
+      253,
+      256
+     ],
+     "parser": "unchanged",
+     "now": [
+      244,
+      247
+     ],
+     "docanchor": {
+      "path": "case.py",
+      "lines": [
+       253,
+       256
+      ],
+      "symbol": "async_setup_entry.scheduled_client_scan",
+      "change": "evidence-changed"
+     }
+    },
+    {
+     "file": "homeassistant/components/plex/__init__.py",
+     "function": "async_cleanup_plex_devices",
+     "lines": [
+      298,
+      320
+     ],
+     "parser": "unchanged",
+     "now": [
+      275,
+      297
+     ],
+     "docanchor": {
+      "path": "case.py",
+      "lines": [
+       298,
+       320
+      ],
+      "symbol": "async_cleanup_plex_devices",
+      "change": "evidence-changed"
+     }
+    },
+    {
+     "file": "homeassistant/components/enphase_envoy/config_flow.py",
+     "function": "async_step_reauth",
+     "lines": [
+      184,
+      188
+     ],
+     "parser": "unchanged",
+     "now": [
+      247,
+      251
+     ],
+     "docanchor": {
+      "path": "case.py",
+      "lines": [
+       184,
+       188
+      ],
+      "symbol": "EnphaseConfigFlow.async_step_reauth",
+      "change": "evidence-changed"
+     }
+    },
+    {
+     "file": "homeassistant/components/enphase_envoy/config_flow.py",
+     "function": "_async_envoy_name",
+     "lines": [
+      229,
+      231
+     ],
+     "parser": "unchanged",
+     "now": [
+      318,
+      320
+     ],
+     "docanchor": {
+      "path": "case.py",
+      "lines": [
+       229,
+       231
+      ],
+      "symbol": "EnphaseConfigFlow._async_envoy_name",
+      "change": "evidence-changed"
+     }
+    },
+    {
+     "file": "homeassistant/components/enphase_envoy/config_flow.py",
+     "function": "without_avoid_reflect_keys",
+     "lines": [
+      52,
+      54
+     ],
+     "parser": "unchanged",
+     "now": [
+      58,
+      60
+     ],
+     "docanchor": {
+      "path": "case.py",
+      "lines": [
+       52,
+       54
+      ],
+      "symbol": "without_avoid_reflect_keys",
+      "change": "evidence-changed"
+     }
+    },
+    {
+     "file": "homeassistant/components/enphase_envoy/config_flow.py",
+     "function": "_async_current_hosts",
+     "lines": [
+      129,
+      136
+     ],
+     "parser": "unchanged",
+     "now": [
+      191,
+      198
+     ],
+     "docanchor": {
+      "path": "case.py",
+      "lines": [
+       129,
+       136
+      ],
+      "symbol": "EnphaseConfigFlow._async_current_hosts",
+      "change": "evidence-changed"
+     }
+    },
+    {
+     "file": "homeassistant/components/template/image.py",
+     "function": "async_setup_entry",
+     "lines": [
+      82,
+      94
+     ],
+     "parser": "unchanged",
+     "now": [
+      102,
+      114
+     ],
+     "docanchor": {
+      "path": "case.py",
+      "lines": [
+       82,
+       94
+      ],
+      "symbol": "async_setup_entry",
+      "change": "evidence-changed"
+     }
+    },
+    {
+     "file": "homeassistant/components/template/image.py",
+     "function": "__init__",
+     "lines": [
+      122,
+      130
+     ],
+     "parser": "unchanged",
+     "now": [
+      468,
+      476
+     ],
+     "docanchor": {
+      "path": "case.py",
+      "lines": [
+       122,
+       130
+      ],
+      "symbol": "StateImageEntity.__init__",
+      "change": "evidence-changed"
+     }
+    },
+    {
+     "file": "homeassistant/components/template/image.py",
+     "function": "__init__",
+     "lines": [
+      160,
+      168
+     ],
+     "parser": "unchanged",
+     "now": [
+      493,
+      501
+     ],
+     "docanchor": {
+      "path": "case.py",
+      "lines": [
+       160,
+       168
+      ],
+      "symbol": "TriggerImageEntity.__init__",
+      "change": "evidence-changed"
+     }
+    },
+    {
+     "file": "homeassistant/components/template/image.py",
+     "function": "async_setup_platform",
+     "lines": [
+      64,
+      79
+     ],
+     "parser": "unchanged",
+     "now": [
+      84,
+      99
+     ],
+     "docanchor": {
+      "path": "case.py",
+      "lines": [
+       64,
+       79
+      ],
+      "symbol": "async_setup_platform",
+      "change": "evidence-changed"
+     }
+    },
+    {
+     "file": "homeassistant/components/pi_hole/config_flow.py",
+     "function": "_async_try_connect",
+     "lines": [
+      135,
+      180
+     ],
+     "parser": "changed",
+     "now": [
+      188,
+      236
+     ],
+     "docanchor": {
+      "path": "case.py",
+      "lines": [
+       135,
+       180
+      ],
+      "symbol": "PiHoleFlowHandler._async_try_connect",
+      "change": "evidence-moved",
+      "newLines": [
+       188,
+       236
+      ]
+     }
+    },
+    {
+     "file": "homeassistant/components/control4/climate.py",
+     "function": "_thermostat_data",
+     "lines": [
+      198,
+      201
+     ],
+     "parser": "unchanged",
+     "now": [
+      144,
+      147
+     ],
+     "docanchor": {
+      "path": "case.py",
+      "lines": [
+       198,
+       201
+      ],
+      "symbol": "Control4Climate._thermostat_data",
+      "change": "evidence-changed"
+     }
+    },
+    {
+     "file": "homeassistant/components/abode/config_flow.py",
+     "function": "async_step_reauth",
+     "lines": [
+      138,
+      144
+     ],
+     "parser": "unchanged",
+     "now": [
+      145,
+      151
+     ],
+     "docanchor": {
+      "path": "case.py",
+      "lines": [
+       138,
+       144
+      ],
+      "symbol": "AbodeFlowHandler.async_step_reauth",
+      "change": "evidence-changed"
+     }
+    },
+    {
+     "file": "homeassistant/components/rocketchat/notify.py",
+     "function": "get_service",
+     "lines": [
+      37,
+      60
+     ],
+     "parser": "changed",
+     "now": [
+      36,
+      60
+     ],
+     "docanchor": {
+      "path": "case.py",
+      "lines": [
+       37,
+       60
+      ],
+      "symbol": "get_service",
+      "change": "evidence-moved",
+      "newLines": [
+       36,
+       60
+      ]
+     }
+    },
+    {
+     "file": "homeassistant/components/opentherm_gw/config_flow.py",
+     "function": "test_connection",
+     "lines": [
+      71,
+      78
+     ],
+     "parser": "unchanged",
+     "now": [
+      68,
+      75
+     ],
+     "docanchor": {
+      "path": "case.py",
+      "lines": [
+       71,
+       78
+      ],
+      "symbol": "OpenThermGwConfigFlow.async_step_init.test_connection",
+      "change": "evidence-changed"
+     }
+    },
+    {
+     "file": "homeassistant/components/airvisual/config_flow.py",
+     "function": "async_step_geography_by_coords",
+     "lines": [
+      186,
+      197
+     ],
+     "parser": "unchanged",
+     "now": [
+      185,
+      196
+     ],
+     "docanchor": {
+      "path": "case.py",
+      "lines": [
+       186,
+       197
+      ],
+      "symbol": "AirVisualFlowHandler.async_step_geography_by_coords",
+      "change": "evidence-changed"
+     }
+    },
+    {
+     "file": "homeassistant/components/airvisual/config_flow.py",
+     "function": "async_step_import",
+     "lines": [
+      179,
+      184
+     ],
+     "parser": "unchanged",
+     "now": [
+      178,
+      183
+     ],
+     "docanchor": {
+      "path": "case.py",
+      "lines": [
+       179,
+       184
+      ],
+      "symbol": "AirVisualFlowHandler.async_step_import",
+      "change": "evidence-changed"
+     }
+    },
+    {
+     "file": "homeassistant/components/airvisual/config_flow.py",
+     "function": "async_step_reauth",
+     "lines": [
+      212,
+      218
+     ],
+     "parser": "unchanged",
+     "now": [
+      211,
+      217
+     ],
+     "docanchor": {
+      "path": "case.py",
+      "lines": [
+       212,
+       218
+      ],
+      "symbol": "AirVisualFlowHandler.async_step_reauth",
+      "change": "evidence-changed"
+     }
+    },
+    {
+     "file": "homeassistant/components/airvisual/config_flow.py",
+     "function": "_async_set_unique_id",
+     "lines": [
+      168,
+      171
+     ],
+     "parser": "unchanged",
+     "now": [
+      164,
+      167
+     ],
+     "docanchor": {
+      "path": "case.py",
+      "lines": [
+       168,
+       171
+      ],
+      "symbol": "AirVisualFlowHandler._async_set_unique_id",
+      "change": "evidence-changed"
+     }
+    },
+    {
+     "file": "homeassistant/components/airvisual/config_flow.py",
+     "function": "__init__",
+     "lines": [
+      82,
+      85
+     ],
+     "parser": "unchanged",
+     "now": [
+      78,
+      81
+     ],
+     "docanchor": {
+      "path": "case.py",
+      "lines": [
+       82,
+       85
+      ],
+      "symbol": "AirVisualFlowHandler.__init__",
+      "change": "evidence-changed"
+     }
+    },
+    {
+     "file": "homeassistant/components/airvisual/config_flow.py",
+     "function": "async_step_reauth_confirm",
+     "lines": [
+      220,
+      233
+     ],
+     "parser": "unchanged",
+     "now": [
+      219,
+      232
+     ],
+     "docanchor": {
+      "path": "case.py",
+      "lines": [
+       220,
+       233
+      ],
+      "symbol": "AirVisualFlowHandler.async_step_reauth_confirm",
+      "change": "evidence-changed"
+     }
+    },
+    {
+     "file": "homeassistant/components/airvisual/config_flow.py",
+     "function": "_async_init_geography",
+     "lines": [
+      159,
+      166
+     ],
+     "parser": "unchanged",
+     "now": [
+      155,
+      162
+     ],
+     "docanchor": {
+      "path": "case.py",
+      "lines": [
+       159,
+       166
+      ],
+      "symbol": "AirVisualFlowHandler._async_init_geography",
+      "change": "evidence-changed"
+     }
+    },
+    {
+     "file": "homeassistant/components/airvisual/config_flow.py",
+     "function": "async_step_geography_by_name",
+     "lines": [
+      199,
+      210
+     ],
+     "parser": "unchanged",
+     "now": [
+      198,
+      209
+     ],
+     "docanchor": {
+      "path": "case.py",
+      "lines": [
+       199,
+       210
+      ],
+      "symbol": "AirVisualFlowHandler.async_step_geography_by_name",
+      "change": "evidence-changed"
+     }
+    },
+    {
+     "file": "homeassistant/components/rainforest_eagle/sensor.py",
+     "function": "__init__",
+     "lines": [
+      77,
+      87
+     ],
+     "parser": "changed",
+     "now": [
+      76,
+      90
+     ],
+     "docanchor": {
+      "path": "case.py",
+      "lines": [
+       77,
+       87
+      ],
+      "symbol": "EagleSensor.__init__",
+      "change": "evidence-moved",
+      "newLines": [
+       76,
+       90
+      ]
+     }
+    },
+    {
+     "file": "homeassistant/components/device_tracker/legacy.py",
+     "function": "async_update_config",
+     "lines": [
+      726,
+      734
+     ],
+     "parser": "unchanged",
+     "now": [
+      745,
+      753
+     ],
+     "docanchor": {
+      "path": "case.py",
+      "lines": [
+       726,
+       734
+      ],
+      "symbol": "DeviceTracker.async_update_config",
+      "change": "evidence-changed"
+     }
+    },
+    {
+     "file": "homeassistant/components/device_tracker/legacy.py",
+     "function": "type",
+     "lines": [
+      302,
+      309
+     ],
+     "parser": "unchanged",
+     "now": [
+      309,
+      316
+     ],
+     "docanchor": {
+      "path": "case.py",
+      "lines": [
+       302,
+       309
+      ],
+      "symbol": "DeviceTrackerPlatform.type",
+      "change": "evidence-changed"
+     }
+    },
+    {
+     "file": "homeassistant/components/device_tracker/legacy.py",
+     "function": "async_update_stale",
+     "lines": [
+      736,
+      746
+     ],
+     "parser": "unchanged",
+     "now": [
+      755,
+      765
+     ],
+     "docanchor": {
+      "path": "case.py",
+      "lines": [
+       736,
+       746
+      ],
+      "symbol": "DeviceTracker.async_update_stale",
+      "change": "evidence-changed"
+     }
+    },
+    {
+     "file": "homeassistant/components/device_tracker/legacy.py",
+     "function": "async_scan_devices",
+     "lines": [
+      979,
+      984
+     ],
+     "parser": "unchanged",
+     "now": [
+      1012,
+      1017
+     ],
+     "docanchor": {
+      "path": "case.py",
+      "lines": [
+       979,
+       984
+      ],
+      "symbol": "DeviceScanner.async_scan_devices",
+      "change": "evidence-changed"
+     }
+    },
+    {
+     "file": "homeassistant/components/device_tracker/legacy.py",
+     "function": "get_extra_attributes",
+     "lines": [
+      997,
+      999
+     ],
+     "parser": "unchanged",
+     "now": [
+      1030,
+      1032
+     ],
+     "docanchor": {
+      "path": "case.py",
+      "lines": [
+       997,
+       999
+      ],
+      "symbol": "DeviceScanner.get_extra_attributes",
+      "change": "evidence-changed"
+     }
+    },
+    {
+     "file": "homeassistant/components/device_tracker/legacy.py",
+     "function": "see",
+     "lines": [
+      592,
+      623
+     ],
+     "parser": "unchanged",
+     "now": [
+      611,
+      642
+     ],
+     "docanchor": {
+      "path": "case.py",
+      "lines": [
+       592,
+       623
+      ],
+      "symbol": "DeviceTracker.see",
+      "change": "evidence-changed"
+     }
+    },
+    {
+     "file": "homeassistant/components/device_tracker/legacy.py",
+     "function": "get_device_name",
+     "lines": [
+      986,
+      988
+     ],
+     "parser": "unchanged",
+     "now": [
+      1019,
+      1021
+     ],
+     "docanchor": {
+      "path": "case.py",
+      "lines": [
+       986,
+       988
+      ],
+      "symbol": "DeviceScanner.get_device_name",
+      "change": "evidence-changed"
+     }
+    },
+    {
+     "file": "homeassistant/components/device_tracker/legacy.py",
+     "function": "async_get_device_name",
+     "lines": [
+      990,
+      995
+     ],
+     "parser": "unchanged",
+     "now": [
+      1023,
+      1028
+     ],
+     "docanchor": {
+      "path": "case.py",
+      "lines": [
+       990,
+       995
+      ],
+      "symbol": "DeviceScanner.async_get_device_name",
+      "change": "evidence-changed"
+     }
+    },
+    {
+     "file": "homeassistant/components/device_tracker/legacy.py",
+     "function": "async_setup_tracked_device",
+     "lines": [
+      748,
+      763
+     ],
+     "parser": "unchanged",
+     "now": [
+      767,
+      782
+     ],
+     "docanchor": {
+      "path": "case.py",
+      "lines": [
+       748,
+       763
+      ],
+      "symbol": "DeviceTracker.async_setup_tracked_device",
+      "change": "evidence-changed"
+     }
+    },
+    {
+     "file": "homeassistant/components/lookin/config_flow.py",
+     "function": "__init__",
+     "lines": [
+      25,
+      28
+     ],
+     "parser": "unchanged",
+     "now": [
+      23,
+      26
+     ],
+     "docanchor": {
+      "path": "case.py",
+      "lines": [
+       25,
+       28
+      ],
+      "symbol": "LookinFlowHandler.__init__",
+      "change": "evidence-changed"
+     }
+    },
+    {
+     "file": "homeassistant/components/lookin/config_flow.py",
+     "function": "_validate_device",
+     "lines": [
+      86,
+      90
+     ],
+     "parser": "unchanged",
+     "now": [
+      85,
+      89
+     ],
+     "docanchor": {
+      "path": "case.py",
+      "lines": [
+       86,
+       90
+      ],
+      "symbol": "LookinFlowHandler._validate_device",
+      "change": "evidence-changed"
+     }
+    },
+    {
+     "file": "homeassistant/components/lookin/config_flow.py",
+     "function": "async_step_discovery_confirm",
+     "lines": [
+      92,
+      109
+     ],
+     "parser": "unchanged",
+     "now": [
+      91,
+      108
+     ],
+     "docanchor": {
+      "path": "case.py",
+      "lines": [
+       92,
+       109
+      ],
+      "symbol": "LookinFlowHandler.async_step_discovery_confirm",
+      "change": "evidence-changed"
+     }
+    },
+    {
+     "file": "script/scaffold/docs.py",
+     "function": "print_relevant_docs",
+     "lines": [
+      55,
+      91
+     ],
+     "parser": "changed",
+     "now": [
+      64,
+      103
+     ],
+     "docanchor": {
+      "path": "case.py",
+      "lines": [
+       55,
+       91
+      ],
+      "symbol": "print_relevant_docs",
+      "change": "evidence-moved",
+      "newLines": [
+       64,
+       103
+      ]
+     }
+    },
+    {
+     "file": "homeassistant/components/cloud/http_api.py",
+     "function": "post",
+     "lines": [
+      327,
+      330
+     ],
+     "parser": "unchanged",
+     "now": [
+      344,
+      347
+     ],
+     "docanchor": {
+      "path": "case.py",
+      "lines": [
+       327,
+       330
+      ],
+      "symbol": "CloudLogoutView.post",
+      "change": "evidence-changed"
+     }
+    },
+    {
+     "file": "homeassistant/components/cloud/http_api.py",
+     "function": "error_handler",
+     "lines": [
+      161,
+      173
+     ],
+     "parser": "unchanged",
+     "now": [
+      184,
+      196
+     ],
+     "docanchor": {
+      "path": "case.py",
+      "lines": [
+       161,
+       173
+      ],
+      "symbol": "_handle_cloud_errors.error_handler",
+      "change": "evidence-changed"
+     }
+    },
+    {
+     "file": "homeassistant/components/cloud/http_api.py",
+     "function": "websocket_remote_disconnect",
+     "lines": [
+      890,
+      903
+     ],
+     "parser": "unchanged",
+     "now": [
+      1184,
+      1197
+     ],
+     "docanchor": {
+      "path": "case.py",
+      "lines": [
+       890,
+       903
+      ],
+      "symbol": "websocket_remote_disconnect",
+      "change": "evidence-changed"
+     }
+    },
+    {
+     "file": "homeassistant/components/cloud/http_api.py",
+     "function": "_process_cloud_exception",
+     "lines": [
+      206,
+      223
+     ],
+     "parser": "unchanged",
+     "now": [
+      229,
+      246
+     ],
+     "docanchor": {
+      "path": "case.py",
+      "lines": [
+       206,
+       223
+      ],
+      "symbol": "_process_cloud_exception",
+      "change": "evidence-changed"
+     }
+    },
+    {
+     "file": "homeassistant/components/cloud/http_api.py",
+     "function": "post",
+     "lines": [
+      252,
+      255
+     ],
+     "parser": "unchanged",
+     "now": [
+      275,
+      278
+     ],
+     "docanchor": {
+      "path": "case.py",
+      "lines": [
+       252,
+       255
+      ],
+      "symbol": "CloudLoginView.post",
+      "change": "evidence-changed"
+     }
+    },
+    {
+     "file": "homeassistant/components/asuswrt/config_flow.py",
+     "function": "__init__",
+     "lines": [
+      137,
+      139
+     ],
+     "parser": "unchanged",
+     "now": [
+      150,
+      152
+     ],
+     "docanchor": {
+      "path": "case.py",
+      "lines": [
+       137,
+       139
+      ],
+      "symbol": "AsusWrtFlowHandler.__init__",
+      "change": "evidence-changed"
+     }
+    },
+    {
+     "file": "homeassistant/components/asuswrt/config_flow.py",
+     "function": "_async_save_entry",
+     "lines": [
+      288,
+      293
+     ],
+     "parser": "unchanged",
+     "now": [
+      363,
+      368
+     ],
+     "docanchor": {
+      "path": "case.py",
+      "lines": [
+       288,
+       293
+      ],
+      "symbol": "AsusWrtFlowHandler._async_save_entry",
+      "change": "evidence-changed"
+     }
+    },
+    {
+     "file": "homeassistant/components/asuswrt/config_flow.py",
+     "function": "_get_ip",
+     "lines": [
+      124,
+      129
+     ],
+     "parser": "unchanged",
+     "now": [
+      137,
+      142
+     ],
+     "docanchor": {
+      "path": "case.py",
+      "lines": [
+       124,
+       129
+      ],
+      "symbol": "_get_ip",
+      "change": "evidence-changed"
+     }
+    },
+    {
+     "file": "homeassistant/components/asuswrt/config_flow.py",
+     "function": "_is_file",
+     "lines": [
+      118,
+      121
+     ],
+     "parser": "unchanged",
+     "now": [
+      131,
+      134
+     ],
+     "docanchor": {
+      "path": "case.py",
+      "lines": [
+       118,
+       121
+      ],
+      "symbol": "_is_file",
+      "change": "evidence-changed"
+     }
+    },
+    {
+     "file": "homeassistant/components/asuswrt/config_flow.py",
+     "function": "async_step_legacy",
+     "lines": [
+      278,
+      286
+     ],
+     "parser": "unchanged",
+     "now": [
+      353,
+      361
+     ],
+     "docanchor": {
+      "path": "case.py",
+      "lines": [
+       278,
+       286
+      ],
+      "symbol": "AsusWrtFlowHandler.async_step_legacy",
+      "change": "evidence-changed"
+     }
+    },
+    {
+     "file": "homeassistant/components/intellifire/config_flow.py",
+     "function": "__init__",
+     "lines": [
+      75,
+      89
+     ],
+     "parser": "unchanged",
+     "now": [
+      84,
+      98
+     ],
+     "docanchor": {
+      "path": "case.py",
+      "lines": [
+       75,
+       89
+      ],
+      "symbol": "IntelliFireConfigFlow.__init__",
+      "change": "evidence-changed"
+     }
+    },
+    {
+     "file": "homeassistant/components/intellifire/config_flow.py",
+     "function": "_async_poll_local_fireplace_for_serial",
+     "lines": [
+      51,
+      66
+     ],
+     "parser": "unchanged",
+     "now": [
+      59,
+      75
+     ],
+     "docanchor": {
+      "path": "case.py",
+      "lines": [
+       51,
+       66
+      ],
+      "symbol": "_async_poll_local_fireplace_for_serial",
+      "change": "evidence-changed"
+     }
+    },
+    {
+     "file": "homeassistant/components/intellifire/config_flow.py",
+     "function": "async_step_reauth",
+     "lines": [
+      226,
+      238
+     ],
+     "parser": "unchanged",
+     "now": [
+      241,
+      253
+     ],
+     "docanchor": {
+      "path": "case.py",
+      "lines": [
+       226,
+       238
+      ],
+      "symbol": "IntelliFireConfigFlow.async_step_reauth",
+      "change": "evidence-changed"
+     }
+    },
+    {
+     "file": "homeassistant/components/wyoming/tts.py",
+     "function": "data_gen",
+     "lines": [
+      187,
+      193
+     ],
+     "parser": "unchanged",
+     "now": [
+      225,
+      231
+     ],
+     "docanchor": {
+      "path": "case.py",
+      "lines": [
+       187,
+       193
+      ],
+      "symbol": "WyomingTtsProvider.async_stream_tts_audio.data_gen",
+      "change": "evidence-changed"
+     }
+    },
+    {
+     "file": "homeassistant/auth/__init__.py",
+     "function": "get_auth_providers",
+     "lines": [
+      222,
+      228
+     ],
+     "parser": "unchanged",
+     "now": [
+      226,
+      232
+     ],
+     "docanchor": {
+      "path": "case.py",
+      "lines": [
+       222,
+       228
+      ],
+      "symbol": "AuthManager.get_auth_providers",
+      "change": "evidence-changed"
+     }
+    },
+    {
+     "file": "homeassistant/auth/__init__.py",
+     "function": "_async_track_next_refresh_token_expiration",
+     "lines": [
+      556,
+      570
+     ],
+     "parser": "unchanged",
+     "now": [
+      583,
+      597
+     ],
+     "docanchor": {
+      "path": "case.py",
+      "lines": [
+       556,
+       570
+      ],
+      "symbol": "AuthManager._async_track_next_refresh_token_expiration",
+      "change": "evidence-changed"
+     }
+    },
+    {
+     "file": "homeassistant/auth/__init__.py",
+     "function": "_async_resolve_provider",
+     "lines": [
+      619,
+      640
+     ],
+     "parser": "unchanged",
+     "now": [
+      646,
+      667
+     ],
+     "docanchor": {
+      "path": "case.py",
+      "lines": [
+       619,
+       640
+      ],
+      "symbol": "AuthManager._async_resolve_provider",
+      "change": "evidence-changed"
+     }
+    },
+    {
+     "file": "homeassistant/auth/__init__.py",
+     "function": "_async_unregister",
+     "lines": [
+      579,
+      584
+     ],
+     "parser": "unchanged",
+     "now": [
+      606,
+      611
+     ],
+     "docanchor": {
+      "path": "case.py",
+      "lines": [
+       579,
+       584
+      ],
+      "symbol": "AuthManager._async_unregister",
+      "change": "evidence-changed"
+     }
+    },
+    {
+     "file": "homeassistant/auth/__init__.py",
+     "function": "async_create_refresh_token",
+     "lines": [
+      453,
+      517
+     ],
+     "parser": "unchanged",
+     "now": [
+      480,
+      544
+     ],
+     "docanchor": {
+      "path": "case.py",
+      "lines": [
+       453,
+       517
+      ],
+      "symbol": "AuthManager.async_create_refresh_token",
+      "change": "evidence-changed"
+     }
+    },
+    {
+     "file": "homeassistant/auth/__init__.py",
+     "function": "_async_get_auth_provider",
+     "lines": [
+      684,
+      693
+     ],
+     "parser": "unchanged",
+     "now": [
+      724,
+      733
+     ],
+     "docanchor": {
+      "path": "case.py",
+      "lines": [
+       684,
+       693
+      ],
+      "symbol": "AuthManager._async_get_auth_provider",
+      "change": "evidence-changed"
+     }
+    },
+    {
+     "file": "homeassistant/auth/__init__.py",
+     "function": "async_update_user",
+     "lines": [
+      361,
+      387
+     ],
+     "parser": "unchanged",
+     "now": [
+      380,
+      406
+     ],
+     "docanchor": {
+      "path": "case.py",
+      "lines": [
+       361,
+       387
+      ],
+      "symbol": "AuthManager.async_update_user",
+      "change": "evidence-changed"
+     }
+    },
+    {
+     "file": "homeassistant/auth/__init__.py",
+     "function": "_user_should_be_owner",
+     "lines": [
+      695,
+      705
+     ],
+     "parser": "unchanged",
+     "now": [
+      735,
+      745
+     ],
+     "docanchor": {
+      "path": "case.py",
+      "lines": [
+       695,
+       705
+      ],
+      "symbol": "AuthManager._user_should_be_owner",
+      "change": "evidence-changed"
+     }
+    },
+    {
+     "file": "homeassistant/auth/__init__.py",
+     "function": "async_update_user_credentials_data",
+     "lines": [
+      389,
+      394
+     ],
+     "parser": "unchanged",
+     "now": [
+      408,
+      413
+     ],
+     "docanchor": {
+      "path": "case.py",
+      "lines": [
+       389,
+       394
+      ],
+      "symbol": "AuthManager.async_update_user_credentials_data",
+      "change": "evidence-changed"
+     }
+    },
+    {
+     "file": "homeassistant/auth/__init__.py",
+     "function": "async_deactivate_user",
+     "lines": [
+      400,
+      406
+     ],
+     "parser": "unchanged",
+     "now": [
+      419,
+      425
+     ],
+     "docanchor": {
+      "path": "case.py",
+      "lines": [
+       400,
+       406
+      ],
+      "symbol": "AuthManager.async_deactivate_user",
+      "change": "evidence-changed"
+     }
+    },
+    {
+     "file": "homeassistant/auth/__init__.py",
+     "function": "async_get_refresh_token",
+     "lines": [
+      519,
+      522
+     ],
+     "parser": "unchanged",
+     "now": [
+      546,
+      549
+     ],
+     "docanchor": {
+      "path": "case.py",
+      "lines": [
+       519,
+       522
+      ],
+      "symbol": "AuthManager.async_get_refresh_token",
+      "change": "evidence-changed"
+     }
+    },
+    {
+     "file": "homeassistant/components/blueprint/models.py",
+     "function": "blueprint_folder",
+     "lines": [
+      215,
+      218
+     ],
+     "parser": "unchanged",
+     "now": [
+      321,
+      324
+     ],
+     "docanchor": {
+      "path": "case.py",
+      "lines": [
+       215,
+       218
+      ],
+      "symbol": "DomainBlueprints.blueprint_folder",
+      "change": "evidence-changed"
+     }
+    },
+    {
+     "file": "homeassistant/components/blueprint/models.py",
+     "function": "__init__",
+     "lines": [
+      143,
+      148
+     ],
+     "parser": "unchanged",
+     "now": [
+      167,
+      172
+     ],
+     "docanchor": {
+      "path": "case.py",
+      "lines": [
+       143,
+       148
+      ],
+      "symbol": "BlueprintInputs.__init__",
+      "change": "evidence-changed"
+     }
+    },
+    {
+     "file": "homeassistant/components/blueprint/models.py",
+     "function": "async_get_blueprint",
+     "lines": [
+      277,
+      307
+     ],
+     "parser": "unchanged",
+     "now": [
+      396,
+      426
+     ],
+     "docanchor": {
+      "path": "case.py",
+      "lines": [
+       277,
+       307
+      ],
+      "symbol": "DomainBlueprints.async_get_blueprint",
+      "change": "evidence-changed"
+     }
+    },
+    {
+     "file": "homeassistant/components/blueprint/models.py",
+     "function": "load_from_cache",
+     "lines": [
+      280,
+      288
+     ],
+     "parser": "unchanged",
+     "now": [
+      399,
+      407
+     ],
+     "docanchor": {
+      "path": "case.py",
+      "lines": [
+       280,
+       288
+      ],
+      "symbol": "DomainBlueprints.async_get_blueprint.load_from_cache",
+      "change": "evidence-changed"
+     }
+    },
+    {
+     "file": "homeassistant/components/blueprint/models.py",
+     "function": "async_get_blueprints",
+     "lines": [
+      270,
+      275
+     ],
+     "parser": "unchanged",
+     "now": [
+      389,
+      394
+     ],
+     "docanchor": {
+      "path": "case.py",
+      "lines": [
+       270,
+       275
+      ],
+      "symbol": "DomainBlueprints.async_get_blueprints",
+      "change": "evidence-changed"
+     }
+    },
+    {
+     "file": "homeassistant/components/blueprint/models.py",
+     "function": "name",
+     "lines": [
+      92,
+      95
+     ],
+     "parser": "unchanged",
+     "now": [
+      100,
+      103
+     ],
+     "docanchor": {
+      "path": "case.py",
+      "lines": [
+       92,
+       95
+      ],
+      "symbol": "Blueprint.name",
+      "change": "evidence-changed"
+     }
+    },
+    {
+     "file": "homeassistant/components/template/helpers.py",
+     "function": "blueprint_in_template",
+     "lines": [
+      91,
+      100
+     ],
+     "parser": "unchanged",
+     "now": [
+      70,
+      79
+     ],
+     "docanchor": {
+      "path": "case.py",
+      "lines": [
+       91,
+       100
+      ],
+      "symbol": "blueprint_in_template",
+      "change": "evidence-changed"
+     }
+    },
+    {
+     "file": "homeassistant/components/template/helpers.py",
+     "function": "_blueprint_in_use",
+     "lines": [
+      103,
+      105
+     ],
+     "parser": "unchanged",
+     "now": [
+      82,
+      84
+     ],
+     "docanchor": {
+      "path": "case.py",
+      "lines": [
+       103,
+       105
+      ],
+      "symbol": "_blueprint_in_use",
+      "change": "evidence-changed"
+     }
+    },
+    {
+     "file": "homeassistant/components/template/helpers.py",
+     "function": "async_create_template_tracking_entities",
+     "lines": [
+      180,
+      195
+     ],
+     "parser": "unchanged",
+     "now": [
+      108,
+      123
+     ],
+     "docanchor": {
+      "path": "case.py",
+      "lines": [
+       180,
+       195
+      ],
+      "symbol": "async_create_template_tracking_entities",
+      "change": "evidence-changed"
+     }
+    },
+    {
+     "file": "homeassistant/components/template/helpers.py",
+     "function": "async_get_blueprints",
+     "lines": [
+      113,
+      126
+     ],
+     "parser": "unchanged",
+     "now": [
+      92,
+      105
+     ],
+     "docanchor": {
+      "path": "case.py",
+      "lines": [
+       113,
+       126
+      ],
+      "symbol": "async_get_blueprints",
+      "change": "evidence-changed"
+     }
+    },
+    {
+     "file": "homeassistant/components/template/helpers.py",
+     "function": "templates_with_blueprint",
+     "lines": [
+      79,
+      88
+     ],
+     "parser": "unchanged",
+     "now": [
+      58,
+      67
+     ],
+     "docanchor": {
+      "path": "case.py",
+      "lines": [
+       79,
+       88
+      ],
+      "symbol": "templates_with_blueprint",
+      "change": "evidence-changed"
+     }
+    },
+    {
+     "file": "homeassistant/helpers/check_config.py",
+     "function": "_pack_error",
+     "lines": [
+      96,
+      107
+     ],
+     "parser": "changed",
+     "now": [
+      100,
+      114
+     ],
+     "docanchor": {
+      "path": "case.py",
+      "lines": [
+       96,
+       107
+      ],
+      "symbol": "async_check_ha_config_file._pack_error",
+      "change": "evidence-moved",
+      "newLines": [
+       100,
+       114
+      ]
+     }
+    },
+    {
+     "file": "homeassistant/components/habitica/config_flow.py",
+     "function": "async_step_login",
+     "lines": [
+      158,
+      193
+     ],
+     "parser": "unchanged",
+     "now": [
+      155,
+      190
+     ],
+     "docanchor": {
+      "path": "case.py",
+      "lines": [
+       158,
+       193
+      ],
+      "symbol": "HabiticaConfigFlow.async_step_login",
+      "change": "evidence-changed"
+     }
+    },
+    {
+     "file": "homeassistant/components/habitica/config_flow.py",
+     "function": "async_step_advanced",
+     "lines": [
+      195,
+      229
+     ],
+     "parser": "unchanged",
+     "now": [
+      192,
+      226
+     ],
+     "docanchor": {
+      "path": "case.py",
+      "lines": [
+       195,
+       229
+      ],
+      "symbol": "HabiticaConfigFlow.async_step_advanced",
+      "change": "evidence-changed"
+     }
+    },
+    {
+     "file": "homeassistant/components/habitica/config_flow.py",
+     "function": "async_step_reauth",
+     "lines": [
+      231,
+      235
+     ],
+     "parser": "unchanged",
+     "now": [
+      228,
+      232
+     ],
+     "docanchor": {
+      "path": "case.py",
+      "lines": [
+       231,
+       235
+      ],
+      "symbol": "HabiticaConfigFlow.async_step_reauth",
+      "change": "evidence-changed"
+     }
+    },
+    {
+     "file": "homeassistant/helpers/debounce.py",
+     "function": "_on_debounce",
+     "lines": [
+      179,
+      194
+     ],
+     "parser": "changed",
+     "now": [
+      177,
+      195
+     ],
+     "docanchor": {
+      "path": "case.py",
+      "lines": [
+       179,
+       194
+      ],
+      "symbol": "Debouncer._on_debounce",
+      "change": "evidence-moved",
+      "newLines": [
+       177,
+       195
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "repository": "git/git",
+   "set": "unseen",
+   "language": "c",
+   "old": "a0c813951afc4bbf5978e67201bccd8d20e9b36b",
+   "new": "5ee38162b53799059288bc672b6c525737654afb",
+   "functions": 4001,
+   "unchanged": 3167,
+   "kept": 3167,
+   "placed": 3167,
+   "changed": 722,
+   "detected": 722,
+   "gone": 112,
+   "goneFlagged": 112,
+   "lineLinkWrong": 2409,
+   "unchangedLinkWrong": 1575,
+   "fileChanged": 3176,
+   "seconds": 3.162,
+   "disagreements": []
+  },
+  {
+   "repository": "discourse/discourse",
+   "set": "unseen",
+   "language": "ruby",
+   "old": "9cc884d2899dcdb58cd6cb1a5d335782b0b77b6a",
+   "new": "caa0adc8fb0db8c22c22dd734e8ba3c5aab7ea06",
+   "functions": 4005,
+   "unchanged": 2973,
+   "kept": 2973,
+   "placed": 2973,
+   "changed": 704,
+   "detected": 704,
+   "gone": 328,
+   "goneFlagged": 328,
+   "lineLinkWrong": 1957,
+   "unchangedLinkWrong": 925,
+   "fileChanged": 2463,
+   "seconds": 0.949,
+   "disagreements": []
+  },
+  {
+   "repository": "square/okhttp",
+   "set": "unseen",
+   "language": "kotlin",
+   "old": "ace792f443b2ffb17974f5c0d1cecdf589309f26",
+   "new": "eaf0ced0d2ee4b50ac3312bff1df82cfb3f6ed51",
+   "functions": 1199,
+   "unchanged": 1069,
+   "kept": 1069,
+   "placed": 1069,
+   "changed": 88,
+   "detected": 88,
+   "gone": 42,
+   "goneFlagged": 42,
+   "lineLinkWrong": 552,
+   "unchangedLinkWrong": 422,
+   "fileChanged": 687,
+   "seconds": 0.285,
+   "disagreements": []
+  },
+  {
+   "repository": "apache/kafka",
+   "set": "unseen",
+   "language": "java",
+   "old": "09ead6827667cd1778aa44163f314d8d267f0106",
+   "new": "6def8f0aa71bae54dee3412140d408818abcc8b1",
+   "functions": 4002,
+   "unchanged": 3533,
+   "kept": 3533,
+   "placed": 3533,
+   "changed": 281,
+   "detected": 281,
+   "gone": 188,
+   "goneFlagged": 188,
+   "lineLinkWrong": 2013,
+   "unchangedLinkWrong": 1545,
+   "fileChanged": 2586,
+   "seconds": 1.199,
+   "disagreements": []
+  },
+  {
+   "repository": "tokio-rs/tokio",
+   "set": "unseen",
+   "language": "rust",
+   "old": "064181f386414a543c0819af8c65866bbd879895",
+   "new": "664b1d866772c69aa8358a0fe9059919c70bbf22",
+   "functions": 2606,
+   "unchanged": 2142,
+   "kept": 2142,
+   "placed": 2142,
+   "changed": 379,
+   "detected": 379,
+   "gone": 85,
+   "goneFlagged": 85,
+   "lineLinkWrong": 1573,
+   "unchangedLinkWrong": 1113,
+   "fileChanged": 1920,
+   "seconds": 0.886,
+   "disagreements": []
+  },
+  {
+   "repository": "AvaloniaUI/Avalonia",
+   "set": "unseen",
+   "language": "c#",
+   "old": "2bd109c808a308fcfb2f3b95103f79164ec4787d",
+   "new": "d07d5a0aa784adb6e7d095a551d62ee11d7d95ea",
+   "functions": 4003,
+   "unchanged": 3007,
+   "kept": 3005,
+   "placed": 3005,
+   "changed": 658,
+   "detected": 658,
+   "gone": 338,
+   "goneFlagged": 338,
+   "lineLinkWrong": 2184,
+   "unchangedLinkWrong": 1188,
+   "fileChanged": 2666,
+   "seconds": 1.417,
+   "disagreements": [
+    {
+     "file": "src/Skia/Avalonia.Skia/DrawingContextImpl.Effects.cs",
+     "function": "CreateEffect",
+     "lines": [
+      29,
+      51
+     ],
+     "parser": "unchanged",
+     "now": [
+      33,
+      55
+     ],
+     "docanchor": {
+      "path": "case.cs",
+      "lines": [
+       29,
+       51
+      ],
+      "symbol": "DrawingContextImpl.SKImageFilter",
+      "change": "evidence-changed"
+     }
+    },
+    {
+     "file": "src/Avalonia.Base/Platform/Storage/FileIO/SecurityScopedStream.cs",
+     "function": "DisposeAsync",
+     "lines": [
+      104,
+      114
+     ],
+     "parser": "unchanged",
+     "now": [
+      97,
+      107
+     ],
+     "docanchor": {
+      "path": "case.cs",
+      "lines": [
+       104,
+       114
+      ],
+      "symbol": "SecurityScopedStream",
+      "change": "evidence-changed"
+     }
+    }
+   ]
+  },
+  {
+   "repository": "symfony/symfony",
+   "set": "unseen",
+   "language": "php",
+   "old": "d57e64fb7d0cd92b1480a36de43abe2f9efc67d4",
+   "new": "6613575f71bfbe46738b583631651821501af298",
+   "functions": 4000,
+   "unchanged": 3462,
+   "kept": 3459,
+   "placed": 3459,
+   "changed": 519,
+   "detected": 519,
+   "gone": 19,
+   "goneFlagged": 19,
+   "lineLinkWrong": 1274,
+   "unchangedLinkWrong": 736,
+   "fileChanged": 1950,
+   "seconds": 1.038,
+   "disagreements": [
+    {
+     "file": "src/Symfony/Component/Translation/Command/TranslationPushCommand.php",
+     "function": "configure",
+     "lines": [
+      70,
+      105
+     ],
+     "parser": "unchanged",
+     "now": [
+      70,
+      106
+     ],
+     "docanchor": {
+      "path": "case.php",
+      "lines": [
+       70,
+       105
+      ],
+      "symbol": "TranslationPushCommand.configure",
+      "change": "evidence-changed",
+      "newLines": [
+       70,
+       106
+      ]
+     }
+    },
+    {
+     "file": "src/Symfony/Bridge/Twig/Command/LintCommand.php",
+     "function": "configure",
+     "lines": [
+      52,
+      81
+     ],
+     "parser": "unchanged",
+     "now": [
+      53,
+      83
+     ],
+     "docanchor": {
+      "path": "case.php",
+      "lines": [
+       52,
+       81
+      ],
+      "symbol": "LintCommand.configure",
+      "change": "evidence-changed",
+      "newLines": [
+       53,
+       83
+      ]
+     }
+    },
+    {
+     "file": "src/Symfony/Component/Translation/Command/TranslationPullCommand.php",
+     "function": "configure",
+     "lines": [
+      77,
+      110
+     ],
+     "parser": "unchanged",
+     "now": [
+      77,
+      111
+     ],
+     "docanchor": {
+      "path": "case.php",
+      "lines": [
+       77,
+       110
+      ],
+      "symbol": "TranslationPullCommand.configure",
+      "change": "evidence-changed",
+      "newLines": [
+       77,
+       111
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "repository": "vapor/vapor",
+   "set": "unseen",
+   "language": "swift",
+   "old": "a58769e2bc723600b9f3f6e01c5cf803a5df7698",
+   "new": "7bb6ad2c83fd7e9b2f68306c2255dd0e5e14f7f0",
+   "functions": 402,
+   "unchanged": 36,
+   "kept": 36,
+   "placed": 36,
+   "changed": 133,
+   "detected": 133,
+   "gone": 233,
+   "goneFlagged": 233,
+   "lineLinkWrong": 395,
+   "unchangedLinkWrong": 29,
+   "fileChanged": 400,
+   "seconds": 0.131,
+   "disagreements": []
+  }
+ ]
+}

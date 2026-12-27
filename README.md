@@ -30,27 +30,51 @@ Gemini CLI, OpenCode, and other agents.
 
 | What goes wrong today | What Docanchor does | Measured |
 |---|---|---|
-| Docs go stale a week after they are written | Fingerprints the exact functions and line ranges each page cites, and flags the page when that code changes, even after a commit | Checks 50,000 files in **0.2 s**; 0 false alarms in 420 harmless edits |
+| Docs go stale a week after they are written | Fingerprints the exact functions and line ranges each page cites, and flags the page when that code changes, even after a commit | **0 false alarms** in 4,478 harmless edits, 1,847 of 1,847 real edits detected; checks 50,000 files in **0.2 s** |
 | Moved code breaks every `#L120` link | Rewrites links whose cited code only moved, or whose file was renamed. No model, no tokens | Automatic after each Claude turn |
-| Agents re-explore the repository every session | Loads a compact page map at session start, or writes it into `AGENTS.md` | **405 tokens** for this repo; capped at 3,000 bytes |
+| Agents re-explore the repository every session | Loads a compact page map at session start, or writes it into `AGENTS.md` | About **400 tokens** for this repo; capped at 3,000 bytes |
 | Context files bloat every turn | One model-visible description; everything else loads only when used | **180 bytes** in every session |
-| AI wikis invent plausible details | Every claim links to source, tests, or decisions. Unknowns stay unknown. A checker catches dead links, moved anchors, and vanished symbols | 0.04 wrong claims per answer in our benchmark |
+| AI wikis invent plausible details | Every claim links to source, tests, or decisions. Unknowns stay unknown. A checker catches dead links, moved anchors, and vanished symbols | Not measured yet |
 | You ship code you do not understand | `/docanchor:learn` answers questions, gives a tour, quizzes you, and explains your branch | Inline, so you can ask follow-ups |
 
 ## Results
 
-In 72 real Claude Code sessions answering architecture questions about this repository,
-agents with Docanchor answered **at least as well** (89% of key facts, against 86% without a
-handbook) while using **31% fewer input tokens, 26% fewer turns, and 32% less money**.
-A handbook without Docanchor saved almost nothing, because the agent rarely looked for it.
+**A year of real commits.** We cited 82,147 functions in **27 popular repositories**, such as React, VS Code, Kubernetes, Django, and Node.js,
+as they stood in December 2025, and checked the citations against December 2026:
 
-<p align="center">
-  <img src="docs/assets/benchmark.svg" alt="Bar charts: key facts recalled 86%, 84%, 89%; input tokens 25.0k, 23.8k, 17.3k; turns 4.2, 3.9, 3.1; cost $0.022, $0.020, $0.015 for no handbook, handbook only, and Docanchor" width="100%">
-</p>
+| | Docanchor | Plain `#L10-L20` link |
+|---|---:|---:|
+| Unchanged code: still points at the right lines | **62,276 of 62,313** | 28,990 of 62,313 |
+| Changed code: flagged | **14,394 of 14,403** | Never |
 
-Our first version did worse: agents read a page summary and stopped there (80% recall).
-We changed the map to say that source is authoritative, and published that run too.
-One small repository and 24 answers per condition; see [benchmarks](docs/benchmarks.md) for method, raw data, and limits.
+The other 9 changed functions were only reformatted. Independent parsers give the expected answers. 13 of the repositories were new to the checker:
+its first run on them, before any fix, got 99.6% of the unchanged functions right. [Benchmarks](docs/benchmarks.md#4-drift-detection-accuracy) has each repository, the bugs that this found, and the limits.
+
+**Controlled edits.** We made 6,325 single edits to 998 functions in **13 public repositories, one for each of 13 languages**, and asked
+whether a page that cites the function is out of date:
+
+| | Docanchor | Comparing the text at the cited lines |
+|---|---:|---:|
+| Real edits detected | **1,847 of 1,847** | 1,847 of 1,847 |
+| False alarms on harmless edits | **0 of 4,478** | 3,691 of 4,478 |
+
+Harmless edits are comments, blank lines, wrapped arguments, and changes elsewhere in the file. The commits are
+pinned, no model is involved, and `python tools/language_benchmark.py` repeats it in about ten seconds after the
+download. The first run had 1 miss and 16 false alarms; [benchmarks](docs/benchmarks.md) explains each and lists the limits.
+
+**How it is tested.** Each number is from a script in this repository, and the raw results are in [benchmarks/results](benchmarks/results).
+
+| Question | Test | Result |
+|---|---|---|
+| Is it fast in a large repository? | `tools/benchmark.py`, 50,000 synthetic files | Drift check at the end of a turn: 0.3 s |
+| Does it find the right section without a model? | `tools/query_benchmark.py`, 8 fixed questions on this handbook | The first 3 sections hold 71% of the key terms, the whole handbook 89%. [Limits](docs/benchmarks.md#5-section-retrieval-without-a-model) |
+| Does it work on each system? | Unit tests in CI on each pull request | Linux, macOS, and Windows, with Python 3.9 and 3.13 |
+| Does it fit its own project? | Docanchor checks this repository's handbook in CI | 0 stale pages, or the build fails |
+
+**We withdrew our agent-savings numbers.** Earlier versions of this page said that agents used 31% fewer
+input tokens with Docanchor. An audit found that the test workspaces contained the answer key, and that
+some answers used it. The harness no longer copies it. Until a clean run on public repositories is
+published, we make no claim about agent cost or answer quality. See [benchmarks](docs/benchmarks.md).
 
 ## Quick start
 
@@ -67,7 +91,8 @@ and from then on the plugin keeps it in step with your edits. If the project alr
 architecture docs, setup adopts them in place: it maps them, fixes statements the code
 contradicts, and tracks them from then on. Run `/docanchor:setup new` for a separate handbook instead. Choose **user scope** when asked,
 so Docanchor works in every project. Python 3.9+ on `PATH` as `python3` enables the hooks and
-checks (the macOS system Python works); the commands still run without it.
+checks (the macOS system Python works); the commands still run without it. **On Windows**, check that
+`python3 --version` prints a version. The python.org installer adds only `python` and `py`, and then the hooks do not run.
 
 ### Codex, Cursor, Copilot, Gemini CLI, and other agents
 
@@ -86,10 +111,21 @@ See the [installation guide](docs/installation.md) for global installs, updates,
 # .pre-commit-config.yaml
 repos:
   - repo: https://github.com/docanchor/docanchor
-    rev: v0.6.0
+    rev: v0.8.0
     hooks:
       - id: docanchor   # one gate: fix moved links, check structure, stop when cited code changed
 ```
+
+### GitHub Actions
+
+```yaml
+- uses: actions/checkout@v7
+- uses: docanchor/docanchor@v0.8.0
+  with:
+    fail-on: stale   # or review, or none to only annotate
+```
+
+The action annotates the changed lines that a page cites. It needs no token and makes no model or network calls.
 
 ### Moving from Archlens
 
@@ -193,15 +229,54 @@ See the complete [order-service example](examples/order-service/README.md).
 
 | | Docanchor | OpenWiki | deepwiki-skill | claude-code-auto-memory | DeepWiki |
 |---|---|---|---|---|---|
-| Drift detection | Cited symbols and line ranges, no model | Claim evidence, skips model when clean | Model-driven update | Updater agent after every changed turn | Hosted regeneration |
-| Moved code or renamed files | Links rewritten automatically | Not stated | Not stated | Not applicable | Not applicable |
+| Drift detection | Cited symbols and line ranges, no model | Claim evidence, skips model when clean | Model-driven update | Updater agent after changed turns or commits | Hosted regeneration |
+| Your own page kinds and sections | `schema.json`, checked without a model | Not stated | Not stated | Not applicable | Steering file |
+| Moved code or renamed files | Links rewritten automatically | Not stated | Not stated | Tracks moved files, no line links | Not applicable |
 | Always-loaded cost | 180 B, plus ≤ 3 KB map | `AGENTS.md` block, size not stated | About 526 B, plus up to 70 KB per task | About 784 B, plus `CLAUDE.md` sections | MCP tools |
-| Answer-quality benchmark | Published, with a failed run | Claim-accuracy replay | None | None | None |
+| Published benchmark | Drift accuracy on 27 popular repositories and 13 languages | Claim accuracy and coding tasks | None found | None found | None found |
 | Tutor for the human | Questions, tour, quiz, changes | No | No | No | Chat |
 | Runs | Locally, MIT, no telemetry | Local, MIT | Local, MIT | Local, MIT | Hosted |
 
 Sources and the full review are in [benchmarks](docs/benchmarks.md#1-how-docanchor-compares).
-OpenWiki and repowise have far larger communities; code-graph tools answer "who calls this" better.
+OpenWiki and repowise have far larger communities and support more agents. Code-graph tools answer
+"who calls this" better. [Fiberplane drift](https://github.com/fiberplane/drift) is a good choice if you
+only want drift checks on documents you already have.
+
+## Your own documentation schema
+
+Docanchor ships with page kinds such as `runtime`, `data`, and `decision`. If your team has its own
+structure, describe it in `docs/architecture/schema.json`:
+
+```json
+{
+  "version": 1,
+  "extends": "default",
+  "kinds": {
+    "runbook": {
+      "path": "runbooks/*.md",
+      "sections": ["Symptoms", "Steps", "Escalation"],
+      "guidance": "One action per step. Link the alert.",
+      "required": true
+    }
+  }
+}
+```
+
+`docanchor.py schema --init` writes a first version from the sections your pages already share.
+Setup writes new pages to your schema, and `check` reports pages that differ from it. When you edit the
+schema later, only the pages it affects are marked for review, and `/docanchor:update` restructures them.
+See [configuration](docs/configuration.md#documentation-schema).
+
+## Publish it as a wiki
+
+```text
+python plugins/docanchor/scripts/docanchor.py export --root . --to mkdocs   # or sphinx, or markdown
+```
+
+The export writes a site folder for Material for MkDocs, Zensical, Sphinx, or any tool that reads Markdown.
+Theme, menu, plugins, and extra pages are yours to change. Each page tells its readers whether the code that it cites
+changed since the last check, and links open that code. In a flowchart, a box whose code changed gets a dashed outline.
+See [wiki export and diagram evidence](docs/wiki.md).
 
 ## Configuration
 
@@ -247,9 +322,21 @@ Use `python3` or `py -3` where needed. Everything except `sync`, `fix-anchors`, 
 - A stale flag means "check this page". It does not prove the prose is wrong.
 - Code shows what happens, not why a person chose it. Decisions stay `proposed` until a human accepts them.
 - Python and C-family files (JavaScript, TypeScript, Go, Rust, Java, C#, C/C++, and others) get
-  symbol-level fingerprints; the C-family reader is a heuristic, not a parser. Other files and ranges
+  symbol-level fingerprints; the C-family reader is a tokenizer with a structure heuristic, not a full parser. Other files and ranges
   outside one symbol use their content lines, without comments.
-- The benchmark covers one small repository; large-repository and coding-task results are not measured yet.
+- "Fresh" means that the cited evidence did not change. It does not mean that the page is correct.
+- When cited code changes and an identical copy stood elsewhere at the last sync, Docanchor reports a change and
+  does not guess. If someone pastes a copy directly beside the code and edits the original in the same change,
+  the link can follow the copy, because the result looks the same as new code added next to it.
+- In a Python file that the local Python cannot parse, functions are compared as text, so reformatted code counts as changed.
+  With an unclosed bracket or string in the file, every citation of it counts as changed.
+- Ruby is compared as text. If a method is deleted and an identical one between the same lines is added to another
+  class, the link follows it.
+- Known misses: a `#` in YAML block text counts as a comment, and code that only a compiler can read,
+  such as macros that hide brackets, falls back to a wider range or to text.
+- Plugin hooks use the handbook at the Git root. In a monorepo with a handbook in a subfolder, start the agent
+  in that folder, or check it with the GitHub Action's `root` input or `--root`.
+- We have no valid measurement yet of agent cost, answer quality, or coding tasks.
 - Docanchor has no server, no telemetry, and no network calls. Your agent's provider policy still applies.
 - The writing style is STE-inspired, not certified ASD-STE100.
 
@@ -257,6 +344,7 @@ Use `python3` or `py -3` where needed. Everything except `sync`, `fix-anchors`, 
 
 - [Benchmarks, competitor review, and raw data](docs/benchmarks.md)
 - [Automation for Claude Code, other agents, Git, and CI](docs/automation.md)
+- [Wiki export and diagram evidence](docs/wiki.md)
 - [Installation, updates, and troubleshooting](docs/installation.md)
 - [Context architecture and budgets](docs/context-efficiency.md)
 - [How Docanchor itself works](docs/architecture/README.md), documented with Docanchor

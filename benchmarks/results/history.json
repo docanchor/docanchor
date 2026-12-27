@@ -1,0 +1,1641 @@
+{
+ "seed": 11,
+ "limit": 4000,
+ "total": {
+  "functions": 82147,
+  "unchanged": 62313,
+  "kept": 62280,
+  "placed": 62280,
+  "changed": 14403,
+  "detected": 14394,
+  "gone": 5431,
+  "goneFlagged": 5428,
+  "lineLinkWrong": 53146,
+  "unchangedLinkWrong": 33364,
+  "fileChanged": 62435,
+  "seconds": 43.375
+ },
+ "sets": {
+  "unseen": {
+   "functions": 39829,
+   "unchanged": 29165,
+   "kept": 29140,
+   "placed": 29140,
+   "changed": 7744,
+   "detected": 7737,
+   "gone": 2920,
+   "goneFlagged": 2920,
+   "lineLinkWrong": 23447,
+   "unchangedLinkWrong": 12832,
+   "fileChanged": 28166,
+   "seconds": 19.872
+  },
+  "tuned": {
+   "functions": 42318,
+   "unchanged": 33148,
+   "kept": 33140,
+   "placed": 33140,
+   "changed": 6659,
+   "detected": 6657,
+   "gone": 2511,
+   "goneFlagged": 2508,
+   "lineLinkWrong": 29699,
+   "unchangedLinkWrong": 20532,
+   "fileChanged": 34269,
+   "seconds": 23.503
+  }
+ },
+ "rows": [
+  {
+   "repository": "vercel/next.js",
+   "set": "unseen",
+   "language": "typescript",
+   "old": "100253c450f67eba6b9a0d936c1eedbe3a8446cf",
+   "new": "3274eaaf893629062452d8b2ac2311235cabbbce",
+   "functions": 3745,
+   "unchanged": 2529,
+   "kept": 2527,
+   "placed": 2527,
+   "changed": 779,
+   "detected": 779,
+   "gone": 437,
+   "goneFlagged": 437,
+   "lineLinkWrong": 2385,
+   "unchangedLinkWrong": 1169,
+   "fileChanged": 2716,
+   "seconds": 2.18,
+   "disagreements": [
+    {
+     "file": "packages/next/src/build/webpack/config/blocks/css/index.ts",
+     "function": "get",
+     "lines": [
+      78,
+      81
+     ],
+     "parser": "unchanged",
+     "now": [
+      78,
+      81
+     ],
+     "docanchor": {
+      "path": "case.ts",
+      "lines": [
+       78,
+       81
+      ],
+      "symbol": "lazyPostCSS.get",
+      "change": "symbol-removed"
+     }
+    },
+    {
+     "file": "packages/next/src/build/webpack/config/blocks/css/index.ts",
+     "function": "creator",
+     "lines": [
+      69,
+      74
+     ],
+     "parser": "unchanged",
+     "now": [
+      69,
+      74
+     ],
+     "docanchor": {
+      "path": "case.ts",
+      "lines": [
+       69,
+       74
+      ],
+      "symbol": "lazyPostCSS.creator",
+      "change": "symbol-removed"
+     }
+    }
+   ]
+  },
+  {
+   "repository": "ggml-org/llama.cpp",
+   "set": "unseen",
+   "language": "c++",
+   "old": "74e05131e98661d56b30a1a9a1165165a0c70230",
+   "new": "f81a5a79b057ddc4f09ca02718eaa037b16dc07b",
+   "functions": 1497,
+   "unchanged": 759,
+   "kept": 759,
+   "placed": 759,
+   "changed": 403,
+   "detected": 403,
+   "gone": 335,
+   "goneFlagged": 335,
+   "lineLinkWrong": 1396,
+   "unchangedLinkWrong": 658,
+   "fileChanged": 1463,
+   "seconds": 3.289,
+   "disagreements": []
+  },
+  {
+   "repository": "golang/go",
+   "set": "unseen",
+   "language": "go",
+   "old": "70c22e0ad7d89504ab26fb157864f61a79cd4d47",
+   "new": "203c30e5a71d9c7be4c271af79364a1120c6c541",
+   "functions": 4011,
+   "unchanged": 3589,
+   "kept": 3589,
+   "placed": 3589,
+   "changed": 293,
+   "detected": 293,
+   "gone": 129,
+   "goneFlagged": 129,
+   "lineLinkWrong": 1603,
+   "unchangedLinkWrong": 1181,
+   "fileChanged": 2119,
+   "seconds": 1.845,
+   "disagreements": []
+  },
+  {
+   "repository": "nodejs/node",
+   "set": "unseen",
+   "language": "javascript",
+   "old": "4e1f39b678b37017ac9baa0971e3aeecd3b67b51",
+   "new": "ab69a4f23711d37b0afd7ceba6960deac1910fda",
+   "functions": 2357,
+   "unchanged": 1540,
+   "kept": 1533,
+   "placed": 1533,
+   "changed": 555,
+   "detected": 555,
+   "gone": 262,
+   "goneFlagged": 262,
+   "lineLinkWrong": 1897,
+   "unchangedLinkWrong": 1080,
+   "fileChanged": 2047,
+   "seconds": 1.463,
+   "disagreements": [
+    {
+     "file": "lib/internal/webstreams/adapters.js",
+     "function": "done",
+     "lines": [
+      376,
+      387
+     ],
+     "parser": "unchanged",
+     "now": [
+      535,
+      546
+     ],
+     "docanchor": {
+      "path": "case.js",
+      "lines": [
+       376,
+       387
+      ],
+      "symbol": "newStreamWritableFromWritableStream.writable.final.done",
+      "change": "symbol-removed"
+     }
+    },
+    {
+     "file": "lib/internal/webstreams/adapters.js",
+     "function": "closeReader",
+     "lines": [
+      847,
+      850
+     ],
+     "parser": "unchanged",
+     "now": [
+      998,
+      1001
+     ],
+     "docanchor": {
+      "path": "case.js",
+      "lines": [
+       847,
+       850
+      ],
+      "symbol": "newStreamDuplexFromReadableWritablePair.duplex.destroy.closeReader",
+      "change": "symbol-removed"
+     }
+    },
+    {
+     "file": "lib/internal/webstreams/adapters.js",
+     "function": "closeWriter",
+     "lines": [
+      842,
+      845
+     ],
+     "parser": "unchanged",
+     "now": [
+      993,
+      996
+     ],
+     "docanchor": {
+      "path": "case.js",
+      "lines": [
+       842,
+       845
+      ],
+      "symbol": "newStreamDuplexFromReadableWritablePair.duplex.destroy.closeWriter",
+      "change": "symbol-removed"
+     }
+    },
+    {
+     "file": "lib/internal/webstreams/adapters.js",
+     "function": "done",
+     "lines": [
+      344,
+      355
+     ],
+     "parser": "unchanged",
+     "now": [
+      503,
+      514
+     ],
+     "docanchor": {
+      "path": "case.js",
+      "lines": [
+       344,
+       355
+      ],
+      "symbol": "newStreamWritableFromWritableStream.writable.destroy.done",
+      "change": "symbol-removed"
+     }
+    },
+    {
+     "file": "lib/internal/webstreams/adapters.js",
+     "function": "destroy",
+     "lines": [
+      581,
+      603
+     ],
+     "parser": "unchanged",
+     "now": [
+      751,
+      773
+     ],
+     "docanchor": {
+      "path": "case.js",
+      "lines": [
+       581,
+       603
+      ],
+      "symbol": "newStreamReadableFromReadableStream.readable.destroy",
+      "change": "symbol-removed"
+     }
+    },
+    {
+     "file": "lib/internal/webstreams/adapters.js",
+     "function": "done",
+     "lines": [
+      794,
+      805
+     ],
+     "parser": "unchanged",
+     "now": [
+      940,
+      951
+     ],
+     "docanchor": {
+      "path": "case.js",
+      "lines": [
+       794,
+       805
+      ],
+      "symbol": "newStreamDuplexFromReadableWritablePair.duplex.final.done",
+      "change": "symbol-removed"
+     }
+    },
+    {
+     "file": "lib/internal/webstreams/adapters.js",
+     "function": "final",
+     "lines": [
+      793,
+      813
+     ],
+     "parser": "unchanged",
+     "now": [
+      939,
+      959
+     ],
+     "docanchor": {
+      "path": "case.js",
+      "lines": [
+       793,
+       813
+      ],
+      "symbol": "newStreamDuplexFromReadableWritablePair.duplex.final",
+      "change": "symbol-removed"
+     }
+    }
+   ]
+  },
+  {
+   "repository": "home-assistant/core",
+   "set": "unseen",
+   "language": "python",
+   "old": "065b0eb5b2457e56a4fe05003a9d9b400f56d7d4",
+   "new": "840c3e475f4d5e45888debe12966d94c469d2b16",
+   "functions": 4001,
+   "unchanged": 1359,
+   "kept": 1346,
+   "placed": 1346,
+   "changed": 2230,
+   "detected": 2223,
+   "gone": 412,
+   "goneFlagged": 412,
+   "lineLinkWrong": 3809,
+   "unchangedLinkWrong": 1211,
+   "fileChanged": 3973,
+   "seconds": 1.757,
+   "disagreements": [
+    {
+     "file": "homeassistant/components/homeassistant_yellow/update.py",
+     "function": "firmware_type_changed",
+     "lines": [
+      123,
+      130
+     ],
+     "parser": "unchanged",
+     "now": [
+      126,
+      133
+     ],
+     "docanchor": {
+      "path": "case.py",
+      "lines": [
+       123,
+       130
+      ],
+      "symbol": "_async_create_update_entity.firmware_type_changed",
+      "change": "evidence-changed"
+     }
+    },
+    {
+     "file": "homeassistant/components/discovergy/sensor.py",
+     "function": "__init__",
+     "lines": [
+      200,
+      220
+     ],
+     "parser": "changed",
+     "now": [
+      202,
+      226
+     ],
+     "docanchor": {
+      "path": "case.py",
+      "lines": [
+       200,
+       220
+      ],
+      "symbol": "DiscovergySensor.__init__",
+      "change": "evidence-moved",
+      "newLines": [
+       202,
+       226
+      ]
+     }
+    },
+    {
+     "file": "homeassistant/components/plex/__init__.py",
+     "function": "plex_websocket_callback",
+     "lines": [
+      188,
+      215
+     ],
+     "parser": "unchanged",
+     "now": [
+      180,
+      207
+     ],
+     "docanchor": {
+      "path": "case.py",
+      "lines": [
+       188,
+       215
+      ],
+      "symbol": "async_setup_entry.plex_websocket_callback",
+      "change": "evidence-changed"
+     }
+    },
+    {
+     "file": "homeassistant/components/template/image.py",
+     "function": "__init__",
+     "lines": [
+      122,
+      130
+     ],
+     "parser": "unchanged",
+     "now": [
+      468,
+      476
+     ],
+     "docanchor": {
+      "path": "case.py",
+      "lines": [
+       122,
+       130
+      ],
+      "symbol": "StateImageEntity.__init__",
+      "change": "evidence-changed"
+     }
+    },
+    {
+     "file": "homeassistant/components/template/image.py",
+     "function": "__init__",
+     "lines": [
+      160,
+      168
+     ],
+     "parser": "unchanged",
+     "now": [
+      493,
+      501
+     ],
+     "docanchor": {
+      "path": "case.py",
+      "lines": [
+       160,
+       168
+      ],
+      "symbol": "TriggerImageEntity.__init__",
+      "change": "evidence-changed"
+     }
+    },
+    {
+     "file": "homeassistant/components/template/image.py",
+     "function": "async_setup_platform",
+     "lines": [
+      64,
+      79
+     ],
+     "parser": "unchanged",
+     "now": [
+      84,
+      99
+     ],
+     "docanchor": {
+      "path": "case.py",
+      "lines": [
+       64,
+       79
+      ],
+      "symbol": "async_setup_platform",
+      "change": "evidence-changed"
+     }
+    },
+    {
+     "file": "homeassistant/components/pi_hole/config_flow.py",
+     "function": "_async_try_connect",
+     "lines": [
+      135,
+      180
+     ],
+     "parser": "changed",
+     "now": [
+      188,
+      236
+     ],
+     "docanchor": {
+      "path": "case.py",
+      "lines": [
+       135,
+       180
+      ],
+      "symbol": "PiHoleFlowHandler._async_try_connect",
+      "change": "evidence-moved",
+      "newLines": [
+       188,
+       236
+      ]
+     }
+    },
+    {
+     "file": "homeassistant/components/rocketchat/notify.py",
+     "function": "get_service",
+     "lines": [
+      37,
+      60
+     ],
+     "parser": "changed",
+     "now": [
+      36,
+      60
+     ],
+     "docanchor": {
+      "path": "case.py",
+      "lines": [
+       37,
+       60
+      ],
+      "symbol": "get_service",
+      "change": "evidence-moved",
+      "newLines": [
+       36,
+       60
+      ]
+     }
+    },
+    {
+     "file": "homeassistant/components/rainforest_eagle/sensor.py",
+     "function": "__init__",
+     "lines": [
+      77,
+      87
+     ],
+     "parser": "changed",
+     "now": [
+      76,
+      90
+     ],
+     "docanchor": {
+      "path": "case.py",
+      "lines": [
+       77,
+       87
+      ],
+      "symbol": "EagleSensor.__init__",
+      "change": "evidence-moved",
+      "newLines": [
+       76,
+       90
+      ]
+     }
+    },
+    {
+     "file": "homeassistant/components/device_tracker/legacy.py",
+     "function": "see",
+     "lines": [
+      592,
+      623
+     ],
+     "parser": "unchanged",
+     "now": [
+      611,
+      642
+     ],
+     "docanchor": {
+      "path": "case.py",
+      "lines": [
+       592,
+       623
+      ],
+      "symbol": "DeviceTracker.see",
+      "change": "evidence-changed"
+     }
+    },
+    {
+     "file": "script/scaffold/docs.py",
+     "function": "print_relevant_docs",
+     "lines": [
+      55,
+      91
+     ],
+     "parser": "changed",
+     "now": [
+      64,
+      103
+     ],
+     "docanchor": {
+      "path": "case.py",
+      "lines": [
+       55,
+       91
+      ],
+      "symbol": "print_relevant_docs",
+      "change": "evidence-moved",
+      "newLines": [
+       64,
+       103
+      ]
+     }
+    },
+    {
+     "file": "homeassistant/components/cloud/http_api.py",
+     "function": "post",
+     "lines": [
+      327,
+      330
+     ],
+     "parser": "unchanged",
+     "now": [
+      344,
+      347
+     ],
+     "docanchor": {
+      "path": "case.py",
+      "lines": [
+       327,
+       330
+      ],
+      "symbol": "CloudLogoutView.post",
+      "change": "evidence-changed"
+     }
+    },
+    {
+     "file": "homeassistant/components/cloud/http_api.py",
+     "function": "error_handler",
+     "lines": [
+      161,
+      173
+     ],
+     "parser": "unchanged",
+     "now": [
+      184,
+      196
+     ],
+     "docanchor": {
+      "path": "case.py",
+      "lines": [
+       161,
+       173
+      ],
+      "symbol": "_handle_cloud_errors.error_handler",
+      "change": "evidence-changed"
+     }
+    },
+    {
+     "file": "homeassistant/components/cloud/http_api.py",
+     "function": "post",
+     "lines": [
+      252,
+      255
+     ],
+     "parser": "unchanged",
+     "now": [
+      275,
+      278
+     ],
+     "docanchor": {
+      "path": "case.py",
+      "lines": [
+       252,
+       255
+      ],
+      "symbol": "CloudLoginView.post",
+      "change": "evidence-changed"
+     }
+    },
+    {
+     "file": "homeassistant/components/asuswrt/config_flow.py",
+     "function": "_is_file",
+     "lines": [
+      118,
+      121
+     ],
+     "parser": "unchanged",
+     "now": [
+      131,
+      134
+     ],
+     "docanchor": {
+      "path": "case.py",
+      "lines": [
+       118,
+       121
+      ],
+      "symbol": "_is_file",
+      "change": "evidence-changed"
+     }
+    },
+    {
+     "file": "homeassistant/components/wyoming/tts.py",
+     "function": "data_gen",
+     "lines": [
+      187,
+      193
+     ],
+     "parser": "unchanged",
+     "now": [
+      225,
+      231
+     ],
+     "docanchor": {
+      "path": "case.py",
+      "lines": [
+       187,
+       193
+      ],
+      "symbol": "WyomingTtsProvider.async_stream_tts_audio.data_gen",
+      "change": "evidence-changed"
+     }
+    },
+    {
+     "file": "homeassistant/components/blueprint/models.py",
+     "function": "__init__",
+     "lines": [
+      143,
+      148
+     ],
+     "parser": "unchanged",
+     "now": [
+      167,
+      172
+     ],
+     "docanchor": {
+      "path": "case.py",
+      "lines": [
+       143,
+       148
+      ],
+      "symbol": "BlueprintInputs.__init__",
+      "change": "evidence-changed"
+     }
+    },
+    {
+     "file": "homeassistant/components/template/helpers.py",
+     "function": "templates_with_blueprint",
+     "lines": [
+      79,
+      88
+     ],
+     "parser": "unchanged",
+     "now": [
+      58,
+      67
+     ],
+     "docanchor": {
+      "path": "case.py",
+      "lines": [
+       79,
+       88
+      ],
+      "symbol": "templates_with_blueprint",
+      "change": "evidence-changed"
+     }
+    },
+    {
+     "file": "homeassistant/helpers/check_config.py",
+     "function": "_pack_error",
+     "lines": [
+      96,
+      107
+     ],
+     "parser": "changed",
+     "now": [
+      100,
+      114
+     ],
+     "docanchor": {
+      "path": "case.py",
+      "lines": [
+       96,
+       107
+      ],
+      "symbol": "async_check_ha_config_file._pack_error",
+      "change": "evidence-moved",
+      "newLines": [
+       100,
+       114
+      ]
+     }
+    },
+    {
+     "file": "homeassistant/helpers/debounce.py",
+     "function": "_on_debounce",
+     "lines": [
+      179,
+      194
+     ],
+     "parser": "changed",
+     "now": [
+      177,
+      195
+     ],
+     "docanchor": {
+      "path": "case.py",
+      "lines": [
+       179,
+       194
+      ],
+      "symbol": "Debouncer._on_debounce",
+      "change": "evidence-moved",
+      "newLines": [
+       177,
+       195
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "repository": "git/git",
+   "set": "unseen",
+   "language": "c",
+   "old": "a0c813951afc4bbf5978e67201bccd8d20e9b36b",
+   "new": "5ee38162b53799059288bc672b6c525737654afb",
+   "functions": 4001,
+   "unchanged": 3167,
+   "kept": 3167,
+   "placed": 3167,
+   "changed": 722,
+   "detected": 722,
+   "gone": 112,
+   "goneFlagged": 112,
+   "lineLinkWrong": 2409,
+   "unchangedLinkWrong": 1575,
+   "fileChanged": 3176,
+   "seconds": 3.368,
+   "disagreements": []
+  },
+  {
+   "repository": "discourse/discourse",
+   "set": "unseen",
+   "language": "ruby",
+   "old": "9cc884d2899dcdb58cd6cb1a5d335782b0b77b6a",
+   "new": "caa0adc8fb0db8c22c22dd734e8ba3c5aab7ea06",
+   "functions": 4005,
+   "unchanged": 2973,
+   "kept": 2973,
+   "placed": 2973,
+   "changed": 704,
+   "detected": 704,
+   "gone": 328,
+   "goneFlagged": 328,
+   "lineLinkWrong": 1957,
+   "unchangedLinkWrong": 925,
+   "fileChanged": 2463,
+   "seconds": 0.985,
+   "disagreements": []
+  },
+  {
+   "repository": "square/okhttp",
+   "set": "unseen",
+   "language": "kotlin",
+   "old": "ace792f443b2ffb17974f5c0d1cecdf589309f26",
+   "new": "eaf0ced0d2ee4b50ac3312bff1df82cfb3f6ed51",
+   "functions": 1199,
+   "unchanged": 1069,
+   "kept": 1069,
+   "placed": 1069,
+   "changed": 88,
+   "detected": 88,
+   "gone": 42,
+   "goneFlagged": 42,
+   "lineLinkWrong": 552,
+   "unchangedLinkWrong": 422,
+   "fileChanged": 687,
+   "seconds": 0.313,
+   "disagreements": []
+  },
+  {
+   "repository": "apache/kafka",
+   "set": "unseen",
+   "language": "java",
+   "old": "09ead6827667cd1778aa44163f314d8d267f0106",
+   "new": "6def8f0aa71bae54dee3412140d408818abcc8b1",
+   "functions": 4002,
+   "unchanged": 3533,
+   "kept": 3533,
+   "placed": 3533,
+   "changed": 281,
+   "detected": 281,
+   "gone": 188,
+   "goneFlagged": 188,
+   "lineLinkWrong": 2013,
+   "unchangedLinkWrong": 1545,
+   "fileChanged": 2586,
+   "seconds": 1.247,
+   "disagreements": []
+  },
+  {
+   "repository": "tokio-rs/tokio",
+   "set": "unseen",
+   "language": "rust",
+   "old": "064181f386414a543c0819af8c65866bbd879895",
+   "new": "664b1d866772c69aa8358a0fe9059919c70bbf22",
+   "functions": 2606,
+   "unchanged": 2142,
+   "kept": 2142,
+   "placed": 2142,
+   "changed": 379,
+   "detected": 379,
+   "gone": 85,
+   "goneFlagged": 85,
+   "lineLinkWrong": 1573,
+   "unchangedLinkWrong": 1113,
+   "fileChanged": 1920,
+   "seconds": 0.887,
+   "disagreements": []
+  },
+  {
+   "repository": "AvaloniaUI/Avalonia",
+   "set": "unseen",
+   "language": "c#",
+   "old": "2bd109c808a308fcfb2f3b95103f79164ec4787d",
+   "new": "d07d5a0aa784adb6e7d095a551d62ee11d7d95ea",
+   "functions": 4003,
+   "unchanged": 3007,
+   "kept": 3007,
+   "placed": 3007,
+   "changed": 658,
+   "detected": 658,
+   "gone": 338,
+   "goneFlagged": 338,
+   "lineLinkWrong": 2184,
+   "unchangedLinkWrong": 1188,
+   "fileChanged": 2666,
+   "seconds": 1.342,
+   "disagreements": []
+  },
+  {
+   "repository": "symfony/symfony",
+   "set": "unseen",
+   "language": "php",
+   "old": "d57e64fb7d0cd92b1480a36de43abe2f9efc67d4",
+   "new": "6613575f71bfbe46738b583631651821501af298",
+   "functions": 4000,
+   "unchanged": 3462,
+   "kept": 3459,
+   "placed": 3459,
+   "changed": 519,
+   "detected": 519,
+   "gone": 19,
+   "goneFlagged": 19,
+   "lineLinkWrong": 1274,
+   "unchangedLinkWrong": 736,
+   "fileChanged": 1950,
+   "seconds": 1.044,
+   "disagreements": [
+    {
+     "file": "src/Symfony/Component/Translation/Command/TranslationPushCommand.php",
+     "function": "configure",
+     "lines": [
+      70,
+      105
+     ],
+     "parser": "unchanged",
+     "now": [
+      70,
+      106
+     ],
+     "docanchor": {
+      "path": "case.php",
+      "lines": [
+       70,
+       105
+      ],
+      "symbol": "TranslationPushCommand.configure",
+      "change": "evidence-changed",
+      "newLines": [
+       70,
+       106
+      ]
+     }
+    },
+    {
+     "file": "src/Symfony/Bridge/Twig/Command/LintCommand.php",
+     "function": "configure",
+     "lines": [
+      52,
+      81
+     ],
+     "parser": "unchanged",
+     "now": [
+      53,
+      83
+     ],
+     "docanchor": {
+      "path": "case.php",
+      "lines": [
+       52,
+       81
+      ],
+      "symbol": "LintCommand.configure",
+      "change": "evidence-changed",
+      "newLines": [
+       53,
+       83
+      ]
+     }
+    },
+    {
+     "file": "src/Symfony/Component/Translation/Command/TranslationPullCommand.php",
+     "function": "configure",
+     "lines": [
+      77,
+      110
+     ],
+     "parser": "unchanged",
+     "now": [
+      77,
+      111
+     ],
+     "docanchor": {
+      "path": "case.php",
+      "lines": [
+       77,
+       110
+      ],
+      "symbol": "TranslationPullCommand.configure",
+      "change": "evidence-changed",
+      "newLines": [
+       77,
+       111
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "repository": "vapor/vapor",
+   "set": "unseen",
+   "language": "swift",
+   "old": "a58769e2bc723600b9f3f6e01c5cf803a5df7698",
+   "new": "7bb6ad2c83fd7e9b2f68306c2255dd0e5e14f7f0",
+   "functions": 402,
+   "unchanged": 36,
+   "kept": 36,
+   "placed": 36,
+   "changed": 133,
+   "detected": 133,
+   "gone": 233,
+   "goneFlagged": 233,
+   "lineLinkWrong": 395,
+   "unchangedLinkWrong": 29,
+   "fileChanged": 400,
+   "seconds": 0.152,
+   "disagreements": []
+  },
+  {
+   "repository": "facebook/react",
+   "set": "tuned",
+   "language": "javascript",
+   "old": "65eec428c40d542d4d5a9c1af5c3f406aecf3440",
+   "new": "b8346a23d1f3d2d9343c87efcae3bd9421cd3047",
+   "functions": 842,
+   "unchanged": 708,
+   "kept": 708,
+   "placed": 708,
+   "changed": 48,
+   "detected": 48,
+   "gone": 86,
+   "goneFlagged": 86,
+   "lineLinkWrong": 297,
+   "unchangedLinkWrong": 163,
+   "fileChanged": 413,
+   "seconds": 0.647,
+   "disagreements": []
+  },
+  {
+   "repository": "microsoft/vscode",
+   "set": "tuned",
+   "language": "typescript",
+   "old": "4f3bfddbb5d2468cb6bba5aa7070b63b148a8a0a",
+   "new": "efda38e70c05a91a89e6d8261990aa2463b935bd",
+   "functions": 4001,
+   "unchanged": 3059,
+   "kept": 3059,
+   "placed": 3059,
+   "changed": 630,
+   "detected": 630,
+   "gone": 312,
+   "goneFlagged": 312,
+   "lineLinkWrong": 2374,
+   "unchangedLinkWrong": 1432,
+   "fileChanged": 2849,
+   "seconds": 2.504,
+   "disagreements": []
+  },
+  {
+   "repository": "kubernetes/kubernetes",
+   "set": "tuned",
+   "language": "go",
+   "old": "7d0b8f979c92253bbc3aade4b3f6c9161e3a839f",
+   "new": "5a0d3e2fd9a437f38c0243f8f8c0dc8c726d3086",
+   "functions": 4002,
+   "unchanged": 3010,
+   "kept": 3010,
+   "placed": 3010,
+   "changed": 808,
+   "detected": 808,
+   "gone": 184,
+   "goneFlagged": 184,
+   "lineLinkWrong": 2482,
+   "unchangedLinkWrong": 1490,
+   "fileChanged": 2874,
+   "seconds": 1.798,
+   "disagreements": []
+  },
+  {
+   "repository": "fastapi/fastapi",
+   "set": "tuned",
+   "language": "python",
+   "old": "261c11b218e0af717d6b08ee33c875c9c32595f5",
+   "new": "48f3584d8bf2326e26b5ccd4fc26156a49e6937b",
+   "functions": 253,
+   "unchanged": 75,
+   "kept": 75,
+   "placed": 75,
+   "changed": 97,
+   "detected": 97,
+   "gone": 81,
+   "goneFlagged": 81,
+   "lineLinkWrong": 228,
+   "unchangedLinkWrong": 50,
+   "fileChanged": 237,
+   "seconds": 0.218,
+   "disagreements": []
+  },
+  {
+   "repository": "bitcoin/bitcoin",
+   "set": "tuned",
+   "language": "c++",
+   "old": "e44dec027ceec2a5f74b65636689a51833d78a94",
+   "new": "97d3e0c9f7b8ed07bfdcd0280d091edc077fec8c",
+   "functions": 3516,
+   "unchanged": 2582,
+   "kept": 2582,
+   "placed": 2582,
+   "changed": 766,
+   "detected": 766,
+   "gone": 168,
+   "goneFlagged": 168,
+   "lineLinkWrong": 2490,
+   "unchangedLinkWrong": 1556,
+   "fileChanged": 3204,
+   "seconds": 3.295,
+   "disagreements": []
+  },
+  {
+   "repository": "django/django",
+   "set": "tuned",
+   "language": "python",
+   "old": "e49e14fd9032feb7a8cf254658ac4e74a4ffb712",
+   "new": "75c356457b9c742933124e6dc2eb7422135c5c30",
+   "functions": 3619,
+   "unchanged": 3316,
+   "kept": 3316,
+   "placed": 3316,
+   "changed": 262,
+   "detected": 261,
+   "gone": 41,
+   "goneFlagged": 41,
+   "lineLinkWrong": 1887,
+   "unchangedLinkWrong": 1587,
+   "fileChanged": 2502,
+   "seconds": 1.978,
+   "disagreements": [
+    {
+     "file": "django/contrib/gis/gdal/envelope.py",
+     "function": "expand_to_include",
+     "lines": [
+      107,
+      153
+     ],
+     "parser": "changed",
+     "now": [
+      107,
+      153
+     ],
+     "docanchor": null
+    }
+   ]
+  },
+  {
+   "repository": "spring-projects/spring-boot",
+   "set": "tuned",
+   "language": "java",
+   "old": "017bd4bc5b85b0eab54cb73e7c8cdb4cdc8bcaa9",
+   "new": "3b8ef95bb4d1642988bd7f1a74bc31fd50d77479",
+   "functions": 4008,
+   "unchanged": 3649,
+   "kept": 3649,
+   "placed": 3649,
+   "changed": 175,
+   "detected": 175,
+   "gone": 184,
+   "goneFlagged": 184,
+   "lineLinkWrong": 4000,
+   "unchangedLinkWrong": 3641,
+   "fileChanged": 4008,
+   "seconds": 1.491,
+   "disagreements": []
+  },
+  {
+   "repository": "redis/redis",
+   "set": "tuned",
+   "language": "c",
+   "old": "1e974e6311a2fca02e942f142bd6c1af7855f21f",
+   "new": "41eb2cb372fb7b90b72004f4fe455a0195823f59",
+   "functions": 1168,
+   "unchanged": 986,
+   "kept": 986,
+   "placed": 986,
+   "changed": 170,
+   "detected": 170,
+   "gone": 12,
+   "goneFlagged": 12,
+   "lineLinkWrong": 737,
+   "unchangedLinkWrong": 555,
+   "fileChanged": 900,
+   "seconds": 2.24,
+   "disagreements": []
+  },
+  {
+   "repository": "jellyfin/jellyfin",
+   "set": "tuned",
+   "language": "c#",
+   "old": "d446fde0091b3b101b2735f21dd24e49f0fd5660",
+   "new": "6d6fd2e6cb1f90ee3c24b49db4846550d08a342d",
+   "functions": 3395,
+   "unchanged": 2736,
+   "kept": 2736,
+   "placed": 2736,
+   "changed": 580,
+   "detected": 580,
+   "gone": 79,
+   "goneFlagged": 79,
+   "lineLinkWrong": 1760,
+   "unchangedLinkWrong": 1101,
+   "fileChanged": 2199,
+   "seconds": 1.677,
+   "disagreements": []
+  },
+  {
+   "repository": "rails/rails",
+   "set": "tuned",
+   "language": "ruby",
+   "old": "69058497070e5d51315728cbd7327e8f1f039474",
+   "new": "1aa97e7f4933d1f85f5f95d48626505479c8b5f9",
+   "functions": 4003,
+   "unchanged": 3168,
+   "kept": 3166,
+   "placed": 3166,
+   "changed": 648,
+   "detected": 648,
+   "gone": 187,
+   "goneFlagged": 187,
+   "lineLinkWrong": 3071,
+   "unchangedLinkWrong": 2236,
+   "fileChanged": 3549,
+   "seconds": 1.383,
+   "disagreements": [
+    {
+     "file": "activerecord/lib/active_record/reflection.rb",
+     "function": "join_scopes",
+     "lines": [
+      227,
+      233
+     ],
+     "parser": "unchanged",
+     "now": [
+      344,
+      350
+     ],
+     "docanchor": {
+      "path": "case.rb",
+      "lines": [
+       227,
+       233
+      ],
+      "change": "evidence-changed"
+     }
+    },
+    {
+     "file": "actionview/lib/action_view/helpers/tags/text_field.rb",
+     "function": "field_type",
+     "lines": [
+      27,
+      29
+     ],
+     "parser": "unchanged",
+     "now": [
+      34,
+      36
+     ],
+     "docanchor": {
+      "path": "case.rb",
+      "lines": [
+       27,
+       29
+      ],
+      "change": "evidence-changed"
+     }
+    }
+   ]
+  },
+  {
+   "repository": "astral-sh/ruff",
+   "set": "tuned",
+   "language": "rust",
+   "old": "674d3902c67924cf1094f039400232af33c0fe16",
+   "new": "3945055f401c53bfb392732823518ce29e0aaba9",
+   "functions": 4008,
+   "unchanged": 2319,
+   "kept": 2315,
+   "placed": 2315,
+   "changed": 877,
+   "detected": 877,
+   "gone": 812,
+   "goneFlagged": 812,
+   "lineLinkWrong": 3411,
+   "unchangedLinkWrong": 1722,
+   "fileChanged": 3681,
+   "seconds": 2.88,
+   "disagreements": [
+    {
+     "file": "crates/ruff_linter/src/rules/pylint/rules/compare_to_empty_string.rs",
+     "function": "message",
+     "lines": [
+      52,
+      58
+     ],
+     "parser": "unchanged",
+     "now": [
+      52,
+      58
+     ],
+     "docanchor": {
+      "path": "case.rs",
+      "lines": [
+       52,
+       58
+      ],
+      "symbol": "CompareToEmptyString.Violation.message",
+      "change": "evidence-changed"
+     }
+    },
+    {
+     "file": "crates/ruff_linter/src/rules/numpy/rules/numpy_2_0_deprecation.rs",
+     "function": "message",
+     "lines": [
+      64,
+      76
+     ],
+     "parser": "unchanged",
+     "now": [
+      65,
+      77
+     ],
+     "docanchor": {
+      "path": "case.rs",
+      "lines": [
+       64,
+       76
+      ],
+      "symbol": "Numpy2Deprecation.Violation.message",
+      "change": "evidence-changed",
+      "newLines": [
+       65,
+       77
+      ]
+     }
+    },
+    {
+     "file": "crates/ruff_linter/src/rules/pylint/rules/repeated_equality_comparison.rs",
+     "function": "merged_membership_test",
+     "lines": [
+      273,
+      295
+     ],
+     "parser": "unchanged",
+     "now": [
+      271,
+      293
+     ],
+     "docanchor": {
+      "path": "case.rs",
+      "lines": [
+       273,
+       295
+      ],
+      "symbol": "merged_membership_test",
+      "change": "evidence-changed",
+      "newLines": [
+       271,
+       293
+      ]
+     }
+    },
+    {
+     "file": "crates/ruff_dev/src/generate_ty_options.rs",
+     "function": "generate_set",
+     "lines": [
+      65,
+      115
+     ],
+     "parser": "unchanged",
+     "now": [
+      66,
+      116
+     ],
+     "docanchor": {
+      "path": "case.rs",
+      "lines": [
+       65,
+       115
+      ],
+      "symbol": "generate_set",
+      "change": "evidence-changed",
+      "newLines": [
+       66,
+       116
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "repository": "laravel/framework",
+   "set": "tuned",
+   "language": "php",
+   "old": "0fc645c6737626a1b1636cd234192b0d78b76569",
+   "new": "49be9fa4207424902560070094aad8e81493caef",
+   "functions": 4007,
+   "unchanged": 3121,
+   "kept": 3121,
+   "placed": 3121,
+   "changed": 839,
+   "detected": 839,
+   "gone": 47,
+   "goneFlagged": 47,
+   "lineLinkWrong": 3588,
+   "unchangedLinkWrong": 2702,
+   "fileChanged": 3844,
+   "seconds": 1.279,
+   "disagreements": []
+  },
+  {
+   "repository": "ktorio/ktor",
+   "set": "tuned",
+   "language": "kotlin",
+   "old": "bef333c8bedc937566e44ec2e2d3fea0f61d69bb",
+   "new": "8e2dd499899f54b6010eca571308ff596c7822b9",
+   "functions": 3769,
+   "unchanged": 2870,
+   "kept": 2868,
+   "placed": 2868,
+   "changed": 632,
+   "detected": 631,
+   "gone": 267,
+   "goneFlagged": 264,
+   "lineLinkWrong": 2444,
+   "unchangedLinkWrong": 1545,
+   "fileChanged": 2871,
+   "seconds": 1.168,
+   "disagreements": [
+    {
+     "file": "ktor-shared/ktor-serialization/ktor-serialization-kotlinx/common/src/io/ktor/serialization/kotlinx/SerializerLookup.kt",
+     "function": "guessSerializer",
+     "lines": [
+      39,
+      56
+     ],
+     "parser": "changed",
+     "now": [
+      79,
+      99
+     ],
+     "docanchor": {
+      "path": "case.kt",
+      "lines": [
+       39,
+       56
+      ],
+      "symbol": "guessSerializer",
+      "change": "evidence-moved",
+      "newLines": [
+       78,
+       99
+      ]
+     }
+    },
+    {
+     "file": "ktor-server/ktor-server-plugins/ktor-server-sessions/jvm/src/io/ktor/server/sessions/SessionSerializerReflection.kt",
+     "function": "assignValue",
+     "lines": [
+      143,
+      196
+     ],
+     "parser": "gone",
+     "now": null,
+     "docanchor": {
+      "path": "case.kt",
+      "lines": [
+       143,
+       196
+      ],
+      "symbol": "SessionSerializerReflection.assignValue",
+      "change": "evidence-moved",
+      "newLines": [
+       141,
+       200
+      ]
+     }
+    },
+    {
+     "file": "ktor-server/ktor-server-plugins/ktor-server-sessions/jvm/src/io/ktor/server/sessions/SessionSerializerReflection.kt",
+     "function": "deserializeValue",
+     "lines": [
+      329,
+      369
+     ],
+     "parser": "gone",
+     "now": null,
+     "docanchor": {
+      "path": "case.kt",
+      "lines": [
+       329,
+       369
+      ],
+      "symbol": "SessionSerializerReflection.deserializeValue",
+      "change": "evidence-moved",
+      "newLines": [
+       339,
+       388
+      ]
+     }
+    },
+    {
+     "file": "ktor-client/ktor-client-darwin-legacy/darwin/src/io/ktor/client/engine/darwin/KtorLegacyNSURLSessionDelegate.kt",
+     "function": "KtorLegacyNSURLSessionDelegate",
+     "lines": [
+      22,
+      24
+     ],
+     "parser": "unchanged",
+     "now": [
+      23,
+      25
+     ],
+     "docanchor": {
+      "path": "case.kt",
+      "lines": [
+       22,
+       24
+      ],
+      "symbol": "KtorLegacyNSURLSessionDelegate",
+      "change": "evidence-changed",
+      "newLines": [
+       22,
+       25
+      ]
+     }
+    },
+    {
+     "file": "ktor-client/ktor-client-webrtc/ios/src/io/ktor/client/webrtc/DataChannel.kt",
+     "function": "dataChannelDidChangeState",
+     "lines": [
+      103,
+      116
+     ],
+     "parser": "unchanged",
+     "now": [
+      111,
+      127
+     ],
+     "docanchor": {
+      "path": "case.kt",
+      "lines": [
+       103,
+       116
+      ],
+      "symbol": "IosWebRtcDataChannel.setupEvents.dataChannelDidChangeState",
+      "change": "symbol-removed"
+     }
+    },
+    {
+     "file": "ktor-shared/ktor-openapi-schema/common/src/io/ktor/openapi/JsonSchema.kt",
+     "function": "serialize",
+     "lines": [
+      103,
+      112
+     ],
+     "parser": "gone",
+     "now": null,
+     "docanchor": {
+      "path": "case.kt",
+      "lines": [
+       103,
+       112
+      ],
+      "symbol": "JsonSchema.SchemaType.Serializer.serialize",
+      "change": "evidence-moved",
+      "newLines": [
+       148,
+       158
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "repository": "apple/swift-nio",
+   "set": "tuned",
+   "language": "swift",
+   "old": "1268babbc1f9f679600dae06fce30c1338a43a71",
+   "new": "6323f1689970aba0c20c5b8c531e610e478c5a05",
+   "functions": 1727,
+   "unchanged": 1549,
+   "kept": 1549,
+   "placed": 1549,
+   "changed": 127,
+   "detected": 127,
+   "gone": 51,
+   "goneFlagged": 51,
+   "lineLinkWrong": 930,
+   "unchangedLinkWrong": 752,
+   "fileChanged": 1138,
+   "seconds": 0.945,
+   "disagreements": []
+  }
+ ]
+}

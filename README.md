@@ -39,7 +39,18 @@ Gemini CLI, OpenCode, and other agents.
 
 ## Results
 
-We made 6,325 single edits to 998 functions in **13 public repositories, one for each of 13 languages**, and asked
+**A year of real commits.** We cited 82,147 functions in **27 popular repositories**, such as React, VS Code, Kubernetes, Django, and Node.js,
+as they stood in December 2025, and checked the citations against December 2026:
+
+| | Docanchor | Plain `#L10-L20` link |
+|---|---:|---:|
+| Unchanged code: still points at the right lines | **62,280 of 62,313** | 28,949 of 62,313 |
+| Changed code: flagged | **14,394 of 14,403** | Never |
+
+The other 9 changed functions were only reformatted. Independent parsers give the expected answers. 13 of the repositories were new to the checker:
+its first run on them, before any fix, got 99.6% of the unchanged functions right. [Benchmarks](docs/benchmarks.md#4-drift-detection-accuracy) has each repository, the bugs that this found, and the limits.
+
+**Controlled edits.** We made 6,325 single edits to 998 functions in **13 public repositories, one for each of 13 languages**, and asked
 whether a page that cites the function is out of date:
 
 | | Docanchor | Comparing the text at the cited lines |
@@ -213,7 +224,7 @@ See the complete [order-service example](examples/order-service/README.md).
 | Your own page kinds and sections | `schema.json`, checked without a model | Not stated | Not stated | Not applicable | Steering file |
 | Moved code or renamed files | Links rewritten automatically | Not stated | Not stated | Tracks moved files, no line links | Not applicable |
 | Always-loaded cost | 180 B, plus ≤ 3 KB map | `AGENTS.md` block, size not stated | About 526 B, plus up to 70 KB per task | About 784 B, plus `CLAUDE.md` sections | MCP tools |
-| Published benchmark | Drift accuracy on public repositories | Claim accuracy and coding tasks | None found | None found | None found |
+| Published benchmark | Drift accuracy on 27 popular repositories and 13 languages | Claim accuracy and coding tasks | None found | None found | None found |
 | Tutor for the human | Questions, tour, quiz, changes | No | No | No | Chat |
 | Runs | Locally, MIT, no telemetry | Local, MIT | Local, MIT | Local, MIT | Hosted |
 
@@ -308,6 +319,7 @@ Use `python3` or `py -3` where needed. Everything except `sync`, `fix-anchors`, 
 - When cited code changes and an identical copy stood elsewhere at the last sync, Docanchor reports a change and
   does not guess. If someone pastes a copy directly beside the code and edits the original in the same change,
   the link can follow the copy, because the result looks the same as new code added next to it.
+- A Python file that the local Python cannot parse is compared as text, so reformatted code in it counts as changed.
 - Known misses: a `#` in YAML block text counts as a comment, and code that only a compiler can read,
   such as macros that hide brackets, falls back to a wider range or to text.
 - Plugin hooks use the handbook at the Git root. In a monorepo with a handbook in a subfolder, start the agent

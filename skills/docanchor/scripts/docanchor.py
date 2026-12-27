@@ -919,7 +919,7 @@ def flowchart_label(body: str, node: str) -> str:
     return " ".join(re.sub(r"[\[\]`*_\\]", " ", text).split())
 
 
-ARROW_NAME = re.compile(r" ?[,&] ?| ?<?(?:-\.+-+|-+>+|-{2,}|={2,}|~{3,})>* ?")  # after spaces are collapsed
+ARROW_NAME = re.compile(r" ?[,&] ?| ?<?(?:[-=.~!]{2,}>*|->+) ?")  # after spaces are collapsed
 SEQUENCE_BLOCKS = ("alt", "opt", "loop", "par", "critical", "break", "rect", "box")
 SEQUENCE_STATEMENT = re.compile(r"^\s*(?:and|else|end|accTitle|accDescr|properties|details)\b|^\s*$", re.I)
 FLOW_EDGE_TEXT = re.compile(r"(?:--|-\.|==)\s[^|]{0,200}?(?=\s(?:--|\.-|==))")
@@ -1741,7 +1741,14 @@ def interpolation_end(text: str, i: int, opener: str = "${") -> int:
     while i < size and waiting:
         char, mode = text[i], waiting[-1]
         if mode == finish:
-            if char == finish:
+            if finish == "}" and char == "/" and text[i + 1:i + 2] in ("/", "*"):
+                close = text.find("\n", i) if text[i + 1] == "/" else text.find("*/", i + 2)
+                if close >= 0:  # A comment can hold a quote or a backtick.
+                    i = close + (1 if text[i + 1] == "/" else 2)
+                    continue
+            if char == "\\":
+                i += 1
+            elif char == finish:
                 waiting.pop()
             elif char == begin:
                 waiting.append(finish)
@@ -2021,7 +2028,7 @@ NOT_CALLABLE = {
 }
 # A statement goes on when a line ends or the next one starts with one of these.
 GOES_ON_AFTER = {
-    "=", "+", "-", "*", "/", "%", "&", "|", "^", "<", ",", ".", "?", ":", "=>", "->", "&&", "||", "(", "[", "!", "~", "::", "??",
+    "=", "+", "-", "*", "/", "%", "&", "|", "^", "<", ",", ".", "?", ":", "=>", "->", "&&", "||", "(", "[", "~", "::", "??",
     "?.", "extends", "implements", "of", "in", "as", "export", "default", "async", "static", "public", "private", "protected",
     "internal", "abstract", "final", "override", "open", "sealed", "data", "suspend", "inline", "declare", "readonly", "function",
     "fun", "func", "def", "class", "interface", "const", "let", "var", "val", "case", "implicit", "lazy", "mutating", "fileprivate",
@@ -2030,6 +2037,10 @@ GOES_ON_BEFORE = {
     ".", ",", "?", ":", "=", "+", "-", "*", "/", "%", "&", "|", "^", "&&", "||", "=>", "->", ")", "]", "{", ";", "::", "?.", "??",
     "extends", "implements", "where", "instanceof", "in", "of", "as", "is", "else", "catch", "finally", "by", "throws", "with",
 }
+
+
+PLATFORM_WORDS = {"if", "elif", "elseif", "else", "endif", "region", "endregion", "pragma", "nullable", "define", "undef",
+                  "warning", "error", "line"}
 
 
 def is_name(token: str) -> bool:
@@ -2094,6 +2105,8 @@ class Symbols:
                 i = self.pairs[i + 1] + 1
             elif value == "#" and self.value(i + 1) == "!" and self.value(i + 2) == "[" and i + 2 in self.pairs:
                 i = self.pairs[i + 2] + 1
+            elif value == "#" and i > start and self.suffix in C_FAMILY | {".cs", ".swift"} and self.value(i + 1) in PLATFORM_WORDS:
+                i = self.directive(i, stop)  # `#if` between an attribute and its declaration
             elif value == "[" and i in self.pairs and self.suffix in C_FAMILY | {".cs"}:
                 i = self.pairs[i] + 1
             elif value == "template" and self.value(i + 1) == "<" and self.angle(i + 1, stop) > i + 1:
@@ -2115,6 +2128,10 @@ class Symbols:
         """End of the statement that starts at start, and the index of its body brace."""
         i, body, assigned = start, None, False
         lead = self.annotations(start, stop)
+        # `import a.b.*` ends with its line: the star is not a multiplication.
+        header = self.value(lead) in ("import", "package") and self.suffix in NEWLINE_ENDS - JS_FAMILY
+        # In `fn f() -> impl Iterator<Item = u8> {`, the "=" does not assign.
+        plain = self.suffix == ".rs" and any(self.value(k) == "fn" for k in range(lead, min(stop, lead + 9)))
         while i < stop:
             value = self.value(i)
             if value == ";":
@@ -2123,7 +2140,8 @@ class Symbols:
                 return max(i, start + 1), body
             if value == "," and context == "object" and self.value(lead) not in VALUE_WORDS:
                 return i + 1, body
-            if value == "=" and i >= lead and not (self.suffix == ".rs" and self.value(lead) == "impl"):
+            if value == "=" and i >= lead and not plain and "operator" not in (self.value(i - 1), self.value(i - 2), self.value(i - 3)) and not (
+                    self.suffix == ".rs" and self.value(lead) == "impl"):
                 assigned = True
             if value in ("(", "[", "{") and i in self.pairs:
                 close = self.pairs[i]
@@ -2133,6 +2151,8 @@ class Symbols:
                     if following == ";":
                         return min(close + 2, stop), body
                     same_line = close + 1 < stop and self.tokens[close + 1][1] == self.tokens[close][1]
+                    if following == "[" and not same_line and self.suffix in C_FAMILY | {".cs"}:
+                        return close + 1, body  # the attributes of the next declaration
                     if not assigned and not (following in ("{", ",", "|", "&", "[", ">") and context != "object") and not (
                             self.suffix in C_FAMILY and same_line and (is_name(following) or following == "*")):
                         return close + 1, body
@@ -2141,7 +2161,10 @@ class Symbols:
                 i += 1
             if (self.suffix in NEWLINE_ENDS and i > lead and lead < i < stop
                     and self.tokens[i][1] > self.tokens[i - 1][1]
-                    and self.value(i - 1) not in GOES_ON_AFTER and self.value(i) not in GOES_ON_BEFORE):
+                    and (header or (self.value(i) not in GOES_ON_BEFORE and (
+                        self.value(i - 1) not in GOES_ON_AFTER
+                        # `val a: String?` ends there; only JavaScript breaks a line after `?`.
+                        or (self.value(i - 1) == "?" and self.suffix not in JS_FAMILY))))):
                 return i, body
         return stop, body
 
@@ -2154,7 +2177,8 @@ class Symbols:
             if value in (";", ",", "}", ")", "]"):
                 i += 1
                 continue
-            if value == "#" and self.suffix in C_FAMILY:
+            if value == "#" and (self.suffix in C_FAMILY or (
+                    self.suffix in {".cs", ".swift"} and self.value(i + 1) in PLATFORM_WORDS)):
                 end = self.directive(i, stop)
                 if self.value(i + 1) == "define" and end > i + 2:
                     self.add(prefix + self.value(i + 2), i, end, i, public)
@@ -2204,6 +2228,9 @@ class Symbols:
         i = start
         while i < limit:
             value, following = self.value(i), self.value(i + 1)
+            if value == "pub" and following == "(" and i + 1 in self.pairs and self.suffix == ".rs":
+                i = self.pairs[i + 1] + 1
+                continue
             if value == "=" or value in ("return", "throw", "if", "for", "while", "switch", "case", "await", "new", "else", "do", "try"):
                 break
             if value == "impl" and self.suffix == ".rs":
@@ -2251,6 +2278,14 @@ class Symbols:
                     if is_name(self.value(j)) and (context in ("top", "type") or body is not None or self.has_arrow(j, stop)):
                         return "value", self.value(j)
                     return "other", None
+            if value == "operator" and context != "body" and self.suffix in C_FAMILY | {".cs"}:
+                j = i + (3 if following == "(" and self.value(i + 2) == ")" else 1)
+                while j < limit and j < i + 6 and self.value(j) != "(":
+                    j += 1
+                if self.value(j) == "(" and j in self.pairs:
+                    if (body is not None and body > self.pairs[j]) or context == "type":
+                        return "function", self.callable_name(i) + "".join(self.value(k) for k in range(i + 1, j))
+                    return "other", None
             if (is_name(value) and context != "body") or (is_name(value) and self.suffix in JS_FAMILY and context == "body"):
                 j = self.angle(i + 1, stop) if following == "<" else i + 1
                 if self.value(j) == "(" and j in self.pairs and value not in NOT_CALLABLE:
@@ -2271,6 +2306,9 @@ class Symbols:
                     while self.value(at) == "[" and at in self.pairs:
                         at = self.pairs[at] + 1
                     typed = self.value(at)
+                    if typed == "?" and self.suffix in {".cs", ".dart"} and is_name(self.value(at + 1)):
+                        i = at + 1  # `Image? Load(...)`: the type comes first.
+                        continue
                     if (typed == "=" and i > start) or (context == "type" and typed in ("=", ";", ":", "?", "!")):
                         return "value", value
                     if context == "type" and self.suffix == ".cs" and typed == "{" and i > start:
@@ -2309,6 +2347,11 @@ class Symbols:
             i = self.angle(i, stop)
         while self.value(i) in ("*", "&"):
             i += 1
+        if self.suffix == ".swift" and self.value(i) and not is_name(self.value(i)):
+            j = i
+            while j < min(stop, i + 4) and self.value(j) not in ("(", "") and not (j > i and self.value(j) == "<" and self.angle(j, stop) > j):
+                j += 1
+            return "".join(self.value(k) for k in range(i, j)) or None
         name = None
         while i < stop:  # Kotlin: fun <T> List<T>.name(
             if not is_name(self.value(i)):
@@ -2336,7 +2379,7 @@ class Symbols:
                 i = self.angle(i, stop)
                 continue
             elif is_name(value) and value not in ("dyn", "mut", "const", "unsafe"):
-                last = value
+                last = "&" + value if self.value(i - 1) == "&" else value
             i += 1
         names.append(last)
         return ".".join(name for name in reversed(names) if name) or None
@@ -2739,6 +2782,9 @@ def locate_span(units, record: dict, expected: int) -> list[int] | None:
             chosen = close[0]
         elif at and len(starts) == 1:
             chosen = at[0]
+        elif len(starts) == 1 and size > 1 and units[starts[0]][1].startswith("def ") \
+                and only_definition(units, units[starts[0]][0], units[starts[0]][0]):
+            chosen = starts[0]
         elif size > (SHORT_LINES if len(units[0]) == 3 else SHORT_TOKENS):
             nearest = min(close or starts, key=lambda i: abs(units[i][0] - lead - expected))
             chosen = nearest if close or left_its_place(units, near, nearest) else None
@@ -2749,6 +2795,20 @@ def locate_span(units, record: dict, expected: int) -> list[int] | None:
     if chosen is None:
         return None
     return [max(1, units[chosen][0] - lead), units[chosen + size - 1][0] + record["spanPad"][1]]
+
+
+def only_definition(units, first: int, last: int) -> bool:
+    """True when the file has one definition with this header, so its text cannot be a copy."""
+    header = next((unit[1] for unit in units if first <= unit[0] <= last and unit[1].startswith(("def ", "async def ", "class "))), None)
+    return header is not None and sum(unit[1] == header for unit in units) == 1
+
+
+def stands_alone(units, start: int, size: int) -> bool:
+    """False when a decorator now stands above this definition, or its body now goes on below."""
+    indent = units[start][2]
+    above, below = units[start - 1:start], units[start + size:start + size + 1]
+    return (not (above and above[0][2] == indent and above[0][1].startswith(("@", ")", "]", "}")))
+            and not (below and below[0][2] > indent))
 
 
 def fingerprint_anchor(root: Path, path: str, first: int, last: int) -> dict:
@@ -2792,6 +2852,12 @@ def fingerprint_anchor(root: Path, path: str, first: int, last: int) -> dict:
             # A narrower range also records its own content, so an edit elsewhere in the same
             # function does not flag this citation.
             record.update(span_record([u for u in units if start <= u[0] <= end], first, last))
+        if units and len(units[0]) == 3 and not record.get("span"):
+            # The same code as text, for when this Python cannot parse the file: it has a syntax error
+            # in the middle of an edit, or it needs a newer Python than the one that runs the checker.
+            plain = span_record(units, first, last)
+            if plain and "copies" not in plain and only_definition(units, first, last):
+                record["text"] = [plain["span"], plain["spanHead"], plain["spanSize"], *plain["spanPad"]]
         return record
     # No single declaration holds the range: module-level code, several functions, or a file
     # without symbol support. Its content is the fingerprint, wherever it moves.
@@ -2816,7 +2882,16 @@ def check_anchor(root: Path, record: dict) -> dict | None:
         base["symbol"] = record["symbol"]
         symbols = code_symbols(path, text)
         if symbols is None:
-            return dict(base, change="evidence-changed")
+            units, plain, found = source_units(path, text), record.get("text"), None
+            if record.get("span"):
+                found = locate_span(units, record, first)
+            elif plain:
+                starts = run_starts(units, plain[2], plain[0], plain[1])
+                if len(starts) == 1:
+                    at, to = units[starts[0]][0], units[starts[0] + plain[2] - 1][0]
+                    if only_definition(units, at, to) and stands_alone(units, starts[0], plain[2]):
+                        found = [max(1, at - plain[3]), to + plain[4]]
+            return moved(found) if found else dict(base, change="evidence-changed")
         match = [s for s in symbols if s[0] == record["symbol"]]
         old_start, old_end = record["symbolLines"]
         if not match:
@@ -2970,6 +3045,9 @@ def usable_anchor(anchor) -> bool:
                     if current else numbers([anchor.get("spanLines") or 0], 1, 0) and (
                         not anchor.get("spanPad") or numbers(anchor["spanPad"], 2, 0))))
                 and all(not anchor.get(key) or (isinstance(anchor[key], list) and len(anchor[key]) == 2) for key in ("near", "around"))
+                and (not anchor.get("text") or (
+                    len(anchor["text"]) == 5 and all(isinstance(value, str) for value in anchor["text"][:2])
+                    and numbers(anchor["text"][2:3], 1) and numbers(anchor["text"][3:], 2, -sys.maxsize)))
                 and (not anchor.get("named") or (numbers(anchor["named"], 2, 0) and anchor["named"][1] < anchor["named"][0]))
                 and type(anchor.get("twins", 1)) is int)
     except (DocanchorError, KeyError, TypeError):

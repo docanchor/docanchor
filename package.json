@@ -1,6 +1,6 @@
 {
   "name": "docanchor-development",
-  "version": "0.7.0",
+  "version": "0.8.0-beta.1",
   "private": true,
   "description": "Development-only diagram and portable skill validation.",
   "scripts": {

@@ -11,6 +11,16 @@
   code. When that code changes, `status` and `brief` name the part of the diagram.
 - `check` reports common text that Mermaid cannot draw (`diagram-syntax`) and evidence for a part that the diagram does
   not have (`diagram-evidence`).
+- `tools/history_benchmark.py`: a drift benchmark on a year of real commits in 27 popular repositories.
+
+### Fixed
+
+- A Python file that the local Python cannot parse, because of a syntax error in the middle of an edit or a newer syntax,
+  no longer marks every page that cites it. The cited code is compared as text.
+- Declarations that the reader named or ended wrongly: C++ and C# operators, Rust `pub(crate)` functions and functions
+  that return `impl Iterator<Item = ...>`, C# methods with a nullable result or behind `#if`, Kotlin and Swift code after
+  an `import` or a nullable property, and TypeScript after a comment inside a template literal.
+- A Ruby method whose neighbors both changed is followed when it is the only one with its header.
 
 ## 0.7.0 - 2026-12-27
 

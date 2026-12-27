@@ -45,6 +45,30 @@ EDITS = [
     ("c macro continuation", "a.h", "#define LIMIT(x) \\\n    ((x) > 10 ? \\\n     10 : (x))\n", (1, 3), "10 :", "11 :", "changed"),
     ("moved to the end of a block in js", "a.js", "function f(a) {\n  if (a) {\n    g();\n  }\n}\n", (1, 5), "    g();\n  }", "  }\n  g();", "changed"),
     ("return value on its own line in js", "a.js", "function f(a) {\n  return a;\n}\n", (1, 3), "return a", "return\n  a", "changed"),
+    ("kotlin function after a wildcard import", "a.kt", "import a.b.C\n\nfun f(x: Int): Int {\n    return x\n}\n", (3, 5), "a.b.C", "a.b.*", "kept"),
+    ("scala import above a function", "a.scala", "import a.b._\n\ndef f(x: Int): Int = {\n  x\n}\n", (3, 5), "a.b._", "a.c.*", "kept"),
+    ("c++ comparison operators", "a.h", "struct K {\n  friend bool operator!=(K a, K b) {\n    return !(a == b);\n  }\n  friend bool operator<(K a, K b) {\n    return a.v < b.v;\n  }\n};\n", (5, 7), "  friend bool operator!=(K a, K b) {\n    return !(a == b);\n  }\n", "", "kept"),
+    ("c++ comparison operator changed", "a.h", "struct K {\n  bool operator!=(K b) {\n    return v != b.v;\n  }\n  bool operator<(K b) {\n    return v < b.v;\n  }\n};\n", (5, 7), "v < b.v", "v <= b.v", "changed"),
+    ("c++ call operator", "a.cpp", "struct K {\n  int operator()(int a) { return a; }\n  int operator[](int a) {\n    return a + 1;\n  }\n};\n", (3, 5), "int operator()(int a) { return a; }", "int size() { return 1; }", "kept"),
+    ("c# operator", "A.cs", "class K {\n  public static bool operator ==(K a, K b) {\n    return a.V == b.V;\n  }\n  public static bool operator !=(K a, K b) {\n    return a.V != b.V;\n  }\n}\n", (5, 7), "a.V == b.V", "a.W == b.W", "kept"),
+    ("swift operator", "a.swift", "extension K {\n  static func == (a: K, b: K) -> Bool {\n    return a.v == b.v\n  }\n  static func < (a: K, b: K) -> Bool {\n    return a.v < b.v\n  }\n}\n", (5, 7), "a.v == b.v", "a.w == b.w", "kept"),
+    ("c# method before a method with attributes", "A.cs", "class K {\n  int A() {\n    return 1;\n  }\n\n  [HttpGet]\n  int B() {\n    return 2;\n  }\n}\n", (2, 4), "return 2", "return 3", "kept"),
+    ("rust function that returns an iterator", "a.rs", "fn a() -> impl Iterator<Item = u8> {\n    x(1)\n}\n\nfn b() -> u8 {\n    2\n}\n", (1, 3), "    2", "    3", "kept"),
+    ("rust functions with limited visibility", "a.rs", "impl K {\n    pub(crate) fn a(&self) -> u8 {\n        1\n    }\n    pub(crate) fn b(&self) -> u8 {\n        2\n    }\n}\n", (5, 7), "        1", "        1 + self.x", "kept"),
+    ("rust function with limited visibility changed", "a.rs", "impl K {\n    pub(crate) fn a(&self) -> u8 {\n        1\n    }\n    pub(crate) fn b(&self) -> u8 {\n        2\n    }\n}\n", (5, 7), "        2", "        3", "changed"),
+    ("c++ assignment operator", "a.cpp", "K& K::operator=(K&& o) {\n  v = o.v;\n  return *this;\n}\n\nint f() {\n  return 1;\n}\n", (1, 4), "return 1", "return 2", "kept"),
+    ("c++ compound operator", "a.h", "struct K {\n  K& operator|=(int o) {\n    v |= o;\n    return *this;\n  }\n  void swap(K& o) {\n    std::swap(v, o.v);\n  }\n};\n", (6, 8), "v |= o", "v ^= o", "kept"),
+    ("kotlin nullable property above a function", "a.kt", "class K {\n    var a: String?\n    fun f(): Int {\n        return 1\n    }\n}\n", (3, 5), "var a: String?", "var b: Int?", "kept"),
+    ("kotlin assertion above a function", "a.kt", "class K {\n    val a = b()!!\n    fun f(): Int {\n        return 1\n    }\n}\n", (3, 5), "b()!!", "c()!!", "kept"),
+    ("ruby method with new neighbors", "a.rb", "class A\n  x 1\n  def limit(a)\n    a + 30\n  end\n  y 2\nend\n", (3, 5), "class A\n  x 1\n  def limit(a)\n    a + 30\n  end\n  y 2\n", "class A\n  z 1\n  w 1\n  def limit(a)\n    a + 30\n  end\n  v 2\n", "kept"),
+    ("ruby method copied before its edit", "a.rb", "class A\n  x 1\n  def limit(a)\n    a + 30\n  end\n  y 2\nend\n", (3, 5), "  x 1\n  def limit(a)\n    a + 30\n  end\n  y 2\nend\n", "  z 1\n  def limit(a)\n    a + 99\n  end\n  v 2\nend\nclass B\n  p 1\n  def limit(a)\n    a + 30\n  end\n  q 1\nend\n", "changed"),
+    ("c# method with a nullable result changed", "A.cs", "class K {\n  Image? A() {\n    return 1;\n  }\n  Image? B() {\n    return 2;\n  }\n}\n", (5, 7), "return 2", "return 3", "changed"),
+    ("python function in a file that breaks later", "a.py", "def f(a):\n    return a + 1\n\n\ndef g(a):\n    return a\n", (1, 2), "def g(a):", "def g(a:", "kept"),
+    ("python function moves in a broken file", "a.py", "import x\n\n\ndef f(a):\n    return a + 1\n\n\ndef g(a):\n    return a\n", (4, 5), "import x\n\n\ndef f(a):\n    return a + 1\n\n\ndef g(a):", "import x\nimport y\n\n\ndef f(a):\n    return a + 1\n\n\ndef g(a:", "kept"),
+    ("python function changes in a broken file", "a.py", "def f(a):\n    return a + 1\n\n\ndef g(a):\n    return a\n", (1, 2), "a + 1\n\n\ndef g(a):", "a + 2\n\n\ndef g(a:", "changed"),
+    ("python method copied in a broken file", "a.py", "class A:\n    def f(self):\n        return 1\n\n\nclass B:\n    pass\n", (2, 3), "        return 1\n\n\nclass B:\n    pass\n", "        return 2\n\n\nclass B(:\n    def f(self):\n        return 1\n", "changed"),
+    ("python decorator added in a broken file", "a.py", "def f(a):\n    return a + 1\n\n\ndef g(a):\n    return a\n", (1, 2), "def f(a):\n    return a + 1\n\n\ndef g(a):", "@cache\ndef f(a):\n    return a + 1\n\n\ndef g(a:", "changed"),
+    ("python body extended in a broken file", "a.py", "def f(a):\n    a = a + 1\n\n\ndef g(a):\n    return a\n", (1, 2), "    a = a + 1\n\n\ndef g(a):", "    a = a + 1\n    save(a)\n\n\ndef g(a:", "changed"),
     # Twins: the other copy must never stand in for the cited one.
     ("rust impl twin", "a.rs", "impl Display for A {\n    fn fmt(&self) -> R {\n        w(\"x\")\n    }\n}\n\nimpl Display for B {\n    fn fmt(&self) -> R {\n        w(\"x\")\n    }\n}\n", (2, 4), '"x"', '"y"', "changed"),
     ("yaml twin line", "c.yml", "dev:\n  retries: 3\n  host: a\nprod:\n  retries: 3\n  host: b\n", (2, 2), "retries: 3", "retries: 9", "changed"),
@@ -97,6 +121,26 @@ SYMBOLS = [
 
 
 class LanguageTests(Fixture):
+    def test_declaration_names(self):
+        """The names a person would give, in code that once confused the reader."""
+        cases = {
+            "comment in a template": ("a.ts", "class K {\n  a() {\n    return [`${f(\n      // the route's name\n      'b'\n    )}`];\n  }\n  b() {\n    return 'x'; // it's `${1}`\n  }\n}\n",
+                                      {"K": (1, 11), "K.a": (2, 7), "K.b": (8, 10)}),
+            "platform block": ("A.cs", "class K {\n  void A() { }\n#if NET6\n  int B() {\n    return 2;\n  }\n#endif\n}\n", {"K": (1, 8), "K.A": (2, 2), "K.B": (4, 6)}),
+            "platform block after an attribute": ("A.cs", "[A]\n#if NET6\n[B]\n#endif\nclass K {\n  int B() {\n    return 2;\n  }\n}\n", {"K": (1, 9), "K.B": (6, 8)}),
+            "swift platform block": ("a.swift", "#if os(Linux)\nfunc a() -> Int {\n    return 1\n}\n#endif\n", {"a": (2, 4)}),
+            "nullable result": ("A.cs", "class K {\n  Image? A() {\n    return 1;\n  }\n}\n", {"K": (1, 5), "K.A": (2, 4)}),
+            "wildcard import": ("a.kt", "import a.b.*\n\nfun f(): Int {\n    return 1\n}\n", {"f": (3, 5)}),
+            "nullable property": ("a.kt", "class K {\n    var a: String?\n    fun f(): Int {\n        return 1\n    }\n}\n", {"K": (1, 6), "K.a": (2, 2), "K.f": (3, 5)}),
+            "operators": ("a.h", "struct K {\n  bool operator==(K b) { return v == b.v; }\n  bool operator<(K b) { return v < b.v; }\n  int operator()(int a) { return a; }\n};\n",
+                          {"K": (1, 5), "K.operator==": (2, 2), "K.operator<": (3, 3), "K.operator()": (4, 4)}),
+            "limited visibility": ("a.rs", "pub(crate) fn a() -> u8 {\n    1\n}\n", {"a": (1, 3)}),
+            "iterator result": ("a.rs", "fn a() -> impl Iterator<Item = u8> {\n    x(1)\n}\nfn b() {}\n", {"a": (1, 3), "b": (4, 4)}),
+        }
+        for name, (path, text, expected) in cases.items():
+            with self.subTest(name):
+                self.assertEqual({s[0]: (s[1], s[2]) for s in docanchor.code_symbols(path, text)}, expected)
+
     def test_edits_in_every_language(self):
         for name, file, source, lines, old, new, expected in EDITS:
             with self.subTest(name):

@@ -44,7 +44,8 @@ and linked files, plus the sync time and commit. Each cited line range also has 
 fingerprint: a hash of the enclosing function or class (Python syntax tree, or C-family tokens without
 comments), plus a hash of the range's own content when the range is not exactly that symbol.
 A range that no single symbol holds has only the hash of its content. Short hashes of the code
-just before and after tell a citation from its copies. Records from 0.6.0 and earlier are
+just before and after tell a citation from its copies. A whole Python function also keeps
+a fingerprint of its text, for when the local Python cannot parse the file. Records from 0.6.0 and earlier are
 compared with the old reader until the next `sync` of a fresh page upgrades them. Whole-file links to code also record a short hash of each
 of the file's declared names, and a page also follows Git-reported file renames. It holds no file content.
 The checker uses no network API and sends no telemetry.

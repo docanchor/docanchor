@@ -91,6 +91,8 @@ def synthetic(root: Path, files: int, pages: int):
         })
     (docs / "map.json").write_text(json.dumps({"version": 1, "pages": entries}), encoding="utf-8")
     git(root, "init", "-q")
+    git(root, "config", "maintenance.auto", "false")  # A background repack would disturb the times and the cleanup.
+    git(root, "config", "gc.auto", "0")
     git(root, "add", ".")
     git(root, "-c", "user.name=bench", "-c", "user.email=bench@example.invalid", "commit", "-qm", "init")
 

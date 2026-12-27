@@ -111,7 +111,7 @@ See the [installation guide](docs/installation.md) for global installs, updates,
 # .pre-commit-config.yaml
 repos:
   - repo: https://github.com/docanchor/docanchor
-    rev: v0.7.0
+    rev: v0.8.0
     hooks:
       - id: docanchor   # one gate: fix moved links, check structure, stop when cited code changed
 ```
@@ -120,7 +120,7 @@ repos:
 
 ```yaml
 - uses: actions/checkout@v7
-- uses: docanchor/docanchor@v0.7.0
+- uses: docanchor/docanchor@v0.8.0
   with:
     fail-on: stale   # or review, or none to only annotate
 ```

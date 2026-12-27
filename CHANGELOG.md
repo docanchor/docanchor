@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.8.0 - 2026-12-27
+
+This release also contains 0.7.0, which was not published on its own. It fixes a security problem in 0.6.0: see 0.7.0 below.
+
 ### Added
 
 - `export` writes the handbook as a wiki for MkDocs or Zensical, Sphinx, or any tool that reads Markdown. Each page
@@ -25,10 +29,9 @@
 - JavaScript and TypeScript after a template literal with `//` or `/*` in a regular expression: an edit to a later string
   was missed.
 
-After you upgrade from 0.7.0, a page that cites one of these declarations can be marked once, although its code did not
-change. Check it and run `sync`.
-
 ## 0.7.0 - 2026-12-27
+
+Published as part of 0.8.0.
 
 ### Added
 

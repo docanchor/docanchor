@@ -80,7 +80,7 @@ Add Docanchor to `.pre-commit-config.yaml`:
 ```yaml
 repos:
   - repo: https://github.com/docanchor/docanchor
-    rev: v0.7.0
+    rev: v0.8.0
     hooks:
       - id: docanchor-check
       - id: docanchor-stale
@@ -126,7 +126,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: docanchor/docanchor@v0.7.0
+      - uses: docanchor/docanchor@v0.8.0
         with:
           fail-on: stale    # stale, review, or none
           strict: "false"   # "true" also fails on warnings, such as a missing schema section

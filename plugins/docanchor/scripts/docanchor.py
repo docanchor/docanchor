@@ -691,9 +691,11 @@ def near_symbol(root: Path, location: Path, fragment: str) -> str | None:
 
 
 def mermaid_type(body: str) -> str | None:
+    directive = False
     for line in body.splitlines():
         stripped = line.strip()
-        if not stripped or stripped.startswith("%%"):
+        if directive or not stripped or stripped.startswith("%%"):
+            directive = (directive or stripped.startswith("%%{")) and "}%%" not in stripped
             continue
         if stripped == "---":
             return "frontmatter"
@@ -881,8 +883,8 @@ FLOW_WORDS = {"subgraph", "end", "direction", "classdef", "class", "style", "lin
 
 def sequence_messages(body: str) -> int:
     """Numbered messages in a Mermaid sequence diagram (what `autonumber` counts)."""
-    return sum(1 for line in body.splitlines()
-               if not SEQUENCE_KEYWORDS.match(line) and SEQUENCE_ARROW.search(line))
+    return sum(1 for line in body.splitlines() for piece in re.sub(r"#\w+;", "", line).split(";")
+               if not SEQUENCE_KEYWORDS.match(piece) and SEQUENCE_ARROW.search(piece))
 
 
 def flowchart_nodes(body: str) -> int:
@@ -917,7 +919,7 @@ def flowchart_label(body: str, node: str) -> str:
     return " ".join(re.sub(r"[\[\]`*_\\]", " ", text).split())
 
 
-ARROW_NAME = re.compile(r"\s*,\s*|\s*<?(?:-\.+-+|-+>+|-{2,}|={2,}|~{3,})>*\s*")
+ARROW_NAME = re.compile(r" ?[,&] ?| ?<?(?:-\.+-+|-+>+|-{2,}|={2,}|~{3,})>* ?")  # after spaces are collapsed
 SEQUENCE_BLOCKS = ("alt", "opt", "loop", "par", "critical", "break", "rect", "box")
 SEQUENCE_STATEMENT = re.compile(r"^\s*(?:and|else|end|accTitle|accDescr|properties|details)\b|^\s*$", re.I)
 FLOW_EDGE_TEXT = re.compile(r"(?:--|-\.|==)\s[^|]{0,200}?(?=\s(?:--|\.-|==))")
@@ -927,7 +929,7 @@ LABEL_START = re.compile(r"(?<![\w-])[^\W\d][\w-]*(\[(?![\[(/\\])|\((?![\[(])|\{
 def diagram_code(body: str) -> str:
     """The statements of a Mermaid block. Front matter, comments, and long descriptions become
     empty lines, so line numbers stay."""
-    lines, matter, described = [], None, False
+    lines, matter, described, directive = [], None, False, False
     for line in body.split("\n"):
         text = line.strip()
         if matter is None and text:
@@ -935,11 +937,14 @@ def diagram_code(body: str) -> str:
             if matter:
                 lines.append("")
                 continue
-        if matter or described or text.startswith("%%"):
+        if matter or described or directive or text.startswith("%%"):
+            directive = not matter and not described and (directive or text.startswith("%%{")) and "}%%" not in text
             matter, described = matter and text != "---", described and "}" not in text
             lines.append("")
         elif re.match(r"accDescr\s*\{", text):
             described = "}" not in text
+            lines.append("")
+        elif re.match(r"acc(?:Title|Descr)\s*:", text):
             lines.append("")
         else:
             lines.append(line)
@@ -964,9 +969,10 @@ def diagram_problems(body: str, first: int) -> list[tuple[int, str, str]]:
     kind = mermaid_type(code)
     flow, sequence = kind in {"flowchart", "graph"}, kind == "sequenceDiagram"
     messages = sequence_messages(code) if sequence else 0
-    unquoted = re.sub(r'"[^"]*"', '""', code) if flow else code
+    # A quoted label becomes "", so its text cannot look like syntax. It can span lines.
+    unquoted = re.sub(r'"[^"]*"', lambda match: '""' + "\n" * match[0].count("\n"), code) if flow else code
     for number, name, _ in diagram_evidence(body, first):
-        for part in filter(None, ARROW_NAME.split(name)):
+        for part in filter(None, ARROW_NAME.split(" ".join(name.split()))):
             if sequence and part.isdecimal():
                 known = 0 < int(part) <= messages
             else:
@@ -975,21 +981,19 @@ def diagram_problems(body: str, first: int) -> list[tuple[int, str, str]]:
                 problems.append((number, "diagram-evidence", f"The diagram has no '{part}'. Name a node ID, an arrow "
                                  "(A -> B), or a message number, or remove this evidence line."))
     opened = 0
-    for number, line in enumerate(code.split("\n") if flow or sequence else (), first):
+    for number, line in enumerate(unquoted.split("\n") if flow or sequence else (), first):
         if len(line) > 1000:
             return problems  # generated text: leave it to the renderer
         if sequence:
-            if re.match(r"\s*acc(?:Title|Descr)\b", line):
-                continue
             pieces = re.sub(r"#\w+;", "", line).split("%%")[0].split(";")
             opened += sum(piece.split()[:1] != [] and piece.split()[0] in SEQUENCE_BLOCKS and not SEQUENCE_ARROW.search(piece)
-                          for piece in pieces) - sum(piece.split() == ["end"] for piece in pieces)
-            if any(not (SEQUENCE_ARROW.search(piece) or SEQUENCE_KEYWORDS.match(piece) or SEQUENCE_STATEMENT.match(piece))
+                          for piece in pieces) - sum(piece.split() in (["end"], ["END"], ["End"]) for piece in pieces)
+            # After a plain "#", Mermaid reads a comment.
+            if "#" not in pieces[0] and any(not (re.search(r"-.*:", piece) or SEQUENCE_ARROW.search(piece) or SEQUENCE_KEYWORDS.match(piece) or SEQUENCE_STATEMENT.match(piece))
                    for piece in pieces[1:]):
                 problems.append((number, "diagram-syntax", "A semicolon ends a Mermaid statement. Use a comma, or #59; in the text."))
             continue
-        # A quoted label becomes "", so its text cannot look like syntax.
-        line = re.sub(r"@\{[^{}]*\}", "", re.sub(r'"[^"]*"', '""', line))
+        line = re.sub(r"@\{[^{}]*\}", "", line)
         edge = re.search(r'[->.=xo]\s*\|\s*([^|"\s][^|"]{0,200}?[()\[\]{}][^|"]*)\|', line)
         mixed = re.search(r'[\w-][\[({]\s*([^\s"\[\](){}|/\\>][^"\[\](){}|]*"")', line)
         if edge or mixed:

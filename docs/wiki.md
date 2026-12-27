@@ -28,7 +28,7 @@ Docusaurus and VitePress read Markdown too, but they treat some plain text as co
   note is about its evidence.
 - **Links to code.** Links from a page to a project file open the file at the exported commit on GitHub, GitLab, or Bitbucket. The address comes from
   the `origin` remote, without any user name or token in it. For another host, use
-  `--source-url 'https://host/team/app/blob/{commit}/{path}'`. Without an address, these links become plain text.
+  `--source-url 'https://host/team/app/blob/{commit}/{path}'`. Without an address, these links open nothing.
 - **Diagrams that show their evidence.** In a flowchart, a box with an [evidence line](#tie-a-diagram-to-its-code) opens its
   code. A box whose code changed gets a dashed outline.
 - **Navigation** from the page kinds in `map.json` or your `schema.json`.

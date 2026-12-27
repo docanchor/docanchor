@@ -133,7 +133,7 @@ class Exporter:
             }
         self.titles: dict[str, str] = {}
         self.assets: dict[str, Path] = {}
-        self.unlinked = 0
+        self.unlinked = self.dead = 0
 
     def code_link(self, label: str, relative: str, fragment: str = "") -> str:
         url = self.source.url(relative, fragment)
@@ -161,19 +161,26 @@ class Exporter:
         definition = self.core.LINK_DEFINITION.match(line)
         if definition:
             found.append((definition.span(1), True))
+        limit = len(line)
         for (start, end), markdown in sorted(found, reverse=True):
-            if any(first < start and end < last for first, last in code):
+            if end > limit or any(first < start and end < last for first, last in code):
                 continue
-            target = self.new_target(page, line[start:end].strip("<>"))
+            limit = start
+            old = line[start:end].strip("<>")
+            target = self.new_target(page, old)
+            if target is None:
+                if self.core.resolve_link(self.root, page["_file"], old)[2]:
+                    self.dead += 1
+                else:
+                    self.unlinked += 1
             if target is None and start in whole:
                 # No address: keep the words and drop the link.
                 match = whole[start]
-                self.unlinked += 1
                 start, end = match.span()
+                limit = start
                 line = line[:start] + match[0][match[0].index("[") + 1:match[0].index("](")] + line[end:]
                 continue
             if target is None:
-                self.unlinked += 1
                 target = "#"
             line = line[:start] + (f"<{target}>" if markdown and re.search(r"[\s()]", target) else target) + line[end:]
         return line
@@ -459,7 +466,9 @@ def export(core, root: Path, config: dict, form: str, out: Path, template: str |
     if exporter.missing:
         limits.append(f"Left out {len(exporter.missing)} mapped page(s) with no file, such as {exporter.missing[0]}. Run check.")
     if exporter.unlinked:
-        limits.append(f"{exporter.unlinked} link(s) to source became plain text, because no Git remote names a web address. Use --source-url.")
+        limits.append(f"{exporter.unlinked} link(s) to source have no address in the export, because no Git remote names a web address. Use --source-url.")
+    if exporter.dead:
+        limits.append(f"{exporter.dead} broken link(s) in the handbook lost their address. Run check.")
     if exporter.source.template and core.in_git(root) and core.worktree_changes(root):
         limits.append("The project has uncommitted changes. Source links open the last commit, so some lines can differ.")
     shown = out.relative_to(root).as_posix() if out.is_relative_to(root) else str(out)

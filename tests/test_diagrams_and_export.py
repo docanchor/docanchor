@@ -26,6 +26,10 @@ GOOD = [
     "flowchart LR\n subgraph X; A-->B; end",
     "sequenceDiagram\n A->>B: x;B->>A: y",
     "sequenceDiagram\n A->>B: x; %% c",
+    'flowchart LR\n A["`Handler\n run(args[0])\n subgraph y\n end --> y`"] --> B',
+    "flowchart LR\n accTitle: f(x(y))\n accDescr: Calls run(args[0])\n A --> B",
+    "sequenceDiagram\n loop x\n A->>B: y\n END",
+    "sequenceDiagram\n A->>B: x # y; z",
     "sequenceDiagram\n accTitle: a; b\n A->>B: x",
     "sequenceDiagram\n loop x; A->>B: y\n end;",
     "sequenceDiagram\n accDescr {\n loop over it\n }\n A->>B: x",
@@ -90,6 +94,8 @@ class DiagramTests(Fixture):
             self.assertEqual(codes(f"flowchart LR\n subgraph Shop\n A --> {name}\n end\n %% [{name}](a.py)"), [], name)
         self.assertEqual(codes('flowchart LR\n A["Old name"] --> B\n %% [Old](a.py)'), ["diagram-evidence"])
         self.assertEqual(codes("---\ntitle: x\n---\nsequenceDiagram\n A->>B: x\n %% [1](a.py)"), [])
+        self.assertEqual(codes("sequenceDiagram\n A->>B: x; B->>A: y\n %% [2](a.py)"), [])
+        self.assertEqual(codes('%%{init: {\n "theme": "dark"\n}}%%\nsequenceDiagram\n A->>B: x\n %% [1](a.py)'), [])
         steps = "sequenceDiagram\n A->>B: x\n B-->>A: y\n %% [{}](a.py)"
         self.assertEqual(codes(steps.format("1, 2")), [])
         self.assertEqual(codes(steps.format("3")), ["diagram-evidence"])
@@ -273,6 +279,17 @@ class ExportTests(Fixture):
         self.assertNotIn("../../src", text)
         self.assertIn("[^1]: The store keeps rows.", text)
         self.assertIn('"A docanchor CLI": "index.md"', (self.root / "handbook-site/docanchor.yml").read_text())
+
+    def test_overlapping_and_dead_links(self):
+        self.project()
+        (self.root / "docs/architecture/README.md").write_text("# Overview\n\n[note]: [y](../../src/a.py) more\n\nSee [gone](../../src/gone.py).\n")
+        code, output, _ = self.run_cli("export", "--source-url", "https://h/{path}")
+        self.assertEqual(code, 0)
+        text = (self.root / "handbook-site/docs/index.md").read_text()
+        self.assertIn("[note]: [y](https://h/src/a.py) more", text)
+        self.assertIn("See gone.", text)
+        self.assertIn("1 broken link(s)", output)
+        self.assertNotIn("no Git remote", output)
 
     def test_notes_say_only_what_is_known(self):
         self.project("# Overview\n\n[one](../../src/a.py#L1-L2) and [all](../../src/a.py)\n")

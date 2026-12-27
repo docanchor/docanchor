@@ -1,0 +1,15 @@
+[
+  {"name": "pallets/click", "language": "python", "commit": "fb0a8e1a6283e5267478120a6cc0a01909fff3b0", "suffixes": [".py"]},
+  {"name": "vuejs/core", "language": "typescript", "commit": "2f58b13776679d67f1de87f45e148d72ea73ef9e", "suffixes": [".ts"]},
+  {"name": "expressjs/express", "language": "javascript", "commit": "43fca52d28a422c8be48fd489cbd4f2d6152bab6", "suffixes": [".js"]},
+  {"name": "spf13/cobra", "language": "go", "commit": "7e347144575b042e329f09a3d14110197f6d293a", "suffixes": [".go"]},
+  {"name": "sharkdp/fd", "language": "rust", "commit": "d5e53849ce96ee1dd8a9a8daa50942bc820d7811", "suffixes": [".rs"]},
+  {"name": "apache/commons-lang", "language": "java", "commit": "9f8fbc028f3d2b85c851fd1f194331cbe2eb0bd2", "suffixes": [".java"]},
+  {"name": "square/moshi", "language": "kotlin", "commit": "fda59acd68a0fc884c16f659fcaa899d67d3e7ec", "suffixes": [".kt"]},
+  {"name": "curl/curl", "language": "c", "commit": "8614f13ce32f25de58a7d523348060c6a9017d13", "suffixes": [".c"]},
+  {"name": "fmtlib/fmt", "language": "c++", "commit": "eef3f7c2ac652512f11a784cef7916486d68ba09", "suffixes": [".h", ".cc"]},
+  {"name": "JamesNK/Newtonsoft.Json", "language": "c#", "commit": "52fa3aef1f2cadcd3a3f874251eddc98d3efbbaa", "suffixes": [".cs"]},
+  {"name": "Alamofire/Alamofire", "language": "swift", "commit": "e2b7fd322870326a017e5612c99d66862e4256d2", "suffixes": [".swift"]},
+  {"name": "rack/rack", "language": "ruby", "commit": "9ea4721aa55ca62e02f2083ffa1e3a1a2cea730e", "suffixes": [".rb"]},
+  {"name": "guzzle/guzzle", "language": "php", "commit": "69dc6662a952afe802faaf64798b6c3da5697fda", "suffixes": [".php"]}
+]

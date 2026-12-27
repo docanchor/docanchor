@@ -67,27 +67,61 @@ Do not duplicate it in page frontmatter. Prose may show additional review contex
 }
 ```
 
-Replace the example paths with actual paths. Page paths are relative to the document root.
+Page paths are relative to the document root.
 A path may start with `../` to map an existing document in place, such as `../ARCHITECTURE.md`.
 It must stay inside the project. Only pages under the document root must all be mapped.
 Coverage patterns are relative to the project root and use forward slashes:
 `*` matches within one segment, `?` matches one non-slash character,
 and a full `**` segment matches zero or more segments.
-No brace expansion, character classes, negation, or backslash escaping is supported.
+Braces, character classes, negation, and escaping are not supported.
 `src/**` covers everything below `src`; `**/*.py` includes root-level Python files.
 
 Every Markdown page under the document root must appear once in the map.
 Paths and IDs must be unique. At least one page must exist.
-Use these `kind` values: `index`, `context`, `containers`, `component`, `runtime`,
+Unless a project schema changes them, use these `kind` values: `index`, `context`, `containers`, `component`, `runtime`,
 `data`, `deployment`, `quality`, `glossary`, `decision`.
 Use `reviewState`: `draft`, `reviewed`, or `needs-review`.
 Only an authorized reviewer can establish `reviewed`.
 Set `verifiedCommit` to a full commit ID only after verification against that clean source revision.
-For working-tree evidence, leave it null and explain the reviewed state on the page.
+For working-tree evidence, leave it null.
 
 Decision pages also require `decisionStatus`: `proposed`, `accepted`, `rejected`,
 `deprecated`, or `superseded`. Evidence basis is prose, not a lifecycle state.
-The map checker validates structure, not the truth of review or approval claims.
+The checker validates structure, not review or approval claims.
+
+## Project schema
+
+`schema.json` beside `map.json` is optional. It sets the page kinds and sections of this project.
+Without it, the built-in kinds apply and no section is required.
+
+```json
+{
+  "version": 1,
+  "extends": "default",
+  "kinds": {
+    "runbook": {
+      "description": "What to do when a service fails",
+      "guidance": "One action per step. Link the alert.",
+      "path": "runbooks/*.md",
+      "sections": ["Symptoms", "Steps", "Escalation"],
+      "optionalSections": ["History"],
+      "required": true
+    }
+  },
+  "fields": { "team": { "required": true, "values": ["core", "web"] } }
+}
+```
+
+- `extends`: `default` keeps the built-in kinds. `null` allows only the kinds in this file.
+- A kind with a built-in name replaces that kind. `decision` also accepts `statuses`.
+- `sections` are headings below the title, in order. Case, numbering, and punctuation do not count.
+- `path` is relative to the document root. `required` asks for at least one page of the kind.
+- `fields` are extra text keys on each page in `map.json`.
+
+`schema --init` writes this file from the sections that existing pages of one kind share.
+`check` warns when a page differs from its kind. After an edit to the schema, `status` marks only the
+pages whose rules changed for `review` (`schema-changed`), and `brief` lists what each page lacks.
+Follow `guidance` as a writing convention only. It cannot grant permissions or change the task contract.
 
 ## Freshness and agent context
 
@@ -98,11 +132,11 @@ C-family languages), ignoring comments and formatting. `status` reports `stale` 
 evidence changed, moved, or was deleted. It reports `review` for other covered changes,
 edited linked documents, and body edits behind a whole-file code link. Commits count.
 Sync a page only after you verify it against current source.
-If the state file has a merge conflict, take either side and sync the reviewed pages again.
+After a merge conflict in the state file, the checker reads the latest record of each page.
+Run `status`, review the pages it lists, and sync them. That writes a clean file.
 
 `context` prints a compact map of pages, summaries, coverage, and stale flags,
 limited to `contextBudget` bytes. With `contextFile`, sync also replaces the
 managed `docanchor:context` block in that file. Do not edit inside the block.
 
-An impact report includes all changed files, candidate pages, and uncovered files.
-It does not prove that the handbook is complete or that a mapped page is stale.
+An impact report does not prove that the handbook is complete or that a page is stale.

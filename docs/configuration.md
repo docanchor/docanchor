@@ -74,6 +74,34 @@ Do not set `verifiedCommit` merely because a document changed.
 Coverage patterns select review candidates. They do not model all dependencies.
 Always review indirect consumers when an interface or data contract changes.
 
+## Documentation schema
+
+Without a schema, Docanchor uses its built-in page kinds and requires no sections. To use your own
+structure, add `schema.json` beside `map.json`. Start it from the pages you already have:
+
+```text
+python docanchor.py schema --root . --init   # kinds with two or more pages: the sections they share
+python docanchor.py schema --root .          # print the schema in effect
+```
+
+| Key | Meaning |
+|---|---|
+| `extends` | `"default"` keeps the built-in kinds. `null` allows only yours |
+| `kinds.<name>.sections` | Required headings below the title, in order |
+| `kinds.<name>.optionalSections` | Headings that a page may have. The agent sees them; `check` does not require them |
+| `kinds.<name>.path` | Where pages of this kind belong, such as `runbooks/*.md` |
+| `kinds.<name>.guidance` | One line of writing advice for the agent, at most 500 characters |
+| `kinds.<name>.required` | The handbook needs at least one page of this kind |
+| `kinds.decision.statuses` | Your own decision states |
+| `fields.<name>` | An extra text key on each page in `map.json`, with optional `required` and `values` |
+
+Differences are `schema` warnings in `check`, so `check --strict` or the action's `strict: true` enforces them.
+They never hold a commit. A `schema.json` of another tool, such as a JSON Schema, is ignored.
+
+**When you change the schema,** run `status`. It marks each page whose rules changed as `review`
+(`schema-changed`). Pages of other kinds stay fresh. Then run `/docanchor:update`: `brief` lists what
+each page lacks, the agent restructures the page, and `sync` records the new schema for it.
+
 ## Keep agents informed
 
 The Claude plugin loads the map at session start. It skips this if `CLAUDE.md`

@@ -14,7 +14,9 @@ import json
 import math
 import os
 from pathlib import Path, PurePosixPath, PureWindowsPath
+import posixpath
 import re
+import shlex
 import subprocess
 import sys
 import tempfile
@@ -24,10 +26,6 @@ from urllib.parse import quote, unquote, urlsplit
 
 
 PLUGIN_ROOT = Path(__file__).resolve().parents[1]
-KINDS = {
-    "index", "context", "containers", "component", "runtime", "data",
-    "deployment", "quality", "glossary", "decision",
-}
 KIND_ORDER = [
     "index", "context", "containers", "runtime", "data", "component",
     "deployment", "quality", "glossary", "decision",
@@ -43,6 +41,7 @@ DOC_SUFFIXES = {".md", ".mdx", ".markdown", ".rst", ".adoc", ".txt"}
 COMMIT_COMMAND = re.compile(
     r"""(?:^|[;&|(\s])git(?:\s+(?:-[Cc]\s+(?:[^\s"']|"[^"]*"|'[^']*')+|--[\w-]+(?:=(?:[^\s"']|"[^"]*"|'[^']*')+)?))*\s+commit\b""")
 STATE_FILE = ".docanchor-state.json"
+SCHEMA_FILE = "schema.json"
 # A citation wider than this goes stale on any edit inside it, so check suggests symbol ranges.
 BROAD_CITATION = 40
 # Whole-file links to these files are context, not evidence for a specific claim: a change asks
@@ -211,13 +210,25 @@ def glob_regex(pattern: str) -> re.Pattern:
     parts = pattern.split("/")
     if any("**" in part and part != "**" for part in parts):
         raise DocanchorError(f"'**' must be a complete path segment: {pattern}")
-    result = ""
+    parts = [part for i, part in enumerate(parts) if part != "**" or i == 0 or parts[i - 1] != "**"]
+    if parts.count("**") > 4 or len(pattern) > 500:
+        raise DocanchorError(f"Pattern is too complex; use at most four '**' segments and 500 characters: {pattern[:80]}")
+    result, groups = "", 0
     for i, part in enumerate(parts):
         last = i == len(parts) - 1
         if part == "**":
             result += ".*" if last else "(?:[^/]+/)*"
         else:
-            result += "".join("[^/]*" if c == "*" else "[^/]" if c == "?" else re.escape(c) for c in part)
+            pieces = ["".join("[^/]" if c == "?" else re.escape(c) for c in piece) for piece in re.split(r"\*+", part)]
+            result += pieces[0]
+            for number, piece in enumerate(pieces[1:], 2):
+                if number == len(pieces):
+                    result += "[^/]*" + piece
+                else:
+                    # The first match of a middle piece is always enough. A lookahead group never
+                    # backtracks, so a pattern with many stars stays linear.
+                    result += f"(?=(?P<g{groups}>[^/]*?{piece}))(?P=g{groups})"
+                    groups += 1
             if not last:
                 result += "/"
     return re.compile("^" + result + "$")
@@ -239,6 +250,8 @@ def page_location(root: Path, docs: Path, value, label: str) -> tuple[str, Path]
     in place, such as '../ARCHITECTURE.md'; the page must stay inside the project."""
     if not isinstance(value, str) or not value.strip() or "\0" in value:
         raise DocanchorError(f"{label} must be a non-empty relative path")
+    if re.search(r"[\x00-\x1f\x7f]", value):
+        raise DocanchorError(f"{label} must not contain control characters")
     normalized = value.replace("\\", "/")
     if PureWindowsPath(value).drive or normalized.startswith("/"):
         raise DocanchorError(f"{label} must not be an absolute path")
@@ -256,6 +269,187 @@ def page_location(root: Path, docs: Path, value, label: str) -> tuple[str, Path]
     return normalized, resolved
 
 
+SCHEMA_KEYS = {"version", "extends", "kinds", "fields"}
+KIND_KEYS = {"description", "guidance", "path", "sections", "optionalSections", "required", "statuses"}
+FIELD_KEYS = {"description", "required", "values"}
+
+
+def schema_text(value, label: str, limit: int = 500) -> str:
+    """Text from the schema reaches an agent, so it is short and has no control characters."""
+    if not isinstance(value, str) or not value.strip() or len(value) > limit or re.search(r"[\x00-\x1f\x7f]", value):
+        raise DocanchorError(f"{label} must be one line of 1 to {limit} characters")
+    return value.strip()
+
+
+def schema_list(value, label: str) -> list[str]:
+    if not isinstance(value, list) or len(value) > 40:
+        raise DocanchorError(f"{label} must be a list of at most 40 names")
+    result = [schema_text(item, f"{label}[{i}]", 120) for i, item in enumerate(value)]
+    if len({heading_key(item) for item in result}) != len(result):
+        raise DocanchorError(f"{label} has a duplicate name")
+    return result
+
+
+def heading_key(title: str) -> str:
+    """Compare headings without numbering, case, punctuation, or Markdown marks."""
+    return " ".join(re.sub(r"^[\d.]+\s+|[^\w\s]|_", " ", title.casefold()).split())
+
+
+def load_schema(docs: Path) -> dict:
+    """The page kinds of this handbook: the built-in kinds, plus or replaced by schema.json.
+
+    Built-in kinds have no required sections, so a project without schema.json sees no change."""
+    builtin = {kind: {} for kind in KIND_ORDER}
+    builtin["decision"] = {"statuses": sorted(DECISION_STATES)}
+    path = contained(docs, SCHEMA_FILE, "schema")
+    if not path.is_file():
+        return {"custom": False, "kinds": builtin, "fields": {}}
+    data = read_json(path)
+    if isinstance(data, dict) and "$schema" in data and {"version", "kinds", "extends", "fields"} & set(data):
+        data.pop("$schema")  # editors use it for completion
+    if not isinstance(data, dict) or not {"version", "extends", "kinds", "fields"} & set(data):
+        return {"custom": False, "kinds": builtin, "fields": {}}  # some other tool's schema.json
+    if data.get("version") != 1 or set(data) - SCHEMA_KEYS:
+        raise DocanchorError(f"{SCHEMA_FILE} needs \"version\": 1 and allows only {', '.join(sorted(SCHEMA_KEYS))}")
+    if data.get("extends", "default") not in ("default", None):
+        raise DocanchorError(f"{SCHEMA_FILE} extends must be \"default\", or null to use only your own kinds")
+    kinds = dict(builtin) if data.get("extends", "default") else {}
+    own, fields = data.get("kinds", {}), data.get("fields", {})
+    if not isinstance(own, dict) or not isinstance(fields, dict):
+        raise DocanchorError(f"{SCHEMA_FILE} kinds and fields must be objects")
+    for name, rule in own.items():
+        label = f"{SCHEMA_FILE} kinds.{name}"
+        if not re.fullmatch(r"[a-z][a-z0-9-]{0,39}", name):
+            raise DocanchorError(f"{label}: use a short lowercase name such as runbook")
+        if not isinstance(rule, dict) or set(rule) - KIND_KEYS:
+            raise DocanchorError(f"{label} must be an object with only {', '.join(sorted(KIND_KEYS))}")
+        clean: dict = {}
+        for key in ("description", "guidance"):
+            if key in rule:
+                clean[key] = schema_text(rule[key], f"{label}.{key}")
+        for key in ("sections", "optionalSections", "statuses"):
+            if key in rule:
+                clean[key] = schema_list(rule[key], f"{label}.{key}")
+        if "path" in rule:
+            pattern = rule["path"]
+            glob_regex(pattern.replace("../", "") if isinstance(pattern, str) else pattern)
+            clean["path"] = pattern
+        if "required" in rule:
+            if type(rule["required"]) is not bool:
+                raise DocanchorError(f"{label}.required must be true or false")
+            clean["required"] = rule["required"]
+        if "statuses" in rule and name != "decision":
+            raise DocanchorError(f"{label}.statuses is only valid for the decision kind")
+        if name == "decision" and not clean.get("statuses"):
+            clean["statuses"] = sorted(DECISION_STATES)
+        kinds[name] = clean
+    if not kinds:
+        raise DocanchorError(f"{SCHEMA_FILE} defines no kinds")
+    checked = {}
+    for name, rule in fields.items():
+        label = f"{SCHEMA_FILE} fields.{name}"
+        if not re.fullmatch(r"[a-z][A-Za-z0-9]{0,39}", name) or name in PAGE_KEYS:
+            raise DocanchorError(f"{label}: use a camelCase name that map.json does not define")
+        if not isinstance(rule, dict) or set(rule) - FIELD_KEYS or type(rule.get("required", False)) is not bool:
+            raise DocanchorError(f"{label} must be an object with only {', '.join(sorted(FIELD_KEYS))}")
+        checked[name] = {"required": rule.get("required", False)}
+        if "description" in rule:
+            checked[name]["description"] = schema_text(rule["description"], f"{label}.description")
+        if "values" in rule:
+            checked[name]["values"] = schema_list(rule["values"], f"{label}.values")
+    return {"custom": True, "kinds": kinds, "fields": checked, "own": sorted(own)}
+
+
+def schema_rule(schema: dict, kind: str) -> dict | None:
+    """What a page of this kind must follow, or None when only built-in defaults apply."""
+    rule = schema["kinds"].get(kind) or {}
+    if not schema["custom"] or (kind not in schema["own"] and not schema["fields"]):
+        return None
+    return dict(rule, fields=schema["fields"]) if schema["fields"] else rule
+
+
+def schema_hash(schema: dict, kind: str) -> str | None:
+    """Changes when an edit to schema.json changes what this kind asks of a page."""
+    rule = schema_rule(schema, kind)
+    if rule is None:
+        return None
+    return short_hash(json.dumps({key: value for key, value in rule.items() if key not in {"required", "description"}}, sort_keys=True))
+
+
+def kind_rank(schema: dict, kind: str) -> int:
+    order = [k for k in KIND_ORDER if k in schema["kinds"]] + [k for k in schema["kinds"] if k not in KIND_ORDER]
+    return order.index(kind)
+
+
+def page_headings(text: str) -> list[str]:
+    prose, _, _ = markdown_sections(text)
+    found = (HEADING.match(line) for _, line in prose)
+    return [plain_text(heading_title(match)) for match in found if match and len(match[1]) > 1]
+
+
+def schema_problems(page: dict, rule: dict, text: str) -> list[str]:
+    """How a page differs from its kind in schema.json."""
+    problems = []
+    present = [heading_key(title) for title in page_headings(text)]
+    missing = [title for title in rule.get("sections", []) if heading_key(title) not in present]
+    if missing:
+        problems.append(f"missing sections: {', '.join(missing)}")
+    wanted = [heading_key(title) for title in rule.get("sections", []) if title not in missing]
+    position = 0
+    for key in wanted:  # a heading can occur twice, so look for the next one, not the first
+        if key not in present[position:]:
+            position = -1
+            break
+        position = present.index(key, position) + 1
+    if position < 0:
+        problems.append(f"section order differs from: {', '.join(rule['sections'])}")
+    pattern = rule.get("path")
+    if pattern:
+        lead = re.match(r"(?:\.\./)*", pattern)[0]
+        if not (page["path"].startswith(lead) and glob_regex(pattern[len(lead):]).fullmatch(page["path"][len(lead):])):
+            problems.append(f"the page belongs at {pattern}")
+    for name, field in rule.get("fields", {}).items():
+        if field["required"] and name not in page:
+            problems.append(f"map.json needs the field {name}")
+    return problems
+
+
+def schema_report(root: Path, config: dict, init: bool) -> dict:
+    """The effective schema. With init, write a schema.json that describes the existing pages."""
+    docs = contained(root.resolve(), config["docsRoot"], "docsRoot")
+    path = docs / SCHEMA_FILE
+    report: dict = {"command": "schema", "root": str(root), "file": path.relative_to(root.resolve()).as_posix()}
+    if init:
+        if path.exists():
+            raise DocanchorError(f"{report['file']} exists. Edit it; the next status shows the pages it affects.")
+        kinds: dict[str, dict] = {}
+        pages = load_map(root, config)[1] if (docs / "map.json").is_file() else []
+        for kind in dict.fromkeys(page["kind"] for page in pages):
+            texts = [read_text(page["_file"]) for page in pages if page["kind"] == kind and page["_file"].is_file()]
+            if len(texts) < 2:
+                continue  # one page does not show a convention
+            titles = [page_headings(text) for text in texts]
+            keys = [[heading_key(title) for title in group] for group in titles]
+            shared = [title for title, key in zip(titles[0], keys[0]) if key and all(key in group for group in keys[1:])]
+            shared = list({heading_key(title): title[:120] for title in shared}.values())
+            # Keep only sections that every page has in the same order.
+            places, ordered = [-1] * len(keys), []
+            for title in shared:
+                now = [group.index(heading_key(title)) for group in keys]
+                if all(new > old for new, old in zip(now, places)):
+                    places = now
+                    ordered.append(title)
+            shared = ordered
+            if shared:
+                kinds[kind] = {"sections": shared[:40]}
+        docs.mkdir(parents=True, exist_ok=True)
+        write_exact(path, json.dumps({"version": 1, "extends": "default", "kinds": kinds, "fields": {}}, indent=2) + "\n")
+        report["written"] = True
+    schema = load_schema(docs)
+    report.update(custom=schema["custom"], kinds=schema["kinds"], fields=schema["fields"])
+    return report
+
+
 def load_map(root: Path, config: dict) -> tuple[Path, list[dict]]:
     root = root.resolve()
     docs = contained(root, config["docsRoot"], "docsRoot")
@@ -269,13 +463,14 @@ def load_map(root: Path, config: dict) -> tuple[Path, list[dict]]:
         raise DocanchorError("Unsupported document map version; expected 1")
     if not isinstance(data["pages"], list) or not data["pages"]:
         raise DocanchorError("map.json pages must be a non-empty list")
+    schema = load_schema(docs)
     paths, ids, resolved_paths = set(), set(), set()
     for index, page in enumerate(data["pages"]):
         label = f"map.json pages[{index}]"
         if not isinstance(page, dict):
             raise DocanchorError(f"{label} must be an object")
         missing = (PAGE_KEYS - {"decisionStatus"}) - page.keys()
-        unknown = page.keys() - PAGE_KEYS
+        unknown = page.keys() - PAGE_KEYS - schema["fields"].keys()
         if missing or unknown:
             raise DocanchorError(f"{label}: missing keys {sorted(missing)}; unknown keys {sorted(unknown)}")
         path, resolved = page_location(root, docs, page["path"], f"{label}.path")
@@ -295,7 +490,7 @@ def load_map(root: Path, config: dict) -> tuple[Path, list[dict]]:
         ids.add(page["id"])
         if not isinstance(page["owner"], str) or not page["owner"].strip():
             raise DocanchorError(f"{label}.owner must be a non-empty string; use 'unknown' if needed")
-        for key, choices in (("kind", KINDS), ("reviewState", REVIEW_STATES)):
+        for key, choices in (("kind", schema["kinds"]), ("reviewState", REVIEW_STATES)):
             if not isinstance(page[key], str) or page[key] not in choices:
                 raise DocanchorError(f"{label}.{key} must be one of {sorted(choices)}")
         commit = page["verifiedCommit"]
@@ -307,10 +502,16 @@ def load_map(root: Path, config: dict) -> tuple[Path, list[dict]]:
         for pattern in covers:
             glob_regex(pattern)
         if page["kind"] == "decision":
-            if not isinstance(page.get("decisionStatus"), str) or page["decisionStatus"] not in DECISION_STATES:
-                raise DocanchorError(f"{label}.decisionStatus must be one of {sorted(DECISION_STATES)}")
+            statuses = schema["kinds"]["decision"]["statuses"]
+            if not isinstance(page.get("decisionStatus"), str) or page["decisionStatus"] not in statuses:
+                raise DocanchorError(f"{label}.decisionStatus must be one of {statuses}")
         elif "decisionStatus" in page:
             raise DocanchorError(f"{label}: decisionStatus is only valid for decision pages")
+        for name, field in schema["fields"].items():
+            if name in page and (not isinstance(page[name], str) or ("values" in field and page[name] not in field["values"])):
+                raise DocanchorError(f"{label}.{name} must be " + (f"one of {field['values']}" if "values" in field else "text"))
+        page["_rule"], page["_schema"] = schema_rule(schema, page["kind"]), schema_hash(schema, page["kind"])
+        page["_rank"] = kind_rank(schema, page["kind"])
     return docs, data["pages"]
 
 
@@ -339,14 +540,31 @@ def markdown_sections(text: str):
     return prose, blocks, start if fence_char else (1 if in_metadata else None)
 
 
-def local_targets(line: str):
-    inline = re.finditer(r"!?\[[^\]]*\]\(\s*(<[^>]*>|[^()\s]*(?:\([^()]*\)[^()\s]*)*)"
-                         r'(?:\s+"[^"]*")?\s*\)', line)
-    for match in inline:
-        yield match[1].strip("<>")
-    definition = re.match(r"^\s{0,3}\[[^\]]+\]:\s*(<[^>]+>|\S+)", line)
+INLINE_LINK = re.compile(r"!?\[[^\[\]]*\]\(\s*(<[^<>]*>|[^()\s]*(?:\([^()]*\)[^()\s]*)*)"
+                         r'(?:\s+"[^"]*")?\s*\)')
+LINK_DEFINITION = re.compile(r"^\s{0,3}\[[^\]]+\]:\s*(<[^>]+>|\S+)")
+
+
+def target_spans(line: str):
+    """(start, end) of every link target in a line, with its angle brackets."""
+    for match in INLINE_LINK.finditer(line):
+        yield match.span(1)
+    definition = LINK_DEFINITION.match(line)
     if definition:
-        yield definition[1].strip("<>")
+        yield definition.span(1)
+
+
+def local_targets(line: str):
+    for start, end in target_spans(line):
+        yield line[start:end].strip("<>")
+
+
+HEADING = re.compile(r"^ {0,3}(#{1,6})\s+(?=\S)(.*)$")
+
+
+def heading_title(match: re.Match) -> str:
+    """Heading text without its closing `#` marks."""
+    return match[2].rstrip().rstrip("#").rstrip()
 
 
 def heading_slugs(text: str) -> set[str]:
@@ -354,10 +572,10 @@ def heading_slugs(text: str) -> set[str]:
     prose, _, _ = markdown_sections(text)
     slugs, seen = set(), {}
     for _, line in prose:
-        match = re.match(r"^ {0,3}#{1,6}\s+(.*?)\s*#*\s*$", line)
+        match = HEADING.match(line)
         if not match:
             continue
-        title = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", match[1])
+        title = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", heading_title(match))
         slug = re.sub(r"[^\w\- ]", "", title.lower().replace("`", "")).replace(" ", "-")
         count = seen.get(slug, 0)
         seen[slug] = count + 1
@@ -415,6 +633,8 @@ def check_fragment(page: Path, location: Path | None, fragment: str, page_text: 
     if lines:
         if target.suffix.lower() == ".md" and location is None:
             return None
+        if not target.is_file():  # a named pipe would block
+            return None
         try:
             count = len(target.read_bytes().splitlines())
         except OSError:
@@ -423,7 +643,7 @@ def check_fragment(page: Path, location: Path | None, fragment: str, page_text: 
         if last > count:
             return ("error", f"Line anchor #{fragment} is past the end of {target.name} ({count} lines); evidence moved.")
         return None
-    if target.suffix.lower() != ".md" or target.is_dir():
+    if target.suffix.lower() != ".md" or not target.is_file():
         return None
     text = page_text if location is None else target.read_text(encoding="utf-8-sig", errors="replace")
     if fragment.lower() not in heading_slugs(text):
@@ -443,7 +663,8 @@ def near_symbol(root: Path, location: Path, fragment: str) -> str | None:
     symbols = code_symbols(relative, text) if text is not None else None
     if not symbols:
         return None
-    code = [n for n, _ in code_lines(relative, text) if int(span[1]) <= n <= int(span[2])]
+    code = [unit[0] for unit in source_units(relative, text)
+            if int(span[1]) <= unit[0] <= int(span[2])]
     if not code:
         return None
     first, last = code[0], code[-1]
@@ -570,7 +791,6 @@ def table_cells(line: str) -> list[str]:
     return cells + [current.strip()]
 
 
-HEADING = re.compile(r"^ {0,3}(#{1,6})\s+(.+?)\s*#*\s*$")
 LIST_ITEM = re.compile(r"^\s*(?:([-*+])|(\d+)[.)])\s+(.*)$")
 TABLE_RULE = re.compile(r"^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$")
 
@@ -581,7 +801,7 @@ def page_sections(text: str) -> list[dict]:
     Line numbers are 1-based and inclusive, so an agent can read one section with an offset."""
     total = len(text.splitlines())
     prose, blocks, _ = markdown_sections(text)
-    heads = [(number, len(match[1]), match[2].strip()) for number, line in prose if (match := HEADING.match(line))]
+    heads = [(number, len(match[1]), heading_title(match)) for number, line in prose if (match := HEADING.match(line))]
     sections, trail = [], []
     first = heads[0][0] if heads else total + 1
     if any(line.strip() for number, line in prose if number < first) or any(start < first for start, _, _ in blocks):
@@ -850,6 +1070,11 @@ def check_documents(root: Path, config: dict, style_gate: bool = False) -> dict:
         contained(docs, path.relative_to(docs).as_posix(), "documentation page")
         if path.resolve() not in mapped:
             add("error", path.relative_to(root).as_posix(), 1, "unmapped-page", "Add this page to map.json.")
+    used = {page["kind"] for page in pages}
+    for kind, rule in load_schema(docs)["kinds"].items():
+        if rule.get("required") and kind not in used:
+            add("warning", (docs / SCHEMA_FILE).relative_to(root).as_posix(), 1, "schema",
+                f"The handbook needs a page of kind '{kind}'.")
     for page in pages:
         path = page["_file"]
         relative = page_file(root, page)
@@ -862,6 +1087,9 @@ def check_documents(root: Path, config: dict, style_gate: bool = False) -> dict:
         advice = "warning" if owned else "info"
         # Decision records are history: a path they name may be gone by design.
         historical = page["kind"] == "decision" and page.get("decisionStatus") != "proposed"
+        if page["_rule"] is not None:
+            for problem in schema_problems(page, page["_rule"], text):
+                add("warning", relative, 1, "schema", f"Kind '{page['kind']}': {problem}.")
         prose, blocks, unclosed = markdown_sections(text)
         if unclosed:
             add("error", relative, unclosed, "unclosed-block", "Close the code fence or metadata block.")
@@ -1003,7 +1231,10 @@ def names(output: bytes) -> list[str]:
 def in_git(root: Path) -> bool:
     try:
         return git(root, "rev-parse", "--is-inside-work-tree").strip() == b"true"
-    except DocanchorError:
+    except DocanchorError as exc:
+        if "dubious ownership" in str(exc):
+            # Without Git, ignored build files would count as sources and pages would look stale.
+            raise
         return False
 
 
@@ -1017,23 +1248,21 @@ def head_commit(root: Path) -> str | None:
 def changed_files(root: Path, base: str | None) -> tuple[list[str], str | None]:
     if not in_git(root):
         raise DocanchorError(f"impact needs a Git repository, and {root} is not inside one. Run it in a Git checkout.")
-    git_root = Path(os.fsdecode(git(root, "rev-parse", "--show-toplevel")).strip()).resolve()
-    if git_root != root:
-        raise DocanchorError(f"--root must be the Git root for impact: {git_root}")
     changes = set()
     merge_base = None
 
     def collect(*args):
         changes.update(names(git(root, *args)))
 
+    # --relative: the project can be a folder of a larger repository.
     if base is not None:
         if not base.strip() or base.startswith("-"):
             raise DocanchorError("--base must be a non-empty local revision, not an option")
         revision = git(root, "rev-parse", "--verify", "--end-of-options", base + "^{commit}").decode().strip()
         merge_base = git(root, "merge-base", "HEAD", revision).decode().strip()
-        collect("diff", "--no-ext-diff", "--no-renames", "--name-only", "-z", merge_base, "HEAD", "--")
-    collect("diff", "--no-ext-diff", "--no-renames", "--name-only", "-z", "--")
-    collect("diff", "--cached", "--no-ext-diff", "--no-renames", "--name-only", "-z", "--")
+        collect("diff", "--relative", "--no-ext-diff", "--no-renames", "--name-only", "-z", merge_base, "HEAD", "--")
+    collect("diff", "--relative", "--no-ext-diff", "--no-renames", "--name-only", "-z", "--")
+    collect("diff", "--cached", "--relative", "--no-ext-diff", "--no-renames", "--name-only", "-z", "--")
     collect("ls-files", "--others", "--exclude-standard", "-z")
     return sorted(changes), merge_base
 
@@ -1252,8 +1481,8 @@ def brace_symbols(text: str, suffix: str = ".js") -> list[tuple[str, int, int, s
 SYMBOL_CACHE: dict[tuple[str, str], list | None] = {}
 
 
-def code_symbols(path: str, text: str) -> list[tuple[str, int, int, str]] | None:
-    """(qualified name, first line, last line, digest) for supported languages, else None."""
+def legacy_symbols(path: str, text: str) -> list[tuple[str, int, int, str]] | None:
+    """Symbols as records before format 3 were written: a line-based reader. Remove it in 1.0."""
     suffix = PurePosixPath(path).suffix.lower()
     if suffix != ".py" and suffix not in BRACE_LANGUAGES:
         return None
@@ -1268,6 +1497,751 @@ def code_symbols(path: str, text: str) -> list[tuple[str, int, int, str]] | None
         except (SyntaxError, ValueError, RecursionError):
             SYMBOL_CACHE[key] = None
     return SYMBOL_CACHE[key]
+
+
+# --- Source reader for brace languages -------------------------------------------------------
+# One tokenizer reads code, strings, comments, regular expressions, and JSX. Symbols and
+# fingerprints both come from its tokens, so layout never counts and string contents always do.
+
+JS_FAMILY = {".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx", ".mts", ".cts"}
+JSX_FAMILY = {".js", ".jsx", ".mjs", ".cjs", ".tsx"}
+C_FAMILY = {".c", ".h", ".cc", ".cpp", ".cxx", ".hpp"}
+KOTLIN = {".kt", ".kts"}
+# A new line can end a statement in these languages.
+NEWLINE_ENDS = JS_FAMILY | KOTLIN | {".go", ".swift", ".scala"}
+NESTED_COMMENTS = KOTLIN | {".rs", ".swift", ".scala", ".dart"}
+DOLLAR_BRACES = KOTLIN | {".dart", ".scala"}
+SINGLE_QUOTE_STRINGS = JS_FAMILY | {".php", ".dart"}
+# Larger files are generated or bundled. They are compared line by line, without symbols.
+MAX_PARSED_CHARS = 1_500_000
+
+SPACE = re.compile(r"\s+")
+WORD = re.compile(r"[^\W\d][\w$]*|\$[\w$]*|\d(?:'?\w)*(?:\.\d(?:'?\w)*)?")
+OPERATOR = re.compile(r"=>|->|::|\+\+|--|&&|\|\||\?\?|\?\.|[=!]==?|<=|>=|\.\.\.|.", re.S)
+# Lengths are limited so that a hostile line cannot make every slash scan to its end.
+REGEX_LITERAL = re.compile(r"/(?![*/])(?:\\[^\n]|\[(?:\\[^\n]|[^\]\\\n]){0,500}\]|[^/\\\[\n]){1,2000}/[A-Za-z]*")
+CPP_RAW = re.compile(r'(?:u8|[uUL])?R"([^\s()\\"]{0,16})\(')
+RUST_RAW = re.compile(r'[bc]?r(#*)"')
+HEREDOC = re.compile(r"<<<[ \t]*(['\"]?)(\w+)\1[^\n]*\n")
+JSX_OPEN = re.compile(r"<(?:([A-Za-z_$][\w$.:-]*)|(?=>))")
+REGEX_AFTER = {
+    "(", ",", "=", ":", "[", "!", "&", "|", "?", "{", ";", "+", "-", "*", "%", "~", "^", "=>", "&&", "||",
+    "??", "==", "===", "!=", "!==", "<=", ">=", "...", "return", "typeof", "case", "in", "of", "delete",
+    "void", "throw", "new", "else", "do", "await", "yield", "instanceof", "default",
+}
+# `return` on its own line and `return value` differ where a new line ends a statement.
+RESTRICTED = {"return", "break", "continue", "throw", "yield"}
+CLOSERS = {")": "(", "]": "[", "}": "{"}
+
+
+class SlowSource(Exception):
+    """Reading this text takes too long, because very many strings in it never end."""
+
+
+def string_end(text: str, i: int, suffix: str) -> int | None:
+    """End of the string, template, or character literal that starts at i. None when none starts
+    there, and `~j` (negative) when it is unfinished and the search went on to j."""
+    char = text[i]
+    if char == "`":
+        if suffix == ".go":
+            end = text.find("`", i + 1)
+            return end + 1 if end >= 0 else None
+        return quoted_end(text, i, "`", True, "${") if suffix in JS_FAMILY else None
+    if char == "'":
+        if suffix == ".dart" and text.startswith("'''", i):
+            return quoted_end(text, i, "'''", True, "${")
+        if suffix in SINGLE_QUOTE_STRINGS:
+            return quoted_end(text, i, "'", suffix == ".php", "${" if suffix == ".dart" else "")
+        literal = CHAR_LITERAL.match(text, i)
+        return literal.end() if literal else None
+    prefix = text[max(0, i - 2):i] if suffix == ".cs" else ""
+    if prefix.endswith("@") or prefix == "@$":
+        end = i + 1
+        while end < len(text):
+            if text[end] == "{" and "$" in prefix:
+                end = end + 2 if text.startswith("{{", end) else interpolation_end(text, end + 1)
+                continue
+            if text[end] == '"':
+                if not text.startswith('""', end):
+                    return end + 1
+                end += 1
+            end += 1
+        return ~end
+    if text.startswith('"""', i) and suffix in KOTLIN | {".java", ".scala", ".swift", ".cs", ".dart"}:
+        size = 3
+        while suffix == ".cs" and text.startswith('"', i + size):
+            size += 1
+        if suffix in {".java", ".swift", ".dart"}:
+            return quoted_end(text, i, '"""', True, "\\(" if suffix == ".swift" else "")
+        end = text.find('"' * size, i + size)
+        if end < 0:
+            return None
+        end += size
+        while text.startswith('"', end):
+            end += 1
+        return end
+    opener = "${" if suffix in DOLLAR_BRACES else "\\(" if suffix == ".swift" else "{" if prefix.endswith("$") else ""
+    return quoted_end(text, i, '"', suffix in {".php", ".rs"}, opener)
+
+
+def quoted_end(text: str, i: int, quote_mark: str, multiline: bool, opener: str) -> int:
+    j, size = i + len(quote_mark), len(text)
+    while j < size:
+        if text.startswith(quote_mark, j):
+            return j + len(quote_mark)
+        char = text[j]
+        if opener == "{" and text.startswith("{{", j):  # C#: a literal brace
+            j += 2
+        elif opener and text.startswith(opener, j):
+            j = interpolation_end(text, j + len(opener), opener)
+        elif char == "\\":
+            j += 2
+        elif char == "\n" and not multiline:
+            return ~j
+        else:
+            j += 1
+    return ~j
+
+
+def interpolation_end(text: str, i: int, opener: str = "${") -> int:
+    """End of a `${...}` expression, or `\\(...)` in Swift, which can hold strings and further templates."""
+    size = len(text)
+    begin, finish = ("(", ")") if opener == "\\(" else ("{", "}")
+    waiting = [finish]
+    while i < size and waiting:
+        char, mode = text[i], waiting[-1]
+        if mode == finish:
+            if char == finish:
+                waiting.pop()
+            elif char == begin:
+                waiting.append(finish)
+            elif char == '"' or (char in "'`" and finish == "}"):
+                waiting.append(char)
+        elif finish == ")" and text.startswith(opener, i):
+            waiting.append(finish)
+            i += 1
+        elif char == "\\":
+            i += 1
+        elif char == mode:
+            waiting.pop()
+        elif mode == "`" and text.startswith("${", i):
+            waiting.append("}")
+            i += 1
+        i += 1
+    return i
+
+
+def comment_end(text: str, i: int, suffix: str) -> int | None:
+    """End of the comment that starts at i, or None when no comment starts there."""
+    if text.startswith("//", i) or (suffix == ".php" and text[i] == "#" and not text.startswith("#[", i)):
+        end = text.find("\n", i)
+        end = len(text) if end < 0 else end
+        if suffix == ".php":
+            close = text.find("?>", i, end)
+            end = close if close >= 0 else end
+        return end
+    if not text.startswith("/*", i):
+        return None
+    if suffix not in NESTED_COMMENTS:
+        end = text.find("*/", i + 2)
+        return len(text) if end < 0 else end + 2
+    depth, i = 1, i + 2
+    for match in re.compile(r"/\*|\*/").finditer(text, i):
+        depth += 1 if match[0] == "/*" else -1
+        if not depth:
+            return match.end()
+    return len(text)
+
+
+def string_token(raw: str, suffix: str) -> str:
+    """Quote style is layout in JavaScript: 'a' and "a" are the same value."""
+    if suffix in JS_FAMILY and raw[0] == "'" and '"' not in raw and "\\" not in raw:
+        return '"' + raw[1:-1] + '"'
+    return raw
+
+
+def read_tokens(text: str, suffix: str, jsx: bool) -> list[tuple[str, int]] | None:
+    """(token, line) pairs without comments. None when JSX tags do not balance."""
+    found: list[tuple[str, int]] = []
+    i, line, size, previous = 0, 1, len(text), ""
+    modes: list = [0]  # an int is code with that brace depth; "tag", "close", and "children" are JSX
+    parens: list[bool] = []  # for each open parenthesis: does it belong to `if`, `while`, or similar?
+    seen: dict[str, int] = {}  # where a text occurs next, so a missing one is searched for once
+    wasted = 0  # characters read for strings that never end
+
+    def next_place(key: str, start: int, search) -> int:
+        if key not in seen or 0 <= seen[key] < start:
+            seen[key] = search(start)
+        return seen[key]
+
+    def push(value: str, end: int):
+        nonlocal i, line, previous
+        found.append((value, line))
+        line += text.count("\n", i, end)
+        i, previous = end, value
+
+    if suffix == ".php" and "<?" in text:
+        start = text.find("<?")
+        for part in text[:start].split("\n"):
+            if part.strip():
+                found.append((" ".join(part.split()), line))
+            line += 1
+        i, line = start, text.count("\n", 0, start) + 1
+    while i < size:
+        char, mode = text[i], modes[-1]
+        if mode == "children":
+            if char in "<{":
+                if char == "{":
+                    modes.append(0)
+                    push("{", i + 1)
+                elif text.startswith("</", i):
+                    modes[-1] = "close"
+                    push("</", i + 2)
+                else:
+                    modes.append("tag")
+                    push("<", i + 1)
+                continue
+            match = re.compile(r"[^\s<{]+").match(text, i)
+            if match:
+                push(match[0], match.end())
+                continue
+        space = SPACE.match(text, i) if char.isspace() else None
+        if space:
+            line += text.count("\n", i, space.end())
+            i = space.end()
+            continue
+        end = comment_end(text, i, suffix) if char in "/#" else None
+        if end is not None:
+            line += text.count("\n", i, end)
+            i = end
+            continue
+        if mode in ("tag", "close"):
+            if char in "\"'":
+                end = text.find(char, i + 1)
+                end = size if end < 0 else end + 1
+                push('"' + text[i + 1:end - 1] + '"', end)
+            elif char == "{":
+                modes.append(0)
+                push("{", i + 1)
+            elif text.startswith("/>", i) and mode == "tag":
+                modes.pop()
+                push("/>", i + 2)
+                previous = ")"
+            elif char == ">":
+                if mode == "tag":
+                    modes[-1] = "children"
+                else:
+                    modes.pop()
+                push(">", i + 1)
+                previous = ")"
+            else:
+                match = re.compile(r"[\w$.:-]+").match(text, i)
+                push(match[0] if match else char, match.end() if match else i + 1)
+            continue
+        if char == "{":
+            modes[-1] += 1
+        elif char == "}":
+            if modes[-1] == 0 and len(modes) > 1:
+                modes.pop()
+            else:
+                modes[-1] = max(0, modes[-1] - 1)
+        raw = None
+        if char == "R" or (char in "uUL" and suffix in C_FAMILY):
+            match = CPP_RAW.match(text, i) if suffix in C_FAMILY else None
+            if match:
+                end = text.find(")" + match[1] + '"', match.end())
+                raw = size if end < 0 else end + len(match[1]) + 2
+        elif char in "rbc" and suffix == ".rs":
+            match = RUST_RAW.match(text, i)
+            if match:
+                end = text.find('"' + match[1], match.end())
+                raw = size if end < 0 else end + 1 + len(match[1])
+        elif char == "#" and suffix == ".swift":
+            match = re.compile(r'(#+)"').match(text, i)
+            if match:
+                end = text.find('"' + match[1], match.end())
+                raw = size if end < 0 else end + 1 + len(match[1])
+        elif char == "r" and suffix == ".dart" and text[i + 1:i + 2] in {"'", '"'}:
+            end = text.find(text[i + 1], i + 2)
+            raw = size if end < 0 else end + 1
+        elif char == "<" and suffix == ".php":
+            match = HEREDOC.match(text, i)
+            if match:
+                close = re.compile(r"^[ \t]*" + match[2] + r"\b", re.M)
+
+                def search(start: int, pattern=close) -> int:
+                    hit = pattern.search(text, start)
+                    return hit.start() if hit else -1
+
+                begin = next_place("<<<" + match[2], match.end(), search)
+                raw = close.match(text, begin).end() if begin >= 0 else None
+        elif char == "/" and suffix in JS_FAMILY and (not previous or previous in REGEX_AFTER):
+            match = REGEX_LITERAL.match(text, i)
+            raw = match.end() if match else None
+        if raw is None and char in "\"'`":
+            raw = string_end(text, i, suffix)
+            if raw is not None and raw < 0:
+                wasted += ~raw - i
+                if wasted > 10 * size + 100_000:
+                    raise SlowSource
+                raw = None
+        if raw is not None:
+            push(string_token(text[i:raw], suffix), raw)
+            continue
+        if char == "<" and suffix == ".php" and text.startswith("<?", i):
+            match = re.compile(r"<\?(?:php\b|=)?").match(text, i)
+            push(match[0], match.end())
+            push(";", i)
+            continue
+        if char == "?" and suffix == ".php" and text.startswith("?>", i):
+            reopen = text.find("<?", i)
+            stop = size if reopen < 0 else reopen
+            for number, part in enumerate(text[i:stop].split("\n")):
+                if part.strip():
+                    found.append((" ".join(part.split()), line + number))
+            line += text.count("\n", i, stop)
+            i, previous = stop, ";"
+            continue
+        if char == "<" and jsx and (not previous or previous in REGEX_AFTER):
+            match = JSX_OPEN.match(text, i)
+            if match and jsx_starts(text, match, next_place):
+                modes.append("tag")
+                push("<", i + 1)
+                continue
+        if char == "#" and suffix in JS_FAMILY and WORD.match(text, i + 1):
+            match = WORD.match(text, i + 1)
+            push("#" + match[0], match.end())
+            continue
+        match = WORD.match(text, i) or OPERATOR.match(text, i)
+        if previous in RESTRICTED and suffix in NEWLINE_ENDS and line > found[-1][1] and match[0] not in {"}", ";"}:
+            found.append(("\n", found[-1][1]))
+        value, control = match[0], False
+        if value == "(":
+            parens.append(previous in {"if", "while", "for", "with"})
+        elif value == ")" and parens:
+            control = parens.pop()
+        push(value, match.end())
+        if control:
+            previous = ";"  # a slash after `if (x)` starts a regular expression, not a division
+        if suffix in C_FAMILY and len(found) > 2 and found[-2][0] == "define" and found[-3][0] == "#" \
+                and re.compile(r"[ \t]+\(").match(text, i):
+            found.append((" ", line))  # `F (x)` defines a value, and `F(x)` a macro with arguments
+    return found if len(modes) == 1 or not jsx else None
+
+
+def jsx_starts(text: str, match: re.Match, next_place) -> bool:
+    """Tell a JSX element from a generic such as `<T>(value) => ...`."""
+    name, after = match[1] or "", match.end()
+    if re.compile(r"\s*(?:,|extends\b)").match(text, after):
+        return False
+    def found(value: str) -> bool:
+        return next_place(value, after, lambda start: text.find(value, start)) >= 0
+
+    return found("</" + name) or (text[after:after + 1] in {" ", "\n", "/", "\r", "\t"} and found("/>"))
+
+
+TOKEN_CACHE: dict[tuple[str, str], list[tuple[str, int]] | None] = {}
+
+
+def text_key(suffix: str, text: str) -> tuple[str, str]:
+    return suffix, hashlib.sha1(text.encode("utf-8", "surrogateescape")).hexdigest()
+
+
+def code_tokens(text: str, suffix: str) -> list[tuple[str, int]] | None:
+    """Tokens of a brace-language file, or None when it must be compared line by line. A trailing
+    comma before a closing bracket on a later line is layout, so wrapped arguments change nothing."""
+    key = text_key(suffix, text)
+    if key not in TOKEN_CACHE:
+        try:
+            found = read_tokens(text, suffix, True) if suffix in JSX_FAMILY else None
+            if found is None:
+                found = read_tokens(text, suffix, False) or []
+        except SlowSource:
+            TOKEN_CACHE[key] = None
+            return None
+        result: list[tuple[str, int]] = []
+        for index, token in enumerate(found):
+            if "\n" in token[0] and token[0] != "\n":
+                # Each line of a multi-line string is a unit, so a citation of some of them works.
+                # The mark keeps string text from reading as code.
+                parts = token[0].split("\n")
+                result.append((parts[0], token[1]))
+                result.extend(("\x01" + part, token[1] + number) for number, part in enumerate(parts[1:], 1))
+                continue
+            if token[0] == "," and index + 1 < len(found):
+                following = found[index + 1]
+                if following[0] in CLOSERS and following[1] > token[1]:
+                    continue
+            result.append(token)
+        if len(TOKEN_CACHE) > 256:
+            TOKEN_CACHE.clear()
+        TOKEN_CACHE[key] = result
+    return TOKEN_CACHE[key]
+
+
+TYPE_WORDS = {"class", "interface", "enum", "struct", "trait", "record", "object", "protocol", "extension", "actor", "union", "mixin"}
+SPACE_WORDS = {"namespace", "module", "mod"}
+FUNCTION_WORDS = {".go": {"func"}, ".swift": {"func"}, ".rs": {"fn"}, ".kt": {"fun"}, ".kts": {"fun"}, ".scala": {"def"}, ".php": {"function"}}
+VALUE_WORDS = {"const", "let", "var", "val", "static"}
+NOT_CALLABLE = {
+    "if", "for", "while", "switch", "catch", "return", "else", "do", "try", "new", "throw", "await", "typeof",
+    "sizeof", "with", "foreach", "using", "lock", "fixed", "when", "match", "select", "defer", "case", "function",
+    "super", "this", "yield", "delete", "void", "in", "of", "assert", "decltype", "alignas", "noexcept", "requires",
+    "throws", "where", "__attribute__", "__declspec", "elseif", "guard", "synchronized", "extends", "implements",
+}
+# A statement goes on when a line ends or the next one starts with one of these.
+GOES_ON_AFTER = {
+    "=", "+", "-", "*", "/", "%", "&", "|", "^", "<", ",", ".", "?", ":", "=>", "->", "&&", "||", "(", "[", "!", "~", "::", "??",
+    "?.", "extends", "implements", "of", "in", "as", "export", "default", "async", "static", "public", "private", "protected",
+    "internal", "abstract", "final", "override", "open", "sealed", "data", "suspend", "inline", "declare", "readonly", "function",
+    "fun", "func", "def", "class", "interface", "const", "let", "var", "val", "case", "implicit", "lazy", "mutating", "fileprivate",
+}
+GOES_ON_BEFORE = {
+    ".", ",", "?", ":", "=", "+", "-", "*", "/", "%", "&", "|", "^", "&&", "||", "=>", "->", ")", "]", "{", ";", "::", "?.", "??",
+    "extends", "implements", "where", "instanceof", "in", "of", "as", "is", "else", "catch", "finally", "by", "throws", "with",
+}
+
+
+def is_name(token: str) -> bool:
+    return bool(re.match(r"[^\W\d]|[$#]\w|\$$", token)) and token[0] not in "\"'`"
+
+
+class Symbols:
+    """Declarations in one token list. It reads statement by statement: at the top level and
+    inside types any `name(...) {` declares a function, and inside function bodies only
+    keyword forms do, so calls and control flow never become symbols."""
+
+    def __init__(self, tokens: list[tuple[str, int]], suffix: str):
+        self.tokens, self.suffix = tokens, suffix
+        self.found: list[tuple[str, int, int, str, int, bool]] = []
+        self.pairs, stack = {}, []
+        for index, (value, _) in enumerate(tokens):
+            if value in ("(", "[", "{"):
+                stack.append(index)
+            elif value in CLOSERS:
+                # An unmatched bracket (a macro, a parse gap) must not shift every later pair.
+                for depth in range(len(stack) - 1, max(-1, len(stack) - 4), -1):
+                    if tokens[stack[depth]][0] == CLOSERS[value]:
+                        self.pairs[stack[depth]] = index
+                        del stack[depth:]
+                        break
+        self.functions = FUNCTION_WORDS.get(suffix, {"function"} if suffix in JS_FAMILY else set())
+        self.read(0, len(tokens), "top", "", 0, True)
+
+    def value(self, index: int) -> str:
+        return self.tokens[index][0] if 0 <= index < len(self.tokens) else ""
+
+    def angle(self, index: int, stop: int) -> int:
+        """Index after a balanced `<...>` that starts at index, or index when it is not one."""
+        depth, position = 0, index
+        while position < min(stop, index + 300):
+            value = self.value(position)
+            if value == "<":
+                depth += 1
+            elif value == ">":
+                depth -= 1
+                if not depth:
+                    return position + 1
+            elif value in (";", "}") or (value == "{" and position not in self.pairs):
+                return index
+            elif value in ("(", "[", "{") and position in self.pairs:
+                position = self.pairs[position]
+            position += 1
+        return index
+
+    def annotations(self, start: int, stop: int) -> int:
+        """Index of the declaration after leading annotations, attributes, or decorators."""
+        i = start
+        while i < stop:
+            value = self.value(i)
+            if value == "@" and is_name(self.value(i + 1)) and self.value(i + 1) != "interface":
+                i += 2
+                while self.value(i) in (".", ":") and is_name(self.value(i + 1)):
+                    i += 2
+                if self.value(i) == "(" and i in self.pairs:
+                    i = self.pairs[i] + 1
+            elif value == "#" and self.value(i + 1) == "[" and i + 1 in self.pairs:
+                i = self.pairs[i + 1] + 1
+            elif value == "#" and self.value(i + 1) == "!" and self.value(i + 2) == "[" and i + 2 in self.pairs:
+                i = self.pairs[i + 2] + 1
+            elif value == "[" and i in self.pairs and self.suffix in C_FAMILY | {".cs"}:
+                i = self.pairs[i] + 1
+            elif value == "template" and self.value(i + 1) == "<" and self.angle(i + 1, stop) > i + 1:
+                i = self.angle(i + 1, stop)
+            else:
+                break
+        return i
+
+    def directive(self, i: int, stop: int) -> int:
+        """Index after a preprocessor line, with its backslash continuations."""
+        line = self.tokens[i][1]
+        while i < stop and self.tokens[i][1] <= line:
+            if self.value(i) == "\\" and i + 1 < stop and self.tokens[i + 1][1] == line + 1:
+                line += 1
+            i += 1
+        return i
+
+    def statement(self, start: int, stop: int, context: str) -> tuple[int, int | None]:
+        """End of the statement that starts at start, and the index of its body brace."""
+        i, body, assigned = start, None, False
+        lead = self.annotations(start, stop)
+        while i < stop:
+            value = self.value(i)
+            if value == ";":
+                return i + 1, body
+            if value == "}":
+                return max(i, start + 1), body
+            if value == "," and context == "object" and self.value(lead) not in VALUE_WORDS:
+                return i + 1, body
+            if value == "=" and i >= lead and not (self.suffix == ".rs" and self.value(lead) == "impl"):
+                assigned = True
+            if value in ("(", "[", "{") and i in self.pairs:
+                close = self.pairs[i]
+                if value == "{" and i >= lead:
+                    body = i
+                    following = self.value(close + 1)
+                    if following == ";":
+                        return min(close + 2, stop), body
+                    same_line = close + 1 < stop and self.tokens[close + 1][1] == self.tokens[close][1]
+                    if not assigned and not (following in ("{", ",", "|", "&", "[", ">") and context != "object") and not (
+                            self.suffix in C_FAMILY and same_line and (is_name(following) or following == "*")):
+                        return close + 1, body
+                i = close + 1
+            else:
+                i += 1
+            if (self.suffix in NEWLINE_ENDS and i > lead and lead < i < stop
+                    and self.tokens[i][1] > self.tokens[i - 1][1]
+                    and self.value(i - 1) not in GOES_ON_AFTER and self.value(i) not in GOES_ON_BEFORE):
+                return i, body
+        return stop, body
+
+    def read(self, start: int, stop: int, context: str, prefix: str, level: int, public: bool):
+        if level > 60:
+            return
+        i = start
+        while i < stop:
+            value = self.value(i)
+            if value in (";", ",", "}", ")", "]"):
+                i += 1
+                continue
+            if value == "#" and self.suffix in C_FAMILY:
+                end = self.directive(i, stop)
+                if self.value(i + 1) == "define" and end > i + 2:
+                    self.add(prefix + self.value(i + 2), i, end, i, public)
+                i = end
+                continue
+            if self.suffix in C_FAMILY and value in ("public", "private", "protected") and self.value(i + 1) == ":":
+                i += 2
+                continue
+            end, body = self.statement(i, stop, context)
+            end = max(end, i + 1)
+            lead = self.annotations(i, end)
+            kind, name = self.classify(lead, end, body, context)
+            inner, shown = prefix, public
+            if name:
+                qualified = prefix + name
+                self.add(qualified, i, end, lead, public)
+                inner = qualified + "."
+                shown = public and kind in ("type", "space")
+            if kind in ("type", "space") and body is not None and body in self.pairs:
+                self.read(body + 1, self.pairs[body], "type" if kind == "type" else "top", inner, level + 1, shown)
+            elif kind != "fields":
+                self.blocks(lead, end, inner, level + 1)
+            i = end
+
+    def blocks(self, start: int, stop: int, prefix: str, level: int):
+        """Nested functions: read every outermost brace block of a statement."""
+        i = start
+        while i < stop:
+            if self.value(i) == "{" and i in self.pairs:
+                before = self.value(i - 1)
+                literal = self.suffix in JS_FAMILY and before in ("(", "=", ",", ":", "[", "return", "?")
+                self.read(i + 1, min(self.pairs[i], stop), "object" if literal else "body", prefix, level, False)
+                i = self.pairs[i]
+            i += 1
+
+    def add(self, name: str, start: int, stop: int, lead: int, public: bool):
+        tokens = self.tokens[start:stop]
+        while len(tokens) > 1 and tokens[-1][0] in (";", ",", "\n"):
+            tokens = tokens[:-1]
+        last = tokens[-1][1]
+        digest = short_hash("\0".join(value for value, _ in tokens))
+        self.found.append((name, tokens[0][1], last, digest, self.tokens[min(lead, stop - 1)][1], public))
+
+    def classify(self, start: int, stop: int, body: int | None, context: str) -> tuple[str, str | None]:
+        """What a statement declares: (type, space, function, value, fields, or other; name)."""
+        limit = body if body is not None else stop
+        i = start
+        while i < limit:
+            value, following = self.value(i), self.value(i + 1)
+            if value == "=" or value in ("return", "throw", "if", "for", "while", "switch", "case", "await", "new", "else", "do", "try"):
+                break
+            if value == "impl" and self.suffix == ".rs":
+                return "type", self.rust_impl(i + 1, limit)
+            if (value in ("extern", "export") and following.startswith('"')) or (value == "export" and following == "{"):
+                return "space", None
+            if value in SPACE_WORDS and (is_name(following) or following == "{") and body is not None:
+                name = following if is_name(following) else None
+                j = i + 2
+                while name and self.value(j) in ("::", ".") and is_name(self.value(j + 1)):
+                    name, j = name + "." + self.value(j + 1), j + 2
+                return "space", name
+            if value in TYPE_WORDS and is_name(following):
+                j = i + 1
+                while self.value(j) in TYPE_WORDS and is_name(self.value(j + 1)):
+                    j += 1
+                # In C, `struct point origin(void) {` is a function, and `struct point p;` a variable.
+                after = self.angle(j + 1, stop) if self.value(j + 1) == "<" else j + 1
+                known = self.value(after) in ("{", ":", ";", "(", "", "extends", "implements", "where", "permits", "with", "final", "=")
+                plain = self.suffix not in C_FAMILY | {".php"} and self.suffix not in JS_FAMILY
+                if (known and not (self.suffix in C_FAMILY and body is None)) or (plain and value not in ("record", "object", "union")):
+                    if self.suffix in C_FAMILY and self.value(after) == "=":
+                        i = j
+                        continue
+                    fields = value in ("struct", "enum", "union") and self.suffix == ".rs"
+                    return "fields" if fields else "type", self.value(j)
+            if value in self.functions:
+                return "function", self.function_name(i + 1, stop)
+            if value == "type" and is_name(following) and self.suffix in JS_FAMILY | KOTLIN | {".go", ".rs", ".scala"}:
+                return "fields", following
+            if value == "typealias" and is_name(following):
+                return "value", following
+            if value in VALUE_WORDS and not (value == "static" and self.suffix != ".rs"):
+                j = i + 1
+                while self.value(j) in ("mut", "enum", "ref"):
+                    if self.value(j) == "enum":
+                        return "type", self.value(j + 1)
+                    j += 1
+                if self.value(j) in self.functions:
+                    i = j
+                    continue
+                if self.suffix not in C_FAMILY | {".java", ".cs", ".php", ".dart"}:
+                    if self.suffix == ".rs" and value == "let":
+                        return "other", None
+                    if is_name(self.value(j)) and (context in ("top", "type") or body is not None or self.has_arrow(j, stop)):
+                        return "value", self.value(j)
+                    return "other", None
+            if (is_name(value) and context != "body") or (is_name(value) and self.suffix in JS_FAMILY and context == "body"):
+                j = self.angle(i + 1, stop) if following == "<" else i + 1
+                if self.value(j) == "(" and j in self.pairs and value not in NOT_CALLABLE:
+                    close = self.pairs[j]
+                    named = self.callable_name(i)
+                    if context == "body" and close + 1 != body:
+                        return "other", None
+                    if body is not None and body > close:
+                        return "function", named
+                    if context == "type" and self.suffix not in KOTLIN | {".rs", ".go", ".swift", ".scala"}:
+                        return "function", named
+                    if self.value(close + 1) != "(":
+                        return "other", None
+                    i = close + 1
+                    continue
+                if context in ("top", "type") and self.suffix not in KOTLIN | {".go", ".rs", ".scala", ".swift"}:
+                    at = j
+                    while self.value(at) == "[" and at in self.pairs:
+                        at = self.pairs[at] + 1
+                    typed = self.value(at)
+                    if (typed == "=" and i > start) or (context == "type" and typed in ("=", ";", ":", "?", "!")):
+                        return "value", value
+                    if context == "type" and self.suffix == ".cs" and typed == "{" and i > start:
+                        return "value", value
+                if j > i + 1:
+                    i = j
+                    continue
+            elif value in ("(", "[") and i in self.pairs:
+                i = self.pairs[i]
+            elif value == "~" and is_name(following) and self.value(i + 2) == "(":
+                return ("function", self.callable_name(i)[:-1] + "~" + following) if body is not None else ("other", None)
+            i += 1
+        return "other", None
+
+    def has_arrow(self, start: int, stop: int) -> bool:
+        return any(self.value(i) in ("=>", "function", "class") for i in range(start, min(stop, start + 40)))
+
+    def callable_name(self, index: int) -> str:
+        """`Foo::bar(` is named `Foo.bar`."""
+        name = self.value(index)
+        i = index - 1
+        if self.value(i) == "~":
+            name, i = "~" + name, i - 1
+        while self.value(i) == "::" and is_name(self.value(i - 1)):
+            name, i = self.value(i - 1) + "." + name, i - 2
+        return name.lstrip("#") if self.suffix not in JS_FAMILY else name
+
+    def function_name(self, i: int, stop: int) -> str | None:
+        owner = None
+        if self.suffix == ".go" and self.value(i) == "(" and i in self.pairs:
+            inside = [self.value(k) for k in range(i + 1, self.pairs[i])]
+            cut = inside[:inside.index("[")] if "[" in inside else inside
+            owner = next((v for v in reversed(cut) if is_name(v)), None)
+            i = self.pairs[i] + 1
+        if self.value(i) == "<":
+            i = self.angle(i, stop)
+        while self.value(i) in ("*", "&"):
+            i += 1
+        name = None
+        while i < stop:  # Kotlin: fun <T> List<T>.name(
+            if not is_name(self.value(i)):
+                break
+            name = self.value(i)
+            i = self.angle(i + 1, stop) if self.value(i + 1) == "<" else i + 1
+            if self.value(i) == "?":
+                i += 1
+            if self.value(i) not in (".", "?."):
+                break
+            owner, i = name, i + 1
+        return f"{owner}.{name}" if owner and name and owner != name else name
+
+    def rust_impl(self, i: int, stop: int) -> str | None:
+        """`impl fmt::Display for Error` is named `Error.Display`, `impl Error` is `Error`."""
+        if self.value(i) == "<":
+            i = self.angle(i, stop)
+        names, last = [], None
+        while i < stop and self.value(i) != "where":
+            value = self.value(i)
+            if value == "for":
+                names.append(last)
+                last = None
+            elif value == "<" and self.angle(i, stop) > i:
+                i = self.angle(i, stop)
+                continue
+            elif is_name(value) and value not in ("dyn", "mut", "const", "unsafe"):
+                last = value
+            i += 1
+        names.append(last)
+        return ".".join(name for name in reversed(names) if name) or None
+
+
+STRUCTURE_CACHE: dict[tuple[str, str], list | None] = {}
+
+
+def structure(path: str, text: str) -> list[tuple[str, int, int, str, int, bool]] | None:
+    """Declarations as (qualified name, first line, last line, digest, line of the declaration
+    after its annotations, whether a page may name it), or None without symbol support."""
+    suffix = PurePosixPath(path).suffix.lower()
+    if (suffix != ".py" and suffix not in BRACE_LANGUAGES) or len(text) > MAX_PARSED_CHARS:
+        return None
+    key = text_key(suffix, text)
+    if key not in STRUCTURE_CACHE:
+        if len(STRUCTURE_CACHE) > 256:
+            STRUCTURE_CACHE.clear()
+        try:
+            if suffix == ".py":
+                found = [(name, first, last, short_hash(canonical(node, ascii)), node.lineno, name.count(".") <= 1)
+                         for name, first, last, node in python_symbols(text)]
+            else:
+                tokens = code_tokens(text, suffix)
+                found = None if tokens is None else sorted(Symbols(tokens, suffix).found, key=lambda s: (s[1], -s[2]))
+            STRUCTURE_CACHE[key] = found
+        except (SyntaxError, ValueError, RecursionError, MemoryError):
+            STRUCTURE_CACHE[key] = None
+    return STRUCTURE_CACHE[key]
+
+
+def code_symbols(path: str, text: str) -> list[tuple[str, int, int, str]] | None:
+    """(qualified name, first line, last line, digest) for supported languages, else None."""
+    found = structure(path, text)
+    return None if found is None else [symbol[:4] for symbol in found]
 
 
 def code_lines(path: str, text: str) -> list[tuple[int, str]]:
@@ -1290,10 +2264,36 @@ HASH_COMMENT_NAMES = {"dockerfile", "makefile", ".gitignore", ".dockerignore", "
 CONTENT_CACHE: dict[tuple[str, str], list[tuple[int, str, int]]] = {}
 
 
-def without_hash_comments(text: str, python: bool) -> list[str]:
+def source_lines(text: str) -> list[str]:
+    """Lines as compilers and editors count them. `splitlines` also splits at form feeds."""
+    lines = re.split(r"\r\n?|\n", text)
+    return lines if lines[-1] else lines[:-1]
+
+
+HEREDOC_START = re.compile(r"""(?<![<\w])<<[-~]?(["']?)([A-Za-z_]\w*)\1""")
+
+
+def heredoc_lines(lines: list[str]) -> set[int]:
+    """Indexes of the lines inside shell and Ruby heredocs, where `#` is content."""
+    ends: dict[str, list[int]] = {}
+    for index, line in enumerate(lines):
+        ends.setdefault(line.strip(), []).append(index)
+    inside: set[int] = set()
+    done = -1
+    for index, line in enumerate(lines):
+        match = HEREDOC_START.search(line) if index > done and not line.lstrip().startswith("#") else None
+        places = ends.get(match[2], []) if match else []
+        at = bisect.bisect_right(places, index)
+        if at < len(places):
+            done = places[at]
+            inside.update(range(index + 1, done))
+    return inside
+
+
+def without_hash_comments(text: str, python: bool, ruby: bool = False, split=str.splitlines, heredocs: bool = False) -> list[str]:
     """Lines with `#` comments removed. Python uses its tokenizer; other files cut a
     comment only where no quote comes before it, so a `#` inside a string stays."""
-    lines = text.splitlines()
+    lines = split(text)
     if python:
         try:
             for token in tokenize.generate_tokens(io.StringIO(text).readline):
@@ -1302,9 +2302,12 @@ def without_hash_comments(text: str, python: bool) -> list[str]:
                     lines[row - 1] = lines[row - 1][:column]
             return lines
         except (tokenize.TokenError, SyntaxError, ValueError):
-            lines = text.splitlines()
+            lines = split(text)
+    literal = heredoc_lines(lines) if heredocs else set()
     for index, line in enumerate(lines):
-        if line.lstrip().startswith("#"):
+        if index in literal:
+            continue
+        if line.lstrip().startswith("#") and not (ruby and line.lstrip().startswith("#{")):
             lines[index] = ""
             continue
         quote = ""
@@ -1313,7 +2316,7 @@ def without_hash_comments(text: str, python: bool) -> list[str]:
                 quote = "" if char == quote and line[position - 1] != "\\" else quote
             elif char in "\"'`":
                 quote = char
-            elif char == "#" and position and line[position - 1].isspace():
+            elif char == "#" and position and line[position - 1].isspace() and not (ruby and line.startswith("#{", position)):
                 lines[index] = line[:position]
                 break
     return lines
@@ -1363,19 +2366,23 @@ def span_lines(path: str, text: str, record: dict):
     return content_lines(path, text) if record.get("spanKind") == 2 else code_lines(path, text)
 
 
-def outline(path: str, text: str) -> list[str] | None:
+def outline(path: str, text: str, legacy: bool = False) -> list[str] | None:
     """Short hashes of a code file's declared names: top-level symbols and constants, plus
-    Python class members. Editing a body does not change them."""
-    names = declared_names(path, text)
+    members of types. Editing a body does not change them."""
+    names = declared_names(path, text, legacy)
     return None if names is None else sorted({short_hash(name)[:8] for name in names})
 
 
-def declared_names(path: str, text: str) -> set[str] | None:
-    symbols = code_symbols(path, text)
-    if symbols is None:
-        return None
+def declared_names(path: str, text: str, legacy: bool = False) -> set[str] | None:
     python = path.lower().endswith(".py")
-    declared = {s[0] for s in symbols if s[0].count(".") <= (1 if python else 0)}
+    if legacy:
+        symbols = legacy_symbols(path, text)
+        declared = None if symbols is None else {s[0] for s in symbols if s[0].count(".") <= (1 if python else 0)}
+    else:
+        found = structure(path, text)
+        declared = None if found is None else {s[0] for s in found if s[5]}
+    if declared is None:
+        return None
     if python:
         for node in ast.parse(text).body:
             targets = node.targets if isinstance(node, ast.Assign) else [getattr(node, "target", None)]
@@ -1383,16 +2390,17 @@ def declared_names(path: str, text: str) -> set[str] | None:
     return declared
 
 
-def canonical(node) -> str:
+def canonical(node, show=repr) -> str:
     """Version-stable syntax-tree text. ast.dump changes across Python releases, and new
-    releases add optional fields, so empty fields and positions are left out."""
+    releases add optional fields, so empty fields and positions are left out. `repr` of a string
+    depends on the Unicode version of the Python release, so new records pass `ascii`."""
     if isinstance(node, ast.AST):
-        fields = [f"{name}={canonical(value)}" for name, value in ast.iter_fields(node)
+        fields = [f"{name}={canonical(value, show)}" for name, value in ast.iter_fields(node)
                   if value is not None and value != []]
         return f"{type(node).__name__}({','.join(fields)})"
     if isinstance(node, list):
-        return "[" + ",".join(canonical(item) for item in node) + "]"
-    return repr(node)
+        return "[" + ",".join(canonical(item, show) for item in node) + "]"
+    return show(node)
 
 
 def short_hash(value: str) -> str:
@@ -1406,42 +2414,15 @@ def text_digest(lines: list[str]) -> str:
 
 def read_source(path: Path) -> str | None:
     try:
+        if not path.is_file():  # a named pipe would block the hook
+            return None
         return path.read_text(encoding="utf-8-sig", errors="surrogateescape")
     except OSError:
         return None
 
 
-def fingerprint_anchor(root: Path, path: str, first: int, last: int) -> dict:
-    """Record what a cited line range means: a symbol's syntax tree, and the range's content lines."""
-    record = {"path": path, "lines": [first, last]}
-    text = read_source(root / path)
-    if text is None:
-        return record
-    lines = text.splitlines()
-    if last > len(lines):
-        return record
-    cited = [line for line in content_lines(path, text) if first <= line[0] <= last]
-    own = {"span": span_digest(cited), "spanLines": len(cited), "spanKind": 2,
-           "spanPad": [cited[0][0] - first, last - cited[-1][0]]} if cited else {}
-    # Blank and comment lines at either end do not decide which symbol the range belongs to.
-    low, high = (cited[0][0], cited[-1][0]) if cited else (first, last)
-    spans = [s for s in code_symbols(path, text) or [] if s[1] <= low and s[2] >= high]
-    if spans:
-        name, start, end, digest = min(spans, key=lambda s: s[2] - s[1])
-        record.update(symbol=name, symbolLines=[start, end], digest=digest)
-        if (first, last) != (start, end):
-            # A range that is not exactly the symbol also records its own content lines, so an
-            # edit elsewhere in the same function does not flag this citation.
-            record.update(own)
-        return record
-    # No single function or class holds the range: module-level code, several functions, or a
-    # file without symbol support. Its content lines are the fingerprint, wherever they move.
-    record.update(own or {"digest": text_digest(lines[first - 1:last])})
-    return record
-
-
-def check_anchor(root: Path, record: dict) -> dict | None:
-    """Compare a recorded anchor with current source. Returns a change, or None if unchanged."""
+def check_legacy_anchor(root: Path, record: dict) -> dict | None:
+    """check_anchor for records before format 3. Remove it in 1.0."""
     path, (first, last) = record["path"], record["lines"]
     base = {"path": path, "lines": [first, last]}
     text = read_source(root / path)
@@ -1449,7 +2430,7 @@ def check_anchor(root: Path, record: dict) -> dict | None:
         return dict(base, change="evidence-removed")
     if record.get("symbol"):
         base["symbol"] = record["symbol"]
-        symbols = code_symbols(path, text)
+        symbols = legacy_symbols(path, text)
         if symbols is None:
             return dict(base, change="evidence-changed")
         match = [s for s in symbols if s[0] == record["symbol"]]
@@ -1514,6 +2495,253 @@ def find_span(lines: list[tuple[int, str]], start: int, end: int, record: dict, 
     return [best[0][0] - lead, best[-1][0] + trail]
 
 
+# Records with this format use tokens and duplicate counts. Older records are compared with the
+# reader that wrote them, until the next sync records the page again.
+RECORD_FORMAT = 3
+QUOTED_OR_SPACE = re.compile(r'"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'|\s+')
+# A shorter citation, such as `timeout: 30`, is found by chance elsewhere, so its neighbors count too.
+SHORT_LINES, SHORT_TOKENS = 2, 12
+
+
+def source_units(path: str, text: str) -> list[tuple[int, str]]:
+    """What a citation is made of: tokens in brace languages, content lines elsewhere.
+
+    Comments and blank lines are left out. Spaces inside quotes are content. Indentation is
+    part of a line where it can carry meaning."""
+    name = PurePosixPath(path)
+    suffix = name.suffix.lower()
+    if suffix in BRACE_LANGUAGES and len(text) <= MAX_PARSED_CHARS:
+        tokens = code_tokens(text, suffix)
+        if tokens is not None:
+            return [(line, value) for value, line in tokens]
+    key = text_key("lines:" + (suffix or name.name.lower()), text)
+    if key not in CONTENT_CACHE:
+        hashed = suffix in HASH_COMMENT_SUFFIXES or name.name.lower() in HASH_COMMENT_NAMES
+        source = without_hash_comments(text, suffix == ".py", suffix == ".rb", source_lines,
+                                       suffix in {".rb", ".sh", ".bash", ".zsh"} or name.name.lower() == "dockerfile") if hashed else source_lines(text)
+        result = []
+        for number, line in enumerate(source, 1):
+            if line.strip():
+                wide = line.expandtabs(4)
+                indent = 0 if suffix == ".rb" else len(wide) - len(wide.lstrip())
+                code = QUOTED_OR_SPACE.sub(lambda m: " " if m[0].isspace() else m[0], line.strip())
+                result.append((number, code, indent))
+        if len(CONTENT_CACHE) > 256:
+            CONTENT_CACHE.clear()
+        CONTENT_CACHE[key] = result
+    return CONTENT_CACHE[key]
+
+
+def run_digest(run) -> str:
+    return span_digest(run) if run and len(run[0]) == 3 else short_hash("\0".join(unit[1] for unit in run))
+
+
+def run_starts(units, size: int, digest: str, head: str) -> list[int]:
+    """Every place where a recorded run of units occurs."""
+    known: dict[tuple, bool] = {}
+    starts = []
+    for i in range(len(units) - size + 1):
+        pair = tuple(unit[1] for unit in units[i:i + min(size, 3)])
+        if pair not in known:
+            known[pair] = short_hash("\0".join(pair))[:6] == head
+        if known[pair] and run_digest(units[i:i + size]) == digest:
+            starts.append(i)
+    return starts
+
+
+def neighbors(units, start: int, size: int) -> list[str]:
+    """Hashes of what comes just before and just after a run."""
+    width = 2 if units and len(units[0]) == 3 else 8
+    before, after = units[max(0, start - width):start], units[start + size:start + size + width]
+    return [short_hash("\0".join(unit[1] for unit in side))[:6] for side in (before, after)]
+
+
+def span_record(units, first: int, last: int) -> dict:
+    """The fingerprint of the units on lines first to last, and how to tell it from its copies."""
+    inside = [i for i, unit in enumerate(units) if first <= unit[0] <= last]
+    if not inside:
+        return {}
+    start, size = inside[0], len(inside)
+    run = units[start:start + size]
+    head = short_hash("\0".join(unit[1] for unit in run[:3]))[:6]
+    record = {"span": run_digest(run), "spanSize": size, "spanHead": head,
+              "spanPad": [run[0][0] - first, last - run[-1][0]]}
+    copies = run_starts(units, size, record["span"], head)
+    if len(copies) > 1:
+        record["copies"], record["copy"] = len(copies), copies.index(start)
+        near = [neighbors(units, i, size) for i in copies]
+        if near.count(near[record["copy"]]) == 1:
+            record["near"] = near[record["copy"]]
+    else:
+        record["near"] = neighbors(units, start, size)
+    return record
+
+
+def left_its_place(units, near: list[str], start: int) -> bool:
+    """For a run whose neighbors are both new: True when the cited code really is this run. Either
+    the old neighbors still enclose it, or they now touch, because it moved away. Otherwise other
+    code can stand at the old place, and this run is only a copy of the old text."""
+    sides = [neighbors(units, i, 0) for i in range(len(units) + 1)]
+    if any(side == near for side in sides):
+        return True
+    return (any(side[0] == near[0] for side in sides[:start + 1])
+            and any(side[1] == near[1] for side in sides[start + 1:]))
+
+
+def locate_span(units, record: dict, expected: int) -> list[int] | None:
+    """Where the cited run is now, or None when it changed. When copies exist and it is not
+    certain which one the page cites, the answer is None: a false alarm is safer than a link
+    that quietly moves to another copy."""
+    size, lead = record["spanSize"], record["spanPad"][0]
+    starts = run_starts(units, size, record["span"], record["spanHead"])
+    if not starts:
+        return None
+    recorded, near = record.get("copies", 1), record.get("near")
+    here = {i: neighbors(units, i, size) for i in starts} if near else {}
+    exact = [i for i in starts if near and here[i] == near]
+    close = [i for i in starts if near and (here[i][0] == near[0] or here[i][1] == near[1])]
+    chosen = None
+    if len(exact) == 1:
+        chosen = exact[0]
+    elif recorded == 1 and near:
+        at = [i for i in starts if units[i][0] - lead == expected]
+        if len(close) == 1:
+            chosen = close[0]
+        elif at and len(starts) == 1:
+            chosen = at[0]
+        elif size > (SHORT_LINES if len(units[0]) == 3 else SHORT_TOKENS):
+            nearest = min(close or starts, key=lambda i: abs(units[i][0] - lead - expected))
+            chosen = nearest if close or left_its_place(units, near, nearest) else None
+    elif len(starts) == recorded and (close or not near):
+        chosen = starts[record.get("copy", 0)]
+    elif len(starts) > recorded and len(close) == 1:
+        chosen = close[0]
+    if chosen is None:
+        return None
+    return [max(1, units[chosen][0] - lead), units[chosen + size - 1][0] + record["spanPad"][1]]
+
+
+def fingerprint_anchor(root: Path, path: str, first: int, last: int) -> dict:
+    """Record what a cited line range means: a symbol's digest, and the range's own content."""
+    record = {"path": path, "lines": [first, last], "format": RECORD_FORMAT}
+    text = read_source(root / path)
+    if text is None:
+        return record
+    lines = source_lines(text)
+    if last > len(lines):
+        return record
+    units = source_units(path, text)
+    cited = [unit[0] for unit in units if first <= unit[0] <= last]
+    # Blank and comment lines at either end do not decide which symbol the range belongs to.
+    low, high = (cited[0], cited[-1]) if cited else (first, last)
+    symbols = structure(path, text) or []
+    spans = [s for s in symbols if s[1] <= low and s[2] >= high]
+    if spans:
+        name, start, end, digest, declared, _ = min(spans, key=lambda s: s[2] - s[1])
+        record.update(symbol=name, symbolLines=[start, end], digest=digest)
+        named = [s for s in symbols if s[0] == name]
+        twins = sum(s[3] == digest for s in named)
+        if twins > 1:
+            record["twins"] = twins
+        if len(named) > 1:
+            record["named"] = [len(named), sum(s[1] < start for s in named)]
+        held = [i for i, unit in enumerate(units) if start <= unit[0] <= end]
+        if held:
+            record["around"] = neighbors(units, held[0], len(held))
+        # From the declaration to its end is the whole symbol, and its annotations belong to it.
+        whole = (first, last) == (start, end) or (start <= first and low <= declared and high == end and cited)
+        if whole and units and len(units[0]) == 2:
+            tokens = [unit[1] for unit in units if start <= unit[0] <= end]
+            while len(tokens) > 1 and tokens[-1] in (";", ",", "\n"):
+                tokens.pop()
+            if short_hash("\0".join(tokens)) != digest:
+                # Other code shares these lines, as in `const A = 1; const B = 2;`.
+                record.update(span_record([u for u in units if start <= u[0] <= end], start, last))
+                record["spanPad"][0] -= first - start
+        elif not whole:
+            # A narrower range also records its own content, so an edit elsewhere in the same
+            # function does not flag this citation.
+            record.update(span_record([u for u in units if start <= u[0] <= end], first, last))
+        return record
+    # No single declaration holds the range: module-level code, several functions, or a file
+    # without symbol support. Its content is the fingerprint, wherever it moves.
+    record.update(span_record(units, first, last) or {"digest": text_digest(lines[first - 1:last])})
+    return record
+
+
+def check_anchor(root: Path, record: dict) -> dict | None:
+    """Compare a recorded anchor with current source. Returns a change, or None if unchanged."""
+    if record.get("format") != RECORD_FORMAT:
+        return check_legacy_anchor(root, record)
+    path, (first, last) = record["path"], record["lines"]
+    base = {"path": path, "lines": [first, last]}
+    text = read_source(root / path)
+    if text is None:
+        return dict(base, change="evidence-removed")
+
+    def moved(lines: list[int]) -> dict | None:
+        return None if lines == [first, last] else dict(base, change="evidence-moved", newLines=lines)
+
+    if record.get("symbol"):
+        base["symbol"] = record["symbol"]
+        symbols = code_symbols(path, text)
+        if symbols is None:
+            return dict(base, change="evidence-changed")
+        match = [s for s in symbols if s[0] == record["symbol"]]
+        old_start, old_end = record["symbolLines"]
+        if not match:
+            depth = record["symbol"].count(".")
+            near = [s for s in symbols if s[0].count(".") == depth and abs(s[1] - old_start) <= 3
+                    and abs((s[2] - s[1]) - (old_end - old_start)) <= 2]
+            hint = {"renamedTo": near[0][0]} if len(near) == 1 else {}
+            return dict(base, change="symbol-removed", **hint)
+        same = [s for s in match if s[3] == record["digest"]]
+        # Fewer identical twins than before: one of them changed, and it can be the cited one.
+        lost_twin = len(same) < record.get("twins", 1)
+        count, place = record.get("named") or [1, 0]
+        if not same and count > 1:
+            # Overloads or repeated blocks. With one gone, the cited one can be the missing one.
+            if len(match) != count:
+                return dict(base, change="evidence-changed")
+            match = [sorted(match, key=lambda s: s[1])[place]]
+        _, start, end, _ = min(same or match, key=lambda s: abs(s[1] - old_start))
+        if same and len(match) > count and record.get("around"):
+            # A new symbol has this name. Make sure that the unchanged one is not a copy of an edited original.
+            units = source_units(path, text)
+            held = [i for i, unit in enumerate(units) if start <= unit[0] <= end]
+            now = neighbors(units, held[0], len(held)) if held else ["", ""]
+            if now[0] != record["around"][0] and now[1] != record["around"][1] \
+                    and record["around"] not in (neighbors(units, i, 0) for i in range(len(units) + 1)):
+                return dict(base, change="evidence-changed")
+        shift = start - old_start
+        if record.get("span"):
+            if same and lost_twin:
+                return dict(base, change="evidence-changed")
+            inside = [u for u in source_units(path, text) if start <= u[0] <= end]
+            found = locate_span(inside, record, first + shift)
+            if found:
+                return moved(found)
+            expected = [first + shift, last + shift]
+        elif [first, last] == [old_start, old_end]:
+            expected = [start, end]
+        else:
+            expected = [first + shift, last + end - old_end]
+        if not same or lost_twin or record.get("span"):
+            return dict(base, change="evidence-changed", **({"newLines": expected} if expected != [first, last] else {}))
+        return moved(expected)
+    if record.get("span"):
+        found = locate_span(source_units(path, text), record, first)
+        return moved(found) if found else dict(base, change="evidence-changed")
+    if record.get("digest") is None:
+        return None
+    lines = source_lines(text)
+    if last <= len(lines) and text_digest(lines[first - 1:last]) == record["digest"]:
+        return None
+    size = last - first + 1
+    hits = [i + 1 for i in range(len(lines) - size + 1) if text_digest(lines[i:i + size]) == record["digest"]]
+    return moved([hits[0], hits[0] + size - 1]) if len(hits) == 1 else dict(base, change="evidence-changed")
+
+
 class SortedPaths:
     """Sorted path list with prefix-range lookup."""
 
@@ -1572,31 +2800,88 @@ def project_files(root: Path, docs: Path, pages=()) -> dict[str, str]:
     }
 
 
+STATE_ROW = re.compile(r'^\s*("(?:[^"\\]|\\.)*"):\s*(\{.*\}),?\s*$')
+
+
+def merged_state(text: str) -> dict:
+    """State from a file with Git conflict markers. Each page keeps its latest record, as in a
+    clean merge. A record never approves code it was not made for: status compares it with the
+    merged files, so a page stays stale when the other branch changed its evidence."""
+    pages: dict[str, dict] = {}
+    in_base = False
+    for line in text.splitlines():
+        if line.startswith("|||||||"):
+            in_base = True
+        elif line.startswith(("=======", "<<<<<<<", ">>>>>>>")):
+            in_base = False
+        elif not in_base and (match := STATE_ROW.match(line)):
+            key, record = json.loads(match[1]), json.loads(match[2])
+            if key not in pages or str(record.get("syncedAt")) > str(pages[key].get("syncedAt")):
+                pages[key] = record
+    return {"version": 1, "pages": pages}
+
+
+def usable_anchor(anchor) -> bool:
+    """A state file comes with the repository, so its paths and numbers are untrusted input."""
+    try:
+        relative_path(anchor["path"], "anchor path")
+        lines = anchor["lines"]
+        def numbers(value, size: int = 2, low: int = 1) -> bool:
+            return isinstance(value, list) and len(value) == size and all(type(n) is int and n >= low for n in value)
+
+        current = anchor.get("format") == RECORD_FORMAT
+        copy, copies = anchor.get("copy", 0), anchor.get("copies", 1)
+        return (numbers(lines) and lines[0] <= lines[1] and isinstance(anchor.get("digest") or "", str)
+                and not (anchor.get("symbol") and not anchor.get("digest"))
+                and (not anchor.get("symbol") or (isinstance(anchor["symbol"], str) and numbers(anchor["symbolLines"])))
+                and (not anchor.get("span") or (
+                    numbers(anchor["spanPad"], 2, -sys.maxsize) and isinstance(anchor["spanHead"], str)
+                    and numbers([anchor["spanSize"], copies], 2) and numbers([copy], 1, 0) and copy < copies
+                    if current else numbers([anchor.get("spanLines") or 0], 1, 0) and (
+                        not anchor.get("spanPad") or numbers(anchor["spanPad"], 2, 0))))
+                and all(not anchor.get(key) or (isinstance(anchor[key], list) and len(anchor[key]) == 2) for key in ("near", "around"))
+                and (not anchor.get("named") or (numbers(anchor["named"], 2, 0) and anchor["named"][1] < anchor["named"][0]))
+                and type(anchor.get("twins", 1)) is int)
+    except (DocanchorError, KeyError, TypeError):
+        return False
+
+
 def load_state(docs: Path) -> dict:
     path = docs / STATE_FILE
     if not path.exists() and (docs / LEGACY_STATE_FILE).exists():
         path = docs / LEGACY_STATE_FILE
     if not path.exists():
         return {"version": 1, "pages": {}}
+    advice = ("restore the file from Git, for example with git checkout HEAD -- <file>. "
+              "If you delete it instead, every page needs a review before sync")
     try:
-        state = read_json(path)
-    except DocanchorError as exc:
-        raise DocanchorError(f"{exc}; delete the file and run sync --all to rebuild it") from exc
+        text = read_text(path)
+        state = merged_state(text) if re.search(r"(?m)^<{7}", text) else read_json(path)
+    except (OSError, ValueError, DocanchorError) as exc:
+        raise DocanchorError(f"{exc}; {advice}") from exc
     if not isinstance(state, dict) or state.get("version") != 1 or not isinstance(state.get("pages"), dict):
-        raise DocanchorError(f"{path} is not a valid Docanchor state file; delete it and run sync --all to rebuild it")
+        raise DocanchorError(f"{path} is not a valid Docanchor state file; {advice}")
+    for key, record in list(state["pages"].items()):
+        anchors = record.get("anchors") if isinstance(record, dict) else None
+        if anchors and not (isinstance(anchors, list) and all(map(usable_anchor, anchors))):
+            del state["pages"][key]  # unsynced: a person or agent checks the page again
     return state
 
 
 def save_state(docs: Path, state: dict):
-    """One page per line keeps diffs small and merges of different pages clean."""
+    """One page per line, with a blank line between pages, so Git merges syncs of different pages."""
     path = docs / STATE_FILE
     rows = [
         f"  {json.dumps(key)}: {json.dumps(state['pages'][key], sort_keys=True, ensure_ascii=True, separators=(',', ':'))}"
         for key in sorted(state["pages"])
     ]
-    text = '{"version": 1, "pages": {\n' + ",\n".join(rows) + "\n}}\n"
-    with tempfile.NamedTemporaryFile("w", encoding="utf-8", dir=docs, delete=False, suffix=".tmp") as handle:
+    text = '{"version": 1, "pages": {\n\n' + "\n,\n".join(rows) + "\n\n}}\n"
+    with tempfile.NamedTemporaryFile("w", encoding="utf-8", dir=docs, delete=False, suffix=".tmp", newline="\n") as handle:
         handle.write(text)
+    # A temporary file is private. The state file is a normal project file.
+    mask = os.umask(0)
+    os.umask(mask)
+    os.chmod(handle.name, path.stat().st_mode & 0o777 if path.exists() else 0o666 & ~mask)
     os.replace(handle.name, path)
     # The next sync moves an Archlens state file to the new name.
     (docs / LEGACY_STATE_FILE).unlink(missing_ok=True)
@@ -1639,7 +2924,7 @@ def page_changes(root: Path, coverage: Coverage, page_id: str, current: dict, re
             return "stale"
         return "review"
 
-    outlines = record.get("outlines") or {}
+    outlines, old_format = record.get("outlines") or {}, record.get("format") != RECORD_FORMAT
     changes = []
     for anchor in record.get("anchors") or []:
         # An identical file cannot hold a changed citation: skip the parse. This is most of
@@ -1656,11 +2941,11 @@ def page_changes(root: Path, coverage: Coverage, page_id: str, current: dict, re
                 # A whole-file link to code goes stale when a declared name the page may
                 # mention is removed or renamed. Added names and body edits need only a review.
                 text = read_source(root / path)
-                now = outline(path, text) if text is not None else None
+                now = outline(path, text, old_format) if text is not None else None
                 recorded = outlines[path]
                 if isinstance(recorded, str):
                     # State written before per-name outlines: one hash of all names.
-                    names = declared_names(path, text) if text is not None else None
+                    names = declared_names(path, text, True) if text is not None else None
                     same = names is not None and short_hash("\n".join(sorted(names))) == recorded
                 else:
                     same = now is not None and set(recorded) <= set(now)
@@ -1697,6 +2982,10 @@ def freshness(root: Path, config: dict) -> dict:
             # A document mapped as a page since the last sync is no longer evidence for others.
             record = dict(record, files={k: v for k, v in record["files"].items() if k not in page_paths})
             changes = page_changes(root, coverage, page["id"], current, record)
+            if page["_schema"] and record.get("schema") != page["_schema"]:
+                # The documentation rules changed, not the code: a review, which never holds a commit.
+                changes.append({"path": (docs / SCHEMA_FILE).relative_to(root).as_posix(),
+                                "change": "schema-changed", "severity": "review"})
             level = "stale" if any(c["severity"] == "stale" for c in changes) else "review" if changes else "fresh"
             entry.update(
                 state=level, changed=changes, coveredFiles=len(current),
@@ -1799,6 +3088,9 @@ def locked_sync(root: Path, config: dict, docs: Path, pages: list[dict], ids: li
         # It only rewrites the page's fingerprints in the current format.
         waiting = {entry["id"] for entry in freshness(root, config)["needsSync"]}
         selected |= known - waiting
+    elif any(isinstance(record, dict) and record.get("format") != RECORD_FORMAT for record in load_state(docs)["pages"].values()):
+        # Move the records of fresh pages to the current format on the first sync after an upgrade.
+        selected |= known - {entry["id"] for entry in freshness(root, config)["needsSync"]} - set(expect)
     files = project_files(root, docs, [page_file(root, page) for page in pages])
     coverage = Coverage(root, docs, pages)
     ordered = SortedPaths(files)
@@ -1816,8 +3108,10 @@ def locked_sync(root: Path, config: dict, docs: Path, pages: list[dict], ids: li
             entry = {
                 "files": {path: files[path] for path in coverage.files(page["id"], ordered)},
                 "anchors": [fingerprint_anchor(root, *anchor) for anchor in anchors],
-                "syncedAt": stamp, "syncedCommit": commit,
+                "syncedAt": stamp, "syncedCommit": commit, "format": RECORD_FORMAT,
             }
+            if page["_schema"]:
+                entry["schema"] = page["_schema"]
             shapes = {}
             for link in links:
                 text = None if link.endswith("/") or link not in files else read_source(root / link)
@@ -1927,6 +3221,10 @@ def brief(root: Path, config: dict, ids: list[str]) -> dict:
         item = {"id": page_id, "page": page_file(root, page), "state": entry["state"],
                 "changes": entry["changed"], "sections": [], "diffs": [],
                 "expect": f"{page_id}={page_digest(files, coverage, page_id, ordered)}"}
+        if page["_rule"] is not None and page["_file"].is_file():
+            problems = schema_problems(page, page["_rule"], read_text(page["_file"]))
+            if problems or any(c["change"] == "schema-changed" for c in entry["changed"]):
+                item["schema"] = dict(page["_rule"], kind=page["kind"], problems=problems)
         budget = BRIEF_DIFF_BYTES
         for path in sorted({c["path"] for c in entry["changed"]}):
             sections = citing_sections(root, docs, page, path)
@@ -1971,6 +3269,14 @@ def print_brief(report: dict):
             moved = f" -> #L{change['newLines'][0]}-L{change['newLines'][1]}" if change.get("newLines") else ""
             symbol = f" ({change['symbol']})" if change.get("symbol") else ""
             print(f"- {change['severity']} {change['change']} {change['path']}{lines}{symbol}{moved}")
+        if item.get("schema"):
+            rule = item["schema"]
+            print(f"Schema for kind '{rule['kind']}': {'; '.join(rule['problems']) or 'the page matches it'}.")
+            for key, label in (("sections", "Sections in order"), ("optionalSections", "Optional sections")):
+                if rule.get(key):
+                    print(f"{label}: {' | '.join(rule[key])}")
+            if rule.get("guidance"):
+                print(f"Guidance: {rule['guidance']}")
         for section in item["sections"]:
             cites = f" cites {', '.join(section['cites'])}" if section["cites"] else " links the whole file"
             print(f"Section L{section['lines'][0]}-L{section['lines'][1]} \"{section['heading']}\"{cites} of {section['path']}")
@@ -1978,7 +3284,7 @@ def print_brief(report: dict):
             print(f"```diff {diff['path']}\n{diff['text']}\n```")
         if item.get("diffsTruncated"):
             print("More hunks were left out. Read the cited lines in the current file.")
-        if item["changes"] and not item["diffs"]:
+        if any(c["change"] != "schema-changed" for c in item["changes"]) and not item["diffs"]:
             print("No diff hunks: read the cited lines in the current file.")
         print(f"After review: sync --page {item['id']} --expect {item['expect']}")
     print("Note: --expect keeps a page stale if its files change again before sync.")
@@ -1992,7 +3298,7 @@ def git_renames(root: Path, commits) -> dict[str, str]:
 
     def collect(*args):
         try:
-            out = git(root, "diff", "--no-ext-diff", "-M", "--name-status", "-z", *args, "--")
+            out = git(root, "diff", "--relative", "--no-ext-diff", "-M", "--name-status", "-z", *args, "--")
         except DocanchorError:
             return
         parts = [part.decode("utf-8", "surrogateescape") for part in out.split(b"\0")]
@@ -2006,7 +3312,8 @@ def git_renames(root: Path, commits) -> dict[str, str]:
             else:
                 i += 2 if code else 1
 
-    for commit in sorted(c for c in commits if c):
+    # The commit comes from the state file, which is untrusted: only an object ID may reach Git.
+    for commit in sorted(c for c in commits if isinstance(c, str) and re.fullmatch(r"[0-9a-f]{40}|[0-9a-f]{64}", c)):
         collect(commit, "HEAD")
     collect("HEAD")
     for old in list(result):
@@ -2022,14 +3329,68 @@ def link_target(root: Path, page_path: Path, path: str) -> str:
     return Path(os.path.relpath(root / path, page_path.parent)).as_posix()
 
 
-def link_spellings(old: str, new: str):
-    """(old, new) pairs for one link path as a page may spell it: as written, with spaces as %20,
-    or fully percent-encoded. A path with a space is a valid link only in the encoded forms, so a
-    path written as is gets its spaces encoded in the new path."""
-    pairs = {old: new.replace(" ", "%20")}
-    for convert in (lambda text: text.replace(" ", "%20"), lambda text: quote(text, safe="/")):
-        pairs.setdefault(convert(old), convert(new))
-    return pairs.items()
+def respell(old: str, new: str) -> str:
+    """The new link path, spelled as the page spelled the old one: root-absolute, with './', with
+    spaces as %20, or fully percent-encoded."""
+    if old.startswith("./") and not new.startswith("../"):
+        new = "./" + new
+    fully_encoded = "%" in old.replace("%20", "")
+    return quote(new, safe="/") if fully_encoded else new.replace(" ", "%20")
+
+
+LINK_PARTS = re.compile(r"([^?#]*)(\?[^#]*)?(#.*)?", re.S)
+LINE_FRAGMENT = re.compile(r"#L(\d+)((?:C\d+)?)(?:-L(\d+)((?:C\d+)?))?")
+
+
+def rewrite_links(root: Path, page_path: Path, text: str, renames: dict[str, str],
+                  moves: dict[tuple[str, int, int], list[int]]) -> tuple[str, set]:
+    """Change only link targets that resolve to a renamed file or a moved range. Prose, code
+    blocks, and links to other files keep every byte. All changes come from the original text,
+    so one move never feeds the next. Returns the text and the renames and moves it applied."""
+    done, result = set(), []
+    prose = {number for number, _ in markdown_sections(text.removeprefix("\ufeff"))[0]}
+    for number, line in enumerate(text.splitlines(keepends=True), 1):
+        edits = []
+        for start, end in target_spans(line) if number in prose else ():
+            raw = line[start:end]
+            angle = raw.startswith("<")
+            target = raw.strip("<>")
+            location, _, problem = resolve_link(root, page_path, target)
+            if location is None or (problem and not problem.startswith("Missing local link target")):
+                continue
+            relative = location.relative_to(root).as_posix()
+            path, query, fragment = (part or "" for part in LINK_PARTS.fullmatch(target).groups())
+            if relative in renames:
+                new = renames[relative]
+                shown = "/" + new if path.startswith("/") else link_target(root, page_path, new)
+                path = shown if angle else respell(path, shown)
+                done.add(relative)
+            span = LINE_FRAGMENT.fullmatch(fragment)
+            if span:
+                first = int(span[1])
+                key = (relative, first, max(first, int(span[3] or first)))
+                if key in moves:
+                    low, high = moves[key]
+                    fragment = f"#L{low}{span[2]}" + (f"-L{high}{span[4]}" if span[3] or high != low else "")
+                    done.add(key)
+            updated = path + query + fragment
+            if updated != target:
+                edits.append((start, end, f"<{updated}>" if angle else updated))
+        for start, end, updated in sorted(set(edits), reverse=True):
+            line = line[:start] + updated + line[end:]
+        result.append(line)
+    return "".join(result), done
+
+
+def rename_coverage(raw: str, renames: dict[str, str]) -> str:
+    """Follow renames in the `covers` lists of map.json, and nowhere else in the file."""
+    def path(match: re.Match) -> str:
+        value = json.loads(match[0])
+        return json.dumps(renames[value]) if value in renames else match[0]
+
+    string = r'"(?:[^"\\]|\\.)*"'
+    return re.sub(rf'"covers"\s*:\s*\[(?:[^\]"]|{string})*\]',
+                  lambda m: '"covers"' + re.sub(string, path, m[0][len('"covers"'):]), raw)
 
 
 def read_exact(path: Path) -> str:
@@ -2065,21 +3426,17 @@ def locked_fix_anchors(root: Path, config: dict, ids: list[str] | None, status: 
         if not moves or not isinstance(record, dict):
             continue
         page_path = by_id[entry["id"]]["_file"]
-        original = text = read_exact(page_path)
+        original = read_exact(page_path)
+        text, done = rewrite_links(root, page_path, original, {old: renames[old] for old in moves}, {})
         for old in moves:
             new = renames[old]
-            count = 0
-            for before, after in link_spellings(link_target(root, page_path, old), link_target(root, page_path, new)):
-                pattern = re.escape(before) + r"(?=[#)>\s]|$)"
-                text, found = re.subn(pattern, lambda _, value=after: value, text, flags=re.M)
-                count += found
             for anchor in record.get("anchors") or []:
                 if anchor["path"] == old:
                     anchor["path"] = new
             for key in ("files", "outlines"):
                 if old in (record.get(key) or {}):
                     record[key][new] = record[key].pop(old)
-            if count:
+            if old in done:
                 fixed.append({"page": entry["page"], "id": entry["id"], "path": old, "renamedTo": new})
         if text != original:
             write_exact(page_path, text)
@@ -2088,9 +3445,7 @@ def locked_fix_anchors(root: Path, config: dict, ids: list[str] | None, status: 
         # Exact-path coverage entries follow the rename too; patterns with wildcards stay as written.
         map_path = docs / "map.json"
         raw = read_exact(map_path)
-        updated = raw
-        for item in fixed:
-            updated = updated.replace(json.dumps(item["path"]), json.dumps(item["renamedTo"]))
+        updated = rename_coverage(raw, {item["path"]: item["renamedTo"] for item in fixed})
         if updated != raw:
             write_exact(map_path, updated)
         status = freshness(root, config)
@@ -2101,22 +3456,15 @@ def locked_fix_anchors(root: Path, config: dict, ids: list[str] | None, status: 
         if not moves or not isinstance(record, dict) or (ids and entry["id"] not in ids):
             continue
         page_path = by_id[entry["id"]]["_file"]
-        original = text = read_exact(page_path)
-        for move in moves:
-            target = link_target(root, page_path, move["path"])
-            (a, b), (c, d) = move["lines"], move["newLines"]
-            old = f"#L{a}" if a == b else f"#L{a}-L{b}"
-            new = f"#L{c}" if c == d else f"#L{c}-L{d}"
-            count = 0
-            for before, after in link_spellings(target, target):
-                text, found = re.subn(re.escape(before + old) + r"(?![\d-])", lambda _, value=after + new: value, text)
-                count += found
-            if not count:
-                continue  # the link is spelled in a way this cannot rewrite: leave it for a person
-            for anchor in record.get("anchors") or []:
-                if anchor["path"] == move["path"] and anchor["lines"] == [a, b]:
-                    anchor.update(fingerprint_anchor(root, move["path"], c, d))
-            fixed.append({"page": entry["page"], "id": entry["id"], "path": move["path"], "from": [a, b], "to": [c, d]})
+        original = read_exact(page_path)
+        wanted = {(move["path"], *move["lines"]): move["newLines"] for move in moves}
+        text, done = rewrite_links(root, page_path, original, {}, wanted)
+        # A link spelled in a way this cannot rewrite is not done: it stays stale for a person.
+        record["anchors"] = [
+            fingerprint_anchor(root, anchor["path"], *wanted[key]) if (key := (anchor["path"], *anchor["lines"])) in done else anchor
+            for anchor in record.get("anchors") or []]
+        fixed.extend({"page": entry["page"], "id": entry["id"], "path": key[0], "from": list(key[1:]), "to": list(wanted[key])}
+                     for key in wanted if key in done)
         if text != original:
             write_exact(page_path, text)
     if fixed:
@@ -2144,8 +3492,7 @@ def cite(root: Path, file: str, names: list[str], page: str | None) -> dict:
             found = [s for s in symbols if s[0] == name] or [s for s in symbols if s[0].rsplit(".", 1)[-1] == name]
             chosen.extend(found) if found else missing.append(name)
     else:
-        python = relative.lower().endswith(".py")
-        chosen, missing = [s for s in symbols if s[0].count(".") <= (1 if python else 0)], []
+        chosen, missing = [s[:4] for s in structure(relative, text) or [] if s[5]], []
     entries = [{"symbol": name, "lines": [first, last], "link": f"{base.replace(' ', '%20')}#L{first}-L{last}"}
                for name, first, last, _ in chosen]
     return {"command": "cite", "root": str(root), "file": relative, "symbols": entries, "missing": missing}
@@ -2201,7 +3548,7 @@ def build_context(root: Path, config: dict, budget: int | None = None, live: boo
     status = freshness(root, config)
     states = {entry["id"]: entry for entry in status["needsSync"]}
     doc_rel = docs.relative_to(root).as_posix()
-    ordered = sorted(pages, key=lambda p: (KIND_ORDER.index(p["kind"]), p["path"]))
+    ordered = sorted(pages, key=lambda p: (p["_rank"], p["path"]))
     briefs = {p["id"]: page_brief(p["_file"]) for p in ordered}
     stale, unsynced = status["counts"]["stale"], status["counts"]["unsynced"]
     freshness_note = f"{stale} stale" + (f", {unsynced} never synced" if unsynced else "")
@@ -2322,17 +3669,24 @@ def write_context(root: Path, config: dict, target: Path) -> str:
     if not target.resolve().is_relative_to(root):
         raise DocanchorError(f"Context file escapes the project: {target}")
     block = f"{BLOCK_START}\n{build_context(root, config, live=False).rstrip()}\n{BLOCK_END}"
-    existing = read_text(target) if target.exists() else ""
+    existing = read_exact(target) if target.exists() else ""
+    newline = "\r\n" if "\r\n" in existing else "\n"
+    block = block.replace("\n", newline)
     for start, end in ((BLOCK_START.split(" - ")[0], BLOCK_END), (LEGACY_BLOCK_START, LEGACY_BLOCK_END)):
-        if start in existing:
-            pattern = re.compile(re.escape(start) + r".*?" + re.escape(end), re.S)
-            updated = pattern.sub(lambda _: block, existing, count=1)
+        starts = [match.end() for match in re.finditer(r"(?m)^\ufeff?[ \t]*(?=" + re.escape(start) + ")", existing)]
+        if len(starts) > 1:
+            raise DocanchorError(f"{target.name} has '{start}' more than once. Delete the extra block.")
+        if starts:
+            at = starts[0]
+            if end not in existing[at:]:
+                raise DocanchorError(f"{target.name} has '{start}' without '{end}'. Restore the end marker or delete the block.")
+            updated = existing[:at] + block + existing[existing.index(end, at) + len(end):]
             break
     else:
-        updated = (existing.rstrip() + "\n\n" if existing.strip() else "") + block + "\n"
+        updated = (existing.rstrip() + newline * 2 if existing.strip() else "") + block + newline
     if updated != existing:
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(updated, encoding="utf-8")
+        write_exact(target, updated)
     return target.relative_to(root).as_posix()
 
 
@@ -2478,7 +3832,7 @@ def query_handbook(root: Path, config: dict, terms: list[str], page_name: str | 
     except (DocanchorError, OSError):
         states = {}
     selected = [resolve_page(root, pages, page_name)] if page_name else sorted(
-        pages, key=lambda p: (KIND_ORDER.index(p["kind"]), p["path"]))
+        pages, key=lambda p: (p["_rank"], p["path"]))
     if (step is not None or row or diagram is not None) and not page_name:
         raise DocanchorError("--step, --row, and --diagram need --page")
 
@@ -2633,6 +3987,11 @@ def staged_paths(root: Path) -> set[str]:
     return set(names(git(root, "diff", "--cached", "--relative", "--no-ext-diff", "--no-renames", "--name-only", "-z")))
 
 
+def touches(path: str, changed: set[str]) -> bool:
+    """True when a change set holds the path, or the submodule that contains it."""
+    return path in changed or any(parent.as_posix() in changed for parent in PurePosixPath(path).parents)
+
+
 def precommit(root: Path, config: dict, stale_mode: str = "fail", style_gate: bool = False) -> dict:
     """One deterministic gate for a commit: rewrite moved links, check structure, and stop
     when the commit changes code that a page cites. No model, no network."""
@@ -2654,7 +4013,7 @@ def precommit(root: Path, config: dict, stale_mode: str = "fail", style_gate: bo
         if entry["state"] == "unsynced":
             caused = not staged or entry["page"] in staged
         else:
-            caused = entry["state"] == "stale" and (not staged or any(c["path"] in staged for c in hard))
+            caused = entry["state"] == "stale" and (not staged or any(touches(c["path"], staged) for c in hard))
         if caused and stale_mode != "off":
             report["stale"].append({"page": entry["page"], "id": entry["id"], "state": entry["state"], "changed": hard[:6]})
         elif entry["state"] in {"stale", "unsynced"}:
@@ -2755,12 +4114,14 @@ def read_marker(name: str) -> str | None:
         return None
 
 
-def write_marker(name: str, value: str):
+def write_marker(name: str, value: str) -> bool:
     folder = marker_folder()
     marker = folder / name if folder else None
     if marker and not marker.is_symlink():
         with contextlib.suppress(OSError):
             marker.write_text(value, encoding="utf-8")
+            return True
+    return False
 
 
 def hook_session_start(root: Path, config: dict, payload: dict | None = None) -> str:
@@ -2918,7 +4279,7 @@ def stale_from_changes(root: Path, config: dict, dirty: set[str]) -> tuple[list,
             status = freshness(root, config)
     affected = []
     for entry in status["needsSync"]:
-        paths = [c["path"] for c in entry["changed"] if c["path"] in dirty and c["severity"] == "stale"]
+        paths = [c["path"] for c in entry["changed"] if touches(c["path"], dirty) and c["severity"] == "stale"]
         if entry["state"] == "stale" and paths:
             affected.append((entry["page"], entry["id"], sorted(paths)))
     return affected, fixed
@@ -2930,14 +4291,14 @@ def page_list(config: dict, affected: list) -> str:
         f" +{len(affected) - 4}" if len(affected) > 4 else "")
 
 
-def once(root: Path, payload: dict, kind: str, value) -> bool:
-    """True the first time this session sees this value for this kind of notice."""
+def once(root: Path, payload: dict, kind: str, value, limit: int = 1) -> bool:
+    """True the first `limit` times this session sees this value for this kind of notice.
+    False when that cannot be recorded, so a hook never repeats itself without end."""
     signature = hashlib.sha256(json.dumps(value).encode()).hexdigest()
     name = f"{kind}-{session_key(root, payload)}.txt"
-    if read_marker(name) == signature:
-        return False
-    write_marker(name, signature)
-    return True
+    seen, _, count = (read_marker(name) or "").partition(" ")
+    times = int(count) if seen == signature and count.isdigit() else int(seen == signature)
+    return times < limit and write_marker(name, f"{signature} {times + 1}")
 
 
 def hook_stop(root: Path, config: dict, payload: dict) -> dict | None:
@@ -2968,15 +4329,165 @@ def hook_stop(root: Path, config: dict, payload: dict) -> dict | None:
     return {"systemMessage": f"{note}Docanchor: {len(affected)} handbook page(s) cite code you changed ({pages}). {later} /docanchor:update to refresh them."}
 
 
+SHELL_PREFIXES = {"env", "command", "sudo", "time", "nice", "exec", "builtin", "timeout", "nohup", "doas", "stdbuf", "caffeinate", "then", "do", "else", "!", "{"}
+GIT_OPTIONS_WITH_VALUE = {"-C", "-c", "--git-dir", "--work-tree", "--namespace", "--exec-path", "--config-env"}
+COMMIT_OPTIONS_WITH_VALUE = {"--message", "--file", "--author", "--date", "--template", "--reuse-message", "--reedit-message",
+                             "--fixup", "--squash", "--cleanup", "--trailer", "--pathspec-from-file"}
+
+
+SHELLS = {"bash", "sh", "zsh", "dash"}
+
+
+def program(word: str) -> str:
+    return word.replace("\\", "/").rsplit("/", 1)[-1].removesuffix(".exe") if word else ""
+
+
+def commit_calls(command: str, folder: Path, depth: int = 0) -> list[dict]:
+    """The `git commit` calls in a shell command: the folder each runs in, its paths, and whether
+    it commits more than the index holds now."""
+    # Join continued lines and drop comments, but not a `#` inside quotes or a word.
+    command = re.sub(r"""'[^']*'|"(?:\\.|[^"\\])*"|\\.|(?:(?<![^\s;&|()]))#[^\n]*""",
+                     lambda m: " " if m[0] == "\\\n" else "" if m[0][0] == "#" else m[0], command, flags=re.S)
+    lexer = shlex.shlex(command, posix=True, punctuation_chars=";&|()<>\n")
+    lexer.whitespace, lexer.whitespace_split, lexer.commenters = " \t\r", True, ""
+    try:
+        words = list(lexer)
+    except ValueError:  # quoting that only a real shell can read
+        return [{"folder": folder, "all": True, "paths": []}] if COMMIT_COMMAND.search(command) else []
+    calls: list[dict] = []
+    segments: list[list[str]] = [[]]
+    skip = False
+    for word in words:
+        if skip:
+            skip = False
+        elif word and not word.strip(";&|()<>\n"):
+            if "<" in word or ">" in word:
+                skip = "\n" not in word
+                if segments[-1] and segments[-1][-1].isdigit():
+                    segments[-1].pop()  # the 2 of `2>&1`
+            else:
+                segments.append([])
+        else:
+            segments[-1].append(word)
+    here: Path | None = folder
+    staging = False
+    added: list[Path] = []
+
+    def step(base: Path | None, value: str) -> Path | None:
+        return None if base is None or re.search(r"[$`*]", value) else base / os.path.expanduser(value)
+
+    for segment in segments:
+        wrapped = False
+        while segment and (segment[0] in SHELL_PREFIXES or re.match(r"\w+=", segment[0])):
+            segment, wrapped = segment[1:], True
+        if wrapped and segment and program(segment[0]) not in {"git", *SHELLS}:
+            # `sudo -u me git commit`, `timeout 5 git commit`: skip the wrapper's own arguments.
+            segment = next((segment[at:] for at, word in enumerate(segment) if program(word) in {"git", *SHELLS}), segment)
+        if segment and program(segment[0]) in SHELLS:
+            script = next((at + 1 for at, word in enumerate(segment) if re.fullmatch(r"-[a-z]*c", word)), len(segment))
+            if script < len(segment) and here is not None and depth < 3:
+                for call in commit_calls(segment[script], here, depth + 1):
+                    calls.append(dict(call, all=call["all"] or staging, added=added + call.get("added", [])))
+            continue
+        if len(segment) > 1 and segment[0] in {"cd", "pushd"}:
+            here = step(here, segment[1])
+        if not segment or program(segment[0]) != "git":
+            continue
+        i, where = 1, here
+        while i < len(segment) and segment[i].startswith("-"):
+            if segment[i] == "-C" and i + 1 < len(segment):
+                where = step(where, segment[i + 1])
+            elif segment[i].startswith(("--git-dir", "--work-tree")):
+                where = None
+            i += 2 if segment[i] in GIT_OPTIONS_WITH_VALUE else 1
+        verb, rest = (segment[i], segment[i + 1:]) if i < len(segment) else ("", [])
+        if verb in {"add", "stage"} and where is not None and rest and not any(
+                re.search(r"[*?\[$`]|^:", word) or (word.startswith("-") and word not in {"--", "-f", "-v", "--force", "--verbose"})
+                for word in rest):
+            added += [where / word for word in rest if not word.startswith("-")]
+        else:
+            staging = staging or verb in {"add", "rm", "mv", "stage", "apply", "stash", "reset", "restore"}
+        if verb != "commit" or where is None:
+            continue
+        call = {"folder": where, "all": staging, "paths": [], "index": False, "added": list(added)}
+        i, runs = 0, True
+        while i < len(rest):
+            word = rest[i]
+            i += 1
+            if word == "--":
+                call["paths"] += rest[i:]
+                break
+            if word in {"--dry-run", "--help", "-h"}:
+                runs = False
+            elif word in {"--all", "--patch", "--interactive"}:
+                call["all"] = True
+            elif word == "--include":
+                call["index"] = True
+            elif word.startswith("--"):
+                i += word in COMMIT_OPTIONS_WITH_VALUE
+            elif word.startswith("-") and len(word) > 1:
+                for at, letter in enumerate(word[1:], 2):
+                    if letter in "mFCct":
+                        i += at == len(word)
+                        break
+                    if letter in "Su":
+                        break
+                    call["all"] = call["all"] or letter in "ap"
+                    call["index"] = call["index"] or letter == "i"
+            else:
+                call["paths"].append(word)
+        if runs:
+            calls.append(call)
+    return calls
+
+
+def files_to_commit(root: Path, calls: list[dict]) -> set[str]:
+    """Project files that these commits would hold. Empty for a commit in another repository."""
+    def top(folder: Path) -> str | None:
+        try:
+            return os.path.realpath(os.fsdecode(git(folder, "rev-parse", "--show-toplevel")).strip())
+        except DocanchorError:
+            return None
+
+    result: set[str] = set()
+    ours = top(root)
+    for call in calls:
+        if top(call["folder"]) != ours:
+            continue
+        dirty = worktree_changes(root) | staged_paths(root)
+        added = call.get("added") or []
+        if call["all"] or added:
+            dirty |= set(names(git(root, "ls-files", "--others", "--exclude-standard", "-z")))
+
+        def under(path: Path, dirty=dirty) -> set[str]:
+            target = os.path.relpath(os.path.realpath(path), root).replace(os.sep, "/")
+            return {name for name in dirty if target == "." or name == target or name.startswith(target + "/")
+                    or target == ".." or target.endswith("/..")}
+
+        if call["all"]:
+            result |= dirty
+        elif call["paths"]:
+            for path in call["paths"]:
+                result |= dirty if re.search(r"[*?\[$`]|^:", path) else under(call["folder"] / path)
+        if not call["paths"]:
+            for path in added:
+                result |= under(path)
+        if not call["all"] and (call["index"] or not call["paths"]):
+            result |= staged_paths(root)
+    return result
+
+
 def hook_commit(root: Path, config: dict, payload: dict) -> dict | None:
     """Hold an agent's `git commit` once while it would leave cited pages stale, so the
     update runs once per commit and the docs land in the same commit as the code."""
     command = (payload.get("tool_input") or {}).get("command")
-    if not isinstance(command, str) or not COMMIT_COMMAND.search(command):
+    if not isinstance(command, str) or "commit" not in command:
         return None
     if config["autoUpdate"] not in {"commit", "auto"} or not opted_in(root, config) or not in_git(root):
         return None
-    dirty = session_changes(root, payload)
+    if payload.get("tool_name") == "PowerShell":
+        command = command.replace("\\", "/")
+    dirty = files_to_commit(root, commit_calls(command, Path(payload.get("cwd") or root)))
     if not dirty:
         return None
     before = worktree_changes(root)
@@ -2995,6 +4506,8 @@ def hook_commit(root: Path, config: dict, payload: dict) -> dict | None:
                   f"those pages, {'' if any(item.get('renamedTo') for item in fixed) else 'and '}the handbook's {STATE_FILE}"
                   f"{', and map.json' if any(item.get('renamedTo') for item in fixed) else ''}, then run the commit again.")
     elif any(page_id in running for _, page_id, _ in affected):
+        if not once(root, payload, "running", affected, limit=3):
+            return None  # the update did not finish: do not hold the commit for the life of the lock
         lock = update_lock_path(root)
         reason = (
             f"Docanchor is updating {page_list(config, affected)} in the background. Wait for that update "
@@ -3088,6 +4601,10 @@ def run_hook(event: str, raw: str | None = None) -> int:
             result = hook_stop(root, config, payload)
             if result:
                 print(json.dumps(result))
+    except DocanchorError as exc:
+        if event == "session-start":  # say it once per session, or a typo turns the hooks off unseen
+            reason = re.sub(r"[\x00-\x1f\x7f]+", " ", str(exc))[:400]
+            print(f"Docanchor hooks are off in this project until this is fixed: {reason}")
     except Exception:  # a documentation hook must never break the agent session
         return 0
     return 0
@@ -3105,6 +4622,7 @@ COMMAND_HELP = {
     "cite": "Print line-range links for functions and classes in a source file",
     "query": "Find handbook sections, table rows, or diagrams",
     "precommit": "Pre-commit gate: check staged changes against the pages that cite them, and fix moved line links",
+    "schema": "Print the page kinds, sections, and fields this handbook follows, or start a schema.json",
     "hook": "Claude Code hook entrypoint (silent unless the project opted in)",
 }
 
@@ -3112,12 +4630,17 @@ COMMAND_HELP = {
 def make_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True, metavar="COMMAND")
-    for name in ("config", "check", "impact", "status", "brief", "sync", "context", "fix-anchors", "cite", "query", "precommit"):
+    for name in ("config", "check", "impact", "status", "brief", "sync", "context", "fix-anchors", "cite", "query", "precommit", "schema"):
         command = commands.add_parser(name, help=COMMAND_HELP[name], description=f"{COMMAND_HELP[name]}.")
         command.add_argument("--root", type=Path, default=Path.cwd(), help="Project root (default: current folder)")
         output = command.add_mutually_exclusive_group()
         output.add_argument("--json", action="store_true", help="Emit the complete machine-readable report")
         output.add_argument("--summary", action="store_true", help="Emit bounded JSON (at most 6000 UTF-8 bytes)")
+        if name in {"check", "status"}:
+            output.add_argument("--github", action="store_true", help="Emit GitHub Actions annotations")
+        if name == "schema":
+            command.add_argument("--init", action="store_true",
+                                 help="Write schema.json from the sections that existing pages of a kind share")
         if name == "check":
             command.add_argument("--strict", action="store_true", help="Also fail on warnings")
             command.add_argument("--style", action="store_true",
@@ -3207,6 +4730,17 @@ def print_report(report: dict, as_json: bool):
     if report["command"] == "brief":
         print_brief(report)
         return
+    if report["command"] == "schema":
+        print(f"Docanchor schema: {report['file']}" + (" (written)" if report.get("written") else "" if report["custom"]
+              else " does not exist; built-in kinds apply. Run schema --init to customize."))
+        for name, rule in report["kinds"].items():
+            print(f"- {name}" + (" (required)" if rule.get("required") else "") + (f": {rule['description']}" if rule.get("description") else ""))
+            for key in ("path", "sections", "optionalSections", "statuses", "guidance"):
+                if rule.get(key):
+                    print(f"  {key}: {rule[key] if isinstance(rule[key], str) else ' | '.join(rule[key])}")
+        for name, field in report["fields"].items():
+            print(f"- field {name}{' (required)' if field['required'] else ''}: {' | '.join(field.get('values', [])) or 'text'}")
+        return
     if report["command"] == "context":
         print(report["context"], end="")
         if report.get("written"):
@@ -3271,6 +4805,46 @@ def print_report(report: dict, as_json: bool):
         print(f"Note: {limit}")
 
 
+def github_text(text: str, more: str = "") -> str:
+    for char in "%\r\n" + more:
+        text = text.replace(char, f"%{ord(char):02X}")
+    return text
+
+
+def print_github(report: dict, folder: str = ""):
+    """Workflow commands that GitHub shows on the pull request's changed files. The folder is the
+    project's place in the repository, because GitHub reads paths from the repository root."""
+    safe = github_text
+
+    def note(level: str, path: str, line: int, title: str, message: str):
+        path = posixpath.normpath(posixpath.join(folder, path))
+        print(f"::{level} file={safe(path, ':,')},line={line},title={safe(title, ':,')}::{safe(message)}")
+
+    for finding in report.get("findings", []):
+        if finding["severity"] != "info":
+            note(finding["severity"], finding["path"], finding["line"], f"Docanchor {finding['code']}", finding["message"])
+    for entry in report.get("needsSync", []):
+        hard = [c for c in entry["changed"] if c["severity"] == "stale"]
+        if entry["state"] == "review":
+            continue
+        for change in hard[:5]:
+            # Put the note on the changed code, where the author of the pull request looks.
+            line = (change.get("newLines") or change.get("lines") or [1])[0]
+            note("warning", change["path"], line, "Docanchor stale page",
+                 f"{entry['page']} [{entry['id']}] cites this code ({change['change']}). Check the page, then run sync --page {entry['id']}.")
+        if not hard:
+            note("warning", entry["page"], 1, "Docanchor unsynced page", f"Check the page, then run sync --page {entry['id']}.")
+    print(f"Docanchor {report['command']}: {'PASS' if report['ok'] else 'FAIL'}")
+
+
+def repository_folder(root: Path) -> str:
+    """The project's path from the top of its Git repository, or an empty string."""
+    try:
+        return os.fsdecode(git(root, "rev-parse", "--show-prefix")).strip() if in_git(root) else ""
+    except DocanchorError:
+        return ""
+
+
 def main(argv=None) -> int:
     args = make_parser().parse_args(argv)
     if args.command == "hook":
@@ -3283,6 +4857,8 @@ def main(argv=None) -> int:
         failed = False
         if args.command == "config":
             report = {"command": "config", "root": str(root), "config": config, "sources": sources}
+        elif args.command == "schema":
+            report = schema_report(root, config, args.init)
         elif args.command == "check":
             report = check_documents(root, config, args.style)
             failed = any(f["severity"] == "error" or (args.strict and f["severity"] == "warning")
@@ -3319,7 +4895,9 @@ def main(argv=None) -> int:
             report = impact_report(root, config, args.base)
             failed = args.fail_on_impact and bool(report["candidates"] or report["uncoveredFiles"])
         report["ok"] = not failed
-        if args.summary:
+        if getattr(args, "github", False):
+            print_github(report, repository_folder(root))
+        elif args.summary:
             print(json.dumps(bounded_report(report), ensure_ascii=True))
         else:
             print_report(report, args.json)
@@ -3334,7 +4912,10 @@ def main(argv=None) -> int:
                 error["detailHint"] = "Run with --json to inspect the complete error locally."
             print(json.dumps(error))
         else:
-            print(f"Docanchor error: {message}", file=sys.stderr)
+            if getattr(args, "github", False):
+                print(f"::error title=Docanchor::{github_text(message)}")
+            # Names from the repository can hold line breaks, which could forge a log command.
+            print("Docanchor error: " + re.sub(r"[\x00-\x1f\x7f]+", " ", message), file=sys.stderr)
         return 2
 
 

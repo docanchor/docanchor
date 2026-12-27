@@ -443,9 +443,12 @@ class ImpactTests(Fixture):
             with self.subTest(value=value), self.assertRaises(docanchor.DocanchorError):
                 docanchor.changed_files(self.root, value)
 
-    def test_subdirectory_root_rejected(self):
-        with self.assertRaises(docanchor.DocanchorError):
-            docanchor.changed_files(self.root / "src", None)
+    def test_a_project_can_be_a_folder_of_a_larger_repository(self):
+        (self.root / "src/new.py").write_text("x = 1\n", encoding="utf-8")
+        (self.root / "outside.py").write_text("x = 1\n", encoding="utf-8")
+        changed, _ = docanchor.changed_files(self.root / "src", None)
+        self.assertIn("new.py", changed)
+        self.assertNotIn("outside.py", changed)
 
     def test_unborn_repository(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -818,7 +821,7 @@ class FreshnessTests(Fixture):
             out = io.StringIO()
             with contextlib.redirect_stdout(out):
                 self.assertEqual(docanchor.main(["hook", "session-start"]), 0)
-            self.assertEqual(out.getvalue(), "")
+            self.assertRegex(out.getvalue(), r"\ADocanchor hooks are off in this project.*unknown settings: bad\n\Z")
 
 
 class FasterUpdateTests(Fixture):
@@ -942,10 +945,11 @@ class FasterUpdateTests(Fixture):
             self.assertLess(time.time() - lock.stat().st_mtime, 60, "and it is the new one")
             self.assertEqual(list(self.root.glob("*.stale")), [])
 
-    def test_invalid_state_file_says_how_to_rebuild_it(self):
-        (self.docs / ".docanchor-state.json").write_text("<<<<<<< HEAD\n", encoding="utf-8")
-        with self.assertRaisesRegex(docanchor.DocanchorError, "delete the file and run sync --all"):
+    def test_invalid_state_file_says_how_to_restore_it(self):
+        (self.docs / ".docanchor-state.json").write_text("{ broken", encoding="utf-8")
+        with self.assertRaisesRegex(docanchor.DocanchorError, "restore the file from Git") as caught:
             docanchor.sync_pages(self.root, self.config, [], True)
+        self.assertNotIn("--all", str(caught.exception), "syncing everything would approve pages nobody checked")
         (self.docs / ".docanchor-state.json").unlink()
         self.assertEqual(docanchor.sync_pages(self.root, self.config, [], True)["synced"], ["INDEX"])
 
@@ -986,7 +990,7 @@ class FasterUpdateTests(Fixture):
                          docanchor.head_commit(self.root))
 
     def test_hooks_wait_for_a_running_update(self):
-        commit = {"session_id": "c", "tool_input": {"command": "git commit -m 'feat: x'"}}
+        commit = {"session_id": "c", "tool_input": {"command": "git commit -am 'feat: x'"}}
         docanchor.hook_session_start(self.root, self.config, commit)
         (self.root / "lib/helper.py").write_text(self.HELPER.replace("first", "renamed"), encoding="utf-8")
         docanchor.brief(self.root, self.config, ["INDEX"])
@@ -1028,7 +1032,7 @@ class FasterUpdateTests(Fixture):
         self.assertIn("helper.py#L3-L4", (self.docs / "README.md").read_text(encoding="utf-8"), "the links were rewritten")
 
     def test_every_hold_names_pages_state_file_and_map(self):
-        commit = {"session_id": "n", "tool_input": {"command": "git commit -m 'feat: x'"}}
+        commit = {"session_id": "n", "tool_input": {"command": "git commit -am 'feat: x'"}}
         docanchor.hook_session_start(self.root, self.config, commit)
         (self.root / "lib/helper.py").write_text(self.HELPER.replace("return 1", "return 10"), encoding="utf-8")
         reasons = [docanchor.hook_commit(self.root, self.config, commit)["hookSpecificOutput"]["permissionDecisionReason"]]
@@ -1193,16 +1197,15 @@ class AnchorTests(Fixture):
         self.assertIn("(../../src/my%20svc.py#L5-L8)", text)
         self.assertEqual(self.changes()[0], "review", "the page and the state agree again")
 
-    def test_a_link_that_cannot_be_rewritten_is_not_reported_as_fixed(self):
+    def test_links_are_found_by_what_they_resolve_to(self):
         self.write("src/my svc.py", self.SOURCE)
-        # Slashes written as %2F are a valid spelling that the rewrite does not know.
-        text = "# Orders\n\nThe [validator](..%2F..%2Fsrc%2Fmy%20svc.py#L4-L7) rejects bad input.\n"
-        self.write("docs/architecture/README.md", text)
+        # Slashes written as %2F are a valid spelling of the same file.
+        self.write("docs/architecture/README.md",
+                   "# Orders\n\nThe [validator](..%2F..%2Fsrc%2Fmy%20svc.py#L4-L7) rejects bad input.\n")
         docanchor.sync_pages(self.root, self.config, [], True)
         self.write("src/my svc.py", "# header\n" + self.SOURCE)
-        self.assertEqual(docanchor.fix_anchors(self.root, self.config)["fixed"], [])
-        self.assertEqual((self.root / "docs/architecture/README.md").read_text(encoding="utf-8"), text)
-        self.assertEqual(self.changes()[0], "stale", "the page still cites the old lines and says so")
+        self.assertEqual(len(docanchor.fix_anchors(self.root, self.config)["fixed"]), 1)
+        self.assertIn("(..%2F..%2Fsrc%2Fmy%20svc.py#L5-L8)", (self.root / "docs/architecture/README.md").read_text(encoding="utf-8"))
 
     def test_fixing_links_keeps_crlf_line_endings(self):
         page_path = self.root / "docs/architecture/README.md"

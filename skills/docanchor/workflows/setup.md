@@ -9,13 +9,14 @@ Without Python, also read that reference's first section.
 Read only "Initial coverage" and "Trace execution and data" in `<skill-dir>/references/workflow.md`.
 Read a `<skill-dir>/references/templates.md` section only when you create that page kind.
 
-The user explicitly requests documentation setup. Work in the current project unless
-the argument selects another folder. Do not assume conversation history is available.
+Work in the current project unless the argument selects another folder.
 
 1. Inspect existing docs, entrypoints, contracts, configuration, and tests.
 2. Select a bounded scope: context, main units, and one important journey.
 3. Trace the journey: branch conditions, data changes, and failure behavior.
 4. Create or extend the handbook. Never move or duplicate existing documents.
+   For a page structure of the user's own, write `schema.json` first ("Project schema"
+   in the configuration reference). If it exists, follow what `schema --root <project>` prints.
    Follow "Existing documents" in the workflow reference for `adopt` or `new`.
 5. Add an index, coverage gaps, glossary terms, and a `map.json` document map.
 6. Draft decisions only when evidence supports a significant design choice.

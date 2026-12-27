@@ -1,5 +1,49 @@
 # Changelog
 
+## 0.7.0 - 2026-12-27
+
+### Added
+
+- Project documentation schema: `schema.json` beside `map.json` sets page kinds, sections, writing guidance,
+  required pages, decision states, and extra page fields. `schema --init` derives one from existing pages.
+  After a schema edit, `status` marks only the affected pages for review.
+- GitHub Action (`uses: docanchor/docanchor@<tag>`) that annotates changed code cited by a page, and
+  `--github` output for `check` and `status`.
+- `tools/language_benchmark.py`: a drift benchmark on 13 pinned public repositories in 13 languages.
+
+### Changed
+
+- New source reader for C-family languages. It handles regular expressions, JSX, template and raw strings,
+  nested comments, heredocs, and methods with receivers. Annotations and decorators count as part of a symbol.
+  Wrapped arguments and re-indented Ruby no longer mark a page stale.
+- When cited code changes and an identical copy stood elsewhere at the last sync, the page is stale. The link is not moved to the copy.
+- Old state records keep working. The first `sync` upgrades the records of fresh pages.
+- State files merge: syncs of different pages no longer conflict, and a file with conflict markers is read.
+- The commit gate judges only what the commit would hold, understands quoted and chained commands and
+  PowerShell, and holds a commit at most three times while an update runs.
+- `impact` and rename detection work when the project is a folder of a larger repository.
+- A broken configuration or state file gives one line at session start instead of silence.
+
+### Security
+
+- A crafted `.docanchor-state.json` in a cloned repository could make `fix-anchors`, `precommit`, or the
+  plugin hooks overwrite a file that the user can write, through an option passed to `git diff`. Version 0.6.0 is affected, and
+  earlier versions probably are too. State files now pass strict checks, and only commit IDs reach Git.
+
+### Fixed
+
+- Link repair no longer changes prose, code blocks, or links to other files, and handles chained moves.
+- Hostile glob patterns, named pipes, unfinished strings and tags, and very long lines no longer hang the checker.
+- Changes are no longer missed in Swift and C# string interpolation, Ruby and shell heredocs, regular
+  expressions after a condition, several declarations on one line, and Python files with form feeds.
+- `context --write` keeps Windows line endings and refuses to write when the end marker is missing or the
+  block occurs twice. A marker named in prose is not the block.
+
+### Withdrawn
+
+- The agent-savings numbers (31% fewer input tokens, 32% lower cost, 89% recall). The test workspaces
+  contained the answer key. The harness now leaves it out; the run was not repeated.
+
 ## 0.6.0 - 2026-12-05
 
 ### Renamed to Docanchor

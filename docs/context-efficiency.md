@@ -82,11 +82,11 @@ These are instructions to the model, not enforced read limits.
 
 | Portable operation | Router + workflow + contract | Required cold load including named sections |
 |---|---:|---:|
-| setup | 6,379 bytes | 12,042 bytes |
+| setup | 6,463 bytes | 12,049 bytes |
 | update | 4,060 bytes | 4,060 bytes |
 | check | 5,915 bytes | 5,915 bytes |
 | explain | 5,502 bytes | 5,502 bytes |
-| decide | 5,656 bytes | 6,793 bytes |
+| decide | 5,748 bytes | 6,885 bytes |
 | learn | 3,773 bytes | 3,773 bytes |
 
 These are current UTF-8 byte counts with LF line endings, not measured tokens. Conditional source,

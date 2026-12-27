@@ -13,8 +13,8 @@ authors:
 repository-code: https://github.com/docanchor/docanchor
 url: https://github.com/docanchor/docanchor
 license: MIT
-version: 0.6.0
-date-released: "2026-12-05"
+version: 0.7.0
+date-released: "2026-12-27"
 keywords:
   - architecture
   - documentation

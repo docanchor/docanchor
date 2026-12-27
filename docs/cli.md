@@ -24,13 +24,19 @@ python plugins/docanchor/scripts/docanchor.py precommit --root <project>
 
 Replace angle-bracket arguments. Quote paths containing spaces.
 The default root is the current folder.
-For `impact`, root must be the exact Git root, not a nested project.
-`check`, `config`, `status`, `sync`, `context`, `query`, and `precommit` also work in a nested folder or outside Git.
+Every command works in a folder of a larger repository. Every command except `impact` also works outside Git.
+`check` and `status` accept `--github` to print GitHub Actions annotations.
 
 ### config
 
 Validates and prints effective preferences and their sources.
 It does not create or modify any file.
+
+### schema
+
+Prints the page kinds, sections, and fields that apply. `--init` writes `schema.json` from the sections
+that existing pages of one kind share, and never overwrites the file.
+See [documentation schema](configuration.md#documentation-schema).
 
 ### check
 

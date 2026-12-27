@@ -54,13 +54,17 @@ def run(cmd: list[str], cwd: Path, timeout: int = 420) -> dict:
         return {"is_error": True, "result": f"harness error: {exc}"}
 
 
+# Agents search the whole workspace. The questions, answer keys, past answers, and reports about them stay out.
+ANSWER_KEYS = ("benchmarks/", "docs/benchmarks.md", "tools/model_benchmark.py", "tools/query_benchmark.py", "docs/assets/benchmark")
+
+
 def snapshot(repo: Path, docs: str, keep_docs: bool, plugin_script: Path) -> Path:
     """Copy tracked and untracked files into a fresh Git repository."""
     target = Path(tempfile.mkdtemp(prefix="docanchor-eval-")).resolve()
     listing = subprocess.check_output(["git", "-C", str(repo), "ls-files", "-co", "--exclude-standard", "-z"])
     for name in (n.decode() for n in listing.split(b"\0") if n):
         source = repo / name
-        if not source.is_file() or (not keep_docs and name.startswith(docs + "/")):
+        if not source.is_file() or (not keep_docs and name.startswith(docs + "/")) or name.startswith(ANSWER_KEYS):
             continue
         (target / name).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(source, target / name)

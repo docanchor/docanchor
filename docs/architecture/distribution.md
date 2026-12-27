@@ -36,6 +36,7 @@ It refuses to write through a symlink.
 | Unit tests | Generated files match; no Claude placeholders remain | [Distribution tests](../../tests/test_distribution.py) |
 | Pre-commit and CI | `sync_portable.py --check` and prompt budgets | [CI workflow](../../.github/workflows/ci.yml) |
 | Installer test | The skills CLI installs the bundle for ten agents, project and global | [Installer test](../../tests/test-skills-install.mjs) |
+| GitHub Action | Runs the same checker from the tagged checkout; no second copy exists | [Action](../../action.yml) |
 | Release | Reproducible, allowlisted ZIP with fixed timestamps and a SHA-256 sum | [Release packager](../../tools/package_release.py) |
 
 The plugin hooks exist only in the Claude plugin. Portable hosts use the

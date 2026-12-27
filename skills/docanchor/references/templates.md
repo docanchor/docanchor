@@ -2,6 +2,7 @@
 
 Replace every placeholder with evidence or an explicit unknown.
 Do not create empty pages for every heading.
+If the project has a `schema.json`, its sections and guidance replace the frame of that kind here.
 Put machine-readable metadata in `map.json`, as defined in the configuration reference.
 
 ## Shared page

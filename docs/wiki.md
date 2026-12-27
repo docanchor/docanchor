@@ -26,10 +26,10 @@ Docusaurus and VitePress read Markdown too, but they treat some plain text as co
 - **The age of each page.** A page says whether the code that it cites changed since its last check, and
   names the changed lines. "Handbook status" lists every page. An unchanged page can still be wrong: the
   note is about its evidence.
-- **Links to code.** Relative links open the file at the exported commit on GitHub, GitLab, or Bitbucket. The address comes from
+- **Links to code.** Links from a page to a project file open the file at the exported commit on GitHub, GitLab, or Bitbucket. The address comes from
   the `origin` remote, without any user name or token in it. For another host, use
-  `--source-url 'https://host/team/app/blob/{commit}/{path}'`.
-- **Diagrams that show their evidence.** A box with an [evidence line](#tie-a-diagram-to-its-code) opens its
+  `--source-url 'https://host/team/app/blob/{commit}/{path}'`. Without an address, these links become plain text.
+- **Diagrams that show their evidence.** In a flowchart, a box with an [evidence line](#tie-a-diagram-to-its-code) opens its
   code. A box whose code changed gets a dashed outline.
 - **Navigation** from the page kinds in `map.json` or your `schema.json`.
 
@@ -43,7 +43,7 @@ Docusaurus and VitePress read Markdown too, but they treat some plain text as co
 | `extra/` | You. Its files are copied into the site. A `.md` file gets a menu entry, and a file with the name of a generated page replaces it |
 | `docs/` and `docanchor.yml` | Docanchor. Every run writes them again |
 
-Commit the files that you own. The export writes a `.gitignore` for the rest.
+Commit the files that you own and the `.gitignore` that the export writes. It ignores the rest.
 To change the order or the names of the menu, set `nav:` in `mkdocs.yml`, or edit the page kinds in
 [`schema.json`](configuration.md#documentation-schema).
 
@@ -75,5 +75,6 @@ Readers do not see the comment. The checker treats its link as any other citatio
 
 The checker cannot tell that an arrow is missing, or that a drawn arrow is right. It tells you where to look.
 
-`check` also reports `diagram-syntax` for common text that Mermaid cannot draw, such as an unquoted label with
-brackets, a node named `end`, a semicolon in a message, or a block without `end`. It does not replace a render.
+`check` also reports `diagram-syntax` for some common text that Mermaid cannot draw: many unquoted labels with
+brackets, a node named `end`, a semicolon in a message, or a block without `end`. It does not find every error and
+does not replace a render.

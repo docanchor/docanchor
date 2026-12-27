@@ -20,6 +20,15 @@ GOOD = [
     "flowchart LR\n A --> End",
     'flowchart LR\n A["one"] --> |"b(c)"| D(["x (y)"])',
     'flowchart LR\n A --> B(["x"])\n click A "http://x.y/a(b)"',
+    "flowchart LR\n A -- end --> B\n A -. end .-> B\n A == end ==> B",
+    'flowchart LR\n A@{ shape: rect, label: "Hi (x)" } --> B',
+    'flowchart LR\n A["SELECT a|b (c)| d"] --> B',
+    "flowchart LR\n subgraph X; A-->B; end",
+    "sequenceDiagram\n A->>B: x;B->>A: y",
+    "sequenceDiagram\n A->>B: x; %% c",
+    "sequenceDiagram\n accTitle: a; b\n A->>B: x",
+    "sequenceDiagram\n loop x; A->>B: y\n end;",
+    "sequenceDiagram\n accDescr {\n loop over it\n }\n A->>B: x",
     "sequenceDiagram\n A->>B: call f(x) [y] {z}",
     "sequenceDiagram\n A->>B: hi#59; there",
     "sequenceDiagram\n alt x\n A->>B: y\n else z\n B->>A: q\n end",
@@ -50,8 +59,8 @@ flowchart LR
 """
 
 
-def codes(kind, body):
-    return [code for _, code, _ in docanchor.diagram_problems(kind, body, 1)]
+def codes(body):
+    return [code for _, code, _ in docanchor.diagram_problems(body, 1)]
 
 
 class DiagramTests(Fixture):
@@ -66,20 +75,26 @@ class DiagramTests(Fixture):
     def test_syntax_traps_match_the_mermaid_parser(self):
         for body in GOOD:
             with self.subTest(body=body):
-                self.assertEqual(codes(body.split()[0], body), [])
+                self.assertEqual(codes(body), [])
         for body in BAD:
             with self.subTest(body=body):
-                self.assertIn("diagram-syntax", codes(body.split()[0], body))
+                self.assertIn("diagram-syntax", codes(body))
 
     def test_evidence_must_name_a_part_of_the_diagram(self):
         flow = "flowchart LR\n A --> B\n %% [{}](a.py)"
-        self.assertEqual(codes("flowchart", flow.format("A -> B")), [])
-        self.assertEqual(codes("flowchart", flow.format("C")), ["diagram-evidence"])
+        self.assertEqual(codes(flow.format("A -> B")), [])
+        self.assertEqual(codes(flow.format("C")), ["diagram-evidence"])
+        for name in ("A -.-> B", "A ==> B", "A --- B", "A <--> B", "B, A"):
+            self.assertEqual(codes(flow.format(name)), [], name)
+        for name in ("Überweisung", "支付", "1a", "tb", "Shop"):
+            self.assertEqual(codes(f"flowchart LR\n subgraph Shop\n A --> {name}\n end\n %% [{name}](a.py)"), [], name)
+        self.assertEqual(codes('flowchart LR\n A["Old name"] --> B\n %% [Old](a.py)'), ["diagram-evidence"])
+        self.assertEqual(codes("---\ntitle: x\n---\nsequenceDiagram\n A->>B: x\n %% [1](a.py)"), [])
         steps = "sequenceDiagram\n A->>B: x\n B-->>A: y\n %% [{}](a.py)"
-        self.assertEqual(codes("sequenceDiagram", steps.format("1, 2")), [])
-        self.assertEqual(codes("sequenceDiagram", steps.format("3")), ["diagram-evidence"])
-        self.assertEqual(codes("sequenceDiagram", steps.format("0")), ["diagram-evidence"])
-        self.assertEqual(codes("stateDiagram-v2", "stateDiagram-v2\n [*] --> Open\n %% [Open](a.py)"), [])
+        self.assertEqual(codes(steps.format("1, 2")), [])
+        self.assertEqual(codes(steps.format("3")), ["diagram-evidence"])
+        self.assertEqual(codes(steps.format("0")), ["diagram-evidence"])
+        self.assertEqual(codes("stateDiagram-v2\n [*] --> Open\n %% [Open](a.py)"), [])
 
     def test_status_names_the_drawn_part_whose_code_changed(self):
         self.project()
@@ -142,7 +157,7 @@ class ExportTests(Fixture):
         self.assertIn(f'click B href "{base}"', text)
         self.assertIn(f"[Web app]({base.replace('b.py', 'a.py')})", text)
         self.assertNotIn("%% [", text)
-        self.assertIn("has not changed since its last check", text)
+        self.assertIn("The code behind this page has not changed since its last check", text)
         self.assertFalse([path for path in out.rglob("*") if path.is_file() and b"secret-token" in path.read_bytes()])
 
     def test_a_changed_node_is_marked_in_each_format(self):
@@ -216,7 +231,7 @@ class ExportTests(Fixture):
             "ssh://git@gitlab.example.com:2222/a/b/c.git": ("gitlab.example.com", "a/b/c"),
             "https://u:p@bitbucket.org/acme/shop": ("bitbucket.org", "acme/shop"),
             "https://git.example.com:8443/acme/shop.git": ("git.example.com:8443", "acme/shop"),
-            "/srv/git/shop.git": ("", ""), "C:/work/shop": ("", ""), "": ("", ""),
+            "ssh://git@github.com:o/r.git": ("", ""), "/srv/git/shop.git": ("", ""), "C:/work/shop": ("", ""), "": ("", ""),
         }.items():
             with self.subTest(remote=remote):
                 self.assertEqual(web(remote), expected)
@@ -227,6 +242,59 @@ class ExportTests(Fixture):
         self.assertTrue(text.startswith("---\ntitle: X\n---\n"))
         self.assertIn("Three parts:\n\n- one\n- two\n", text)
         self.assertIn("plain:\n- not a list\n", text)
+
+    def test_a_cloned_export_can_run_again(self):
+        self.project()
+        out = self.export()
+        for path in (out / "docanchor.yml", out / ".docanchor-export.json", *(out / "docs").iterdir()):
+            path.unlink()
+        self.export()
+        self.assertTrue((out / "docs/index.md").is_file())
+        self.assertEqual(self.run_cli("export", "--to", "sphinx")[0], 2)
+
+    def test_fences_keep_their_shape(self):
+        plain = "flowchart LR\n    A --> B"
+        listed = "# Overview\n\n- one\n\n  ```mermaid\n  flowchart LR\n      A --> B\n      %% [A](../../src/a.py#L1-L2)\n  ```\n\n  After.\n"
+        self.project(listed)
+        text = (self.export() / "docs/index.md").read_text()
+        self.assertIn("      A --> B\n  ```\n\n  *Code behind this diagram: A.*\n", text)
+        self.assertTrue(text.endswith("\n  After.\n"))
+        for fence in (f"````mermaid\n{plain}\n````\n", f"~~~~mermaid\n{plain}\n~~~~\n", "```mermaid\n\n```\n", "```mermaid\n```\n", f"```mermaid\n{plain}\n"):
+            with self.subTest(fence=fence):
+                (self.root / "docs/architecture/README.md").write_text(f"# Overview\n\n{fence}")
+                text = (self.export() / "docs/index.md").read_text()
+                self.assertTrue(text.endswith(fence), text)
+
+    def test_unusual_links_are_exported(self):
+        self.project("# A `docanchor` CLI\n\n[![b](i.png)](../../src/a.py) and [arr[0]](../../src/a.py) and [t](../../src/a.py 'x')\n"
+                     "and [the\ncode](../../src/a.py) <a href=\"../../src/a.py\">x</a>\n\n[^1]: The store keeps rows.\n")
+        text = (self.export("--source-url", "https://h/{path}") / "docs/index.md").read_text()
+        self.assertEqual(text.count("https://h/src/a.py"), 5)
+        self.assertNotIn("../../src", text)
+        self.assertIn("[^1]: The store keeps rows.", text)
+        self.assertIn('"A docanchor CLI": "index.md"', (self.root / "handbook-site/docanchor.yml").read_text())
+
+    def test_notes_say_only_what_is_known(self):
+        self.project("# Overview\n\n[one](../../src/a.py#L1-L2) and [all](../../src/a.py)\n")
+        with (self.root / "src/a.py").open("a") as file:
+            file.write("\n\nX = 1\n")
+        text = (self.export() / "docs/index.md").read_text()
+        self.assertIn("No line range that it cites changed.", text)
+        self.assertNotIn("has not changed", text)
+
+    def test_extra_files_cannot_replace_the_configuration(self):
+        self.project()
+        out = self.export("--to", "sphinx")
+        (out / "docs/conf.py").write_text("mine = 1\n")
+        (out / "extra").mkdir()
+        (out / "extra/conf.py").write_text("other = 1\n")
+        self.assertEqual(self.run_cli("export", "--to", "sphinx")[0], 2)
+        self.assertEqual((out / "docs/conf.py").read_text(), "mine = 1\n")
+        (out / "extra/conf.py").unlink()
+        (out / "extra/handbook-status.md").write_text("# Ours\n")
+        self.export("--to", "sphinx")
+        self.assertEqual((out / "docs/index.md").read_text().count("handbook-status"), 1)
+        self.assertEqual((out / "docs/handbook-status.md").read_text(), "# Ours\n")
 
     def test_every_page_gets_a_title(self):
         docs = self.project()

@@ -9,7 +9,7 @@ import bisect
 import contextlib
 from datetime import datetime, timezone
 import hashlib
-import importlib.util
+import importlib
 import io
 import json
 import math
@@ -555,7 +555,7 @@ def evidence_lines(text: str) -> list[tuple[int, str]]:
 
 INLINE_LINK = re.compile(r"!?\[[^\[\]]*\]\(\s*(<[^<>]*>|[^()\s]*(?:\([^()]*\)[^()\s]*)*)"
                          r'(?:\s+"[^"]*")?\s*\)')
-LINK_DEFINITION = re.compile(r"^\s{0,3}\[[^\]]+\]:\s*(<[^>]+>|\S+)")
+LINK_DEFINITION = re.compile(r"^\s{0,3}\[(?!\^)[^\]]+\]:\s*(<[^>]+>|\S+)")
 
 
 def target_spans(line: str):
@@ -904,7 +904,7 @@ def flowchart_ids(body: str) -> set[str]:
         line = re.sub(r"--\s[^-|>]*?\s(?=--|-\.|==)", "--", line)    # inline edge text: A -- text --> B
         line = re.sub(r"[\[({]+[^\[\](){}]*[\])}]+", " ", line)        # node shapes and labels
         line = re.sub(r"[<xo]?(?:-{2,}|-\.+-|={2,})[>xo]?|-\.->|:::\w+|&|;", " ", line)
-        for token in re.findall(r"[A-Za-z_][\w-]*", line):
+        for token in re.findall(r"[^\W\d][\w-]*", line):
             if token.lower() not in FLOW_WORDS:
                 nodes.add(token)
     return nodes
@@ -917,9 +917,33 @@ def flowchart_label(body: str, node: str) -> str:
     return " ".join(re.sub(r"[\[\]`*_\\]", " ", text).split())
 
 
-ARROW_NAME = re.compile(r"\s*(?:-+>+|,)\s*")
+ARROW_NAME = re.compile(r"\s*,\s*|\s*<?(?:-\.+-+|-+>+|-{2,}|={2,}|~{3,})>*\s*")
 SEQUENCE_BLOCKS = ("alt", "opt", "loop", "par", "critical", "break", "rect", "box")
-LABEL_START = re.compile(r"(?<![\w-])[A-Za-z_][\w-]*(\[(?![\[(/\\])|\((?![\[(])|\{(?!\{))")
+SEQUENCE_STATEMENT = re.compile(r"^\s*(?:and|else|end|accTitle|accDescr|properties|details)\b|^\s*$", re.I)
+FLOW_EDGE_TEXT = re.compile(r"(?:--|-\.|==)\s[^|]{0,200}?(?=\s(?:--|\.-|==))")
+LABEL_START = re.compile(r"(?<![\w-])[^\W\d][\w-]*(\[(?![\[(/\\])|\((?![\[(])|\{(?!\{))")
+
+
+def diagram_code(body: str) -> str:
+    """The statements of a Mermaid block. Front matter, comments, and long descriptions become
+    empty lines, so line numbers stay."""
+    lines, matter, described = [], None, False
+    for line in body.split("\n"):
+        text = line.strip()
+        if matter is None and text:
+            matter = text == "---"
+            if matter:
+                lines.append("")
+                continue
+        if matter or described or text.startswith("%%"):
+            matter, described = matter and text != "---", described and "}" not in text
+            lines.append("")
+        elif re.match(r"accDescr\s*\{", text):
+            described = "}" not in text
+            lines.append("")
+        else:
+            lines.append(line)
+    return "\n".join(lines)
 
 
 def diagram_evidence(body: str, first: int = 1) -> list[tuple[int, str, str]]:
@@ -932,54 +956,63 @@ def diagram_evidence(body: str, first: int = 1) -> list[tuple[int, str, str]]:
     return found
 
 
-def diagram_problems(kind: str, body: str, first: int) -> list[tuple[int, str, str]]:
+def diagram_problems(body: str, first: int) -> list[tuple[int, str, str]]:
     """(line, code, message) for evidence that names nothing in the diagram, and for text that
     stops Mermaid from drawing it. These are known traps, not a Mermaid parser."""
     problems = []
+    code = diagram_code(body)
+    kind = mermaid_type(code)
     flow, sequence = kind in {"flowchart", "graph"}, kind == "sequenceDiagram"
-    code = "\n".join("" if line.lstrip().startswith("%%") else line for line in body.split("\n"))
-    names = flowchart_ids(code) if flow else set(re.findall(r"[^\W\d][\w-]*", code))
-    messages = sequence_messages(body) if sequence else 0
+    messages = sequence_messages(code) if sequence else 0
+    unquoted = re.sub(r'"[^"]*"', '""', code) if flow else code
     for number, name, _ in diagram_evidence(body, first):
-        for part in ARROW_NAME.split(name):
-            known = 0 < int(part) <= messages if sequence and part.isdecimal() else part in names or (
-                not flow and re.search(rf"(?<!\w){re.escape(part)}(?!\w)", code) is not None)
-            if part and not known:
+        for part in filter(None, ARROW_NAME.split(name)):
+            if sequence and part.isdecimal():
+                known = 0 < int(part) <= messages
+            else:
+                known = re.search(rf"(?<!\w){re.escape(part)}(?!\w)", unquoted) is not None
+            if not known:
                 problems.append((number, "diagram-evidence", f"The diagram has no '{part}'. Name a node ID, an arrow "
                                  "(A -> B), or a message number, or remove this evidence line."))
     opened = 0
-    for number, line in enumerate(code.split("\n"), first):
-        words = line.split()
-        if not words:
-            continue
+    for number, line in enumerate(code.split("\n") if flow or sequence else (), first):
+        if len(line) > 1000:
+            return problems  # generated text: leave it to the renderer
         if sequence:
-            opened += words[0] in SEQUENCE_BLOCKS
-            if words[0] == "end":
-                opened -= 1
-            elif ";" in re.sub(r"#\w+;", "", line).rstrip().rstrip(";") and SEQUENCE_ARROW.search(line):
+            if re.match(r"\s*acc(?:Title|Descr)\b", line):
+                continue
+            pieces = re.sub(r"#\w+;", "", line).split("%%")[0].split(";")
+            opened += sum(piece.split()[:1] != [] and piece.split()[0] in SEQUENCE_BLOCKS and not SEQUENCE_ARROW.search(piece)
+                          for piece in pieces) - sum(piece.split() == ["end"] for piece in pieces)
+            if any(not (SEQUENCE_ARROW.search(piece) or SEQUENCE_KEYWORDS.match(piece) or SEQUENCE_STATEMENT.match(piece))
+                   for piece in pieces[1:]):
                 problems.append((number, "diagram-syntax", "A semicolon ends a Mermaid statement. Use a comma, or #59; in the text."))
-        elif flow:
-            opened += words[0] == "subgraph"
-            opened -= words == ["end"] or words == ["end;"]
-            if words[0].lower() in {"classdef", "class", "style", "linkstyle", "click", "direction", "subgraph"}:
+            continue
+        # A quoted label becomes "", so its text cannot look like syntax.
+        line = re.sub(r"@\{[^{}]*\}", "", re.sub(r'"[^"]*"', '""', line))
+        edge = re.search(r'[->.=xo]\s*\|\s*([^|"\s][^|"]{0,200}?[()\[\]{}][^|"]*)\|', line)
+        mixed = re.search(r'[\w-][\[({]\s*([^\s"\[\](){}|/\\>][^"\[\](){}|]*"")', line)
+        if edge or mixed:
+            problems.append((number, "diagram-syntax", "Put the whole label in double quotes, without other double quotes inside: "
+                             f"{(edge or mixed)[1].strip()[:60]}"))
+            continue
+        line = FLOW_EDGE_TEXT.sub("--", re.sub(r"\|[^|]*\|", " ", line))
+        for piece in line.split(";"):
+            words = piece.split()
+            opened += words[:1] == ["subgraph"]
+            opened -= words == ["end"]
+            if not words or words == ["end"] or words[0].lower() in {"classdef", "class", "style", "linkstyle", "click", "direction", "subgraph"}:
                 continue
-            edge = re.search(r'\|\s*([^|"\s][^|"]*[()\[\]{}][^|"]*)\|', line)
-            quoted = re.search(r'[\[({]\s*([^\s"\[\](){}|/\\>][^"\[\](){}|]*"[^"]*")', line)
-            if edge or quoted:
-                problems.append((number, "diagram-syntax", "Put the whole label in double quotes, without other double quotes inside: "
-                                 f"{(edge or quoted)[1].strip()[:60]}"))
-                continue
-            bare = re.sub(r'"[^"]*"', "", re.sub(r"\|[^|]*\|", " ", line))
-            if re.search(r"(?:^\s*|[->.=]\s+)end(?:\s*[\[({]|\s+[-=.]|\s*$)", bare) and words != ["end"]:
+            if re.search(r"(?:^\s*|>\s*|[-.=]\s+)end(?:\s*[\[({]|\s+[-=.]|\s*$)", piece):
                 problems.append((number, "diagram-syntax", "Mermaid reads 'end' as a keyword. Give this node another ID."))
-            for match in LABEL_START.finditer(bare):
+            for match in LABEL_START.finditer(piece):
                 close = {"[": "]", "(": ")", "{": "}"}[match[1]]
-                stop = bare.find(close, match.end())
-                label = bare[match.end():stop] if stop >= 0 else ""
+                stop = piece.find(close, match.end())
+                label = piece[match.end():stop] if stop >= 0 else ""
                 if re.search(r"[()\[\]{}]", label):
                     problems.append((number, "diagram-syntax", f"Put this label in double quotes, because it holds a bracket: {label[:60]}"))
                     break
-    if (flow or sequence) and opened > 0:
+    if opened > 0:
         problems.append((first - 1, "diagram-syntax", "A block in this diagram has no 'end'."))
     return problems
 
@@ -1242,7 +1275,7 @@ def check_documents(root: Path, config: dict, style_gate: bool = False) -> dict:
             kind = mermaid_type(body)
             if kind not in MERMAID_TYPES and kind != "frontmatter":
                 add("error", relative, number, "mermaid-type", f"Unknown Mermaid diagram type: {kind}")
-            for line, code, message in diagram_problems(kind or "", body, number + 1):
+            for line, code, message in diagram_problems(body, number + 1):
                 add("warning", relative, line, code, message)
             if kind in {"flowchart", "graph"}:
                 nodes = flowchart_nodes(body)
@@ -4974,6 +5007,7 @@ def load_export():
     path = Path(__file__).resolve().with_name("docanchor_export.py")
     if not path.is_file():
         raise DocanchorError(f"The export needs {path.name} beside {Path(__file__).name}. Install the whole plugin or skill.")
+    importlib.import_module("importlib.util")  # not at the top: hooks run often and never need it
     spec = importlib.util.spec_from_file_location("docanchor_export", path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)

@@ -21,6 +21,11 @@ WORDS = {"fresh": "Current", "stale": "Out of date", "review": "Needs a look", "
 STALE_STYLE = "stroke:#d97706,stroke-width:3px,stroke-dasharray:6 3"
 
 
+# Any link target on a line, also when the link text starts on an earlier line or holds an image.
+TARGET = re.compile(r"""\]\([ \t]*(<[^<>]*>|[^()\s<>]+(?:\([^()\s]*\)[^()\s]*)*)(?:[ \t]+(?:"[^"]*"|'[^']*'|\([^()]*\)))?[ \t]*\)""")
+HTML_TARGET = re.compile(r"""<(?:img|a)\b[^<>]{0,300}?\s(?:src|href)=(["'])([^"'<>]+)\1""", re.I)
+
+
 class Source:
     """Links to files in the repository's web view."""
 
@@ -62,16 +67,22 @@ class Source:
 
 def web_address(remote: str) -> tuple[str, str]:
     """(host, project path) of a Git remote. User names, passwords, and tokens are left out."""
+    if len(remote) > 2000:
+        return "", ""
     match = re.fullmatch(r"(?:[\w.+-]+@)?([\w.-]+\.[A-Za-z]{2,}):(?!//)(.+)", remote)
     if match:
         host, path = match[1], match[2]
     else:
-        parts = urlsplit(remote)
+        try:
+            parts = urlsplit(remote)
+            port = parts.port
+        except ValueError:  # such as ssh://git@host:team/app.git
+            return "", ""
         if parts.scheme not in {"http", "https", "ssh", "git"} or not parts.hostname:
             return "", ""
         host, path = parts.hostname, parts.path
-        if parts.port and parts.scheme in {"http", "https"}:
-            host += f":{parts.port}"
+        if port and parts.scheme in {"http", "https"}:
+            host += f":{port}"
     path = quote(path.strip("/").removesuffix(".git"), safe="/~")
     return (host, path) if path else ("", "")
 
@@ -145,32 +156,36 @@ class Exporter:
     def links(self, page: dict, line: str) -> str:
         """The line with every link target exported. Code spans keep their text."""
         code = [match.span() for match in re.finditer(r"(`+)(?!`).+?(?<!`)\1(?!`)", line)]
-
-        def swap(match: re.Match) -> str:
-            if any(start < match.start() and match.end() < end for start, end in code):
-                return match[0]
-            start, end = match.span(1)
-            target = self.new_target(page, match[1].strip("<>"))
-            if target is not None:
-                spelled = f"<{target}>" if re.search(r"[\s()]", target) else target
-                return match[0][:start - match.start()] + spelled + match[0][end - match.start():]
-            self.unlinked += 1
-            return match[0][match[0].index("[") + 1:match[0].index("](")]
-
-        line = self.core.INLINE_LINK.sub(swap, line)
+        whole = {match.start(1): match for match in self.core.INLINE_LINK.finditer(line)}
+        found = [(match.span(1), True) for match in TARGET.finditer(line)] + [(match.span(2), False) for match in HTML_TARGET.finditer(line)]
         definition = self.core.LINK_DEFINITION.match(line)
         if definition:
-            target = self.new_target(page, definition[1].strip("<>"))
-            line = line[:definition.start(1)] + (target or "#") + line[definition.end(1):]
+            found.append((definition.span(1), True))
+        for (start, end), markdown in sorted(found, reverse=True):
+            if any(first < start and end < last for first, last in code):
+                continue
+            target = self.new_target(page, line[start:end].strip("<>"))
+            if target is None and start in whole:
+                # No address: keep the words and drop the link.
+                match = whole[start]
+                self.unlinked += 1
+                start, end = match.span()
+                line = line[:start] + match[0][match[0].index("[") + 1:match[0].index("](")] + line[end:]
+                continue
+            if target is None:
+                self.unlinked += 1
+                target = "#"
+            line = line[:start] + (f"<{target}>" if markdown and re.search(r"[\s()]", target) else target) + line[end:]
         return line
 
     def diagram(self, page: dict, body: str) -> tuple[list[str], str]:
         """The diagram with its nodes linked to source, and a line that lists the code behind it."""
         core = self.core
         kept = [line for line in body.split("\n") if not core.DIAGRAM_EVIDENCE.match(line)]
+        code = core.diagram_code("\n".join(kept))
         changed = {name for change in self.status[page["id"]]["changed"] for name in change.get("drawnAs", [])} if self.freshness else set()
-        kind = core.mermaid_type(body)
-        nodes = core.flowchart_ids("\n".join(kept)) if kind in {"flowchart", "graph"} else set()
+        kind = core.mermaid_type(code)
+        nodes = core.flowchart_ids(code) if kind in {"flowchart", "graph"} else set()
         rows, linked, stale = [], set(), []
         for _, name, target in core.diagram_evidence(body):
             location, fragment, problem = core.resolve_link(self.root, page["_file"], target)
@@ -184,7 +199,7 @@ class Exporter:
                 kept.append(f'    click {name} href "{url}" "{tip}" _blank')
             if name in nodes and name in changed and name not in stale:
                 stale.append(name)
-            label = core.flowchart_label("\n".join(kept), name) if name in nodes else ""
+            label = core.flowchart_label(code, name) if name in nodes else ""
             label = label or (f"step {name}" if kind == "sequenceDiagram" and name[:1].isdigit() else name)
             rows.append(f"[{label}]({url})" if url else label)
             if name in changed:
@@ -201,7 +216,7 @@ class Exporter:
         if status["state"] == "fresh":
             if not status["tracked"]:
                 return ["*This page cites no code, so its age is not tracked.*"]
-            return [f"*The code that this page cites has not changed since its last check {checked}.*"]
+            return [f"*The code behind this page has not changed since its last check {checked}.*"]
         if status["state"] == "unsynced":
             return self.box("Not checked against the code", ["Nobody has recorded a check of this page yet."])
         hard = status["state"] == "stale"
@@ -219,9 +234,11 @@ class Exporter:
                 rows.append(row)
         more = [f"and {len(rows) - 5} more"] if len(rows) > 5 else []
         if hard:
-            return self.box("This page can be out of date", [f"Code that it cites changed after the last check {checked}:", "",
+            return self.box("This page can be out of date", [f"Code behind it changed after the last check {checked}:", "",
                                                             *[f"- {row}" for row in rows[:5] + more]])
-        return [f"*The cited code has not changed since the last check {checked}, but related files have.*"]
+        if all(change["change"] == "schema-changed" for change in status["changed"]):
+            return [f"*The code behind this page has not changed since its last check {checked}. The rules for its sections have.*"]
+        return [f"*Files that this page covers changed after its last check {checked}. No line range that it cites changed.*"]
 
     def box(self, title: str, lines: list[str]) -> list[str]:
         if self.form == "mkdocs":
@@ -243,19 +260,24 @@ class Exporter:
         while number <= len(lines):
             line = lines[number - 1]
             if number in diagrams:
-                body, sources = self.diagram(page, diagrams[number])
-                result += [line, *body, "```" if line.lstrip().startswith("`") else "~~~"]
-                if sources:
-                    result += ["", sources, ""]
-                number += len(diagrams[number].split("\n")) + 2 if diagrams[number] else 2
-                continue
+                size = len(diagrams[number].split("\n"))
+                closing = lines[number + size] if number + size < len(lines) else ""
+                if diagrams[number].strip() and re.fullmatch(r"\s*(?:`{3,}|~{3,})\s*", closing):
+                    body, sources = self.diagram(page, diagrams[number])
+                    indent = line[:len(line) - len(line.lstrip())]
+                    old = set(diagrams[number].split("\n"))
+                    result += [line, *[text if text in old else indent + text for text in body], closing]
+                    if sources:
+                        result += ["", indent + sources, ""]
+                    number += size + 2
+                    continue
             if number in outside:
                 heading = core.HEADING.match(line)
                 if heading and len(heading[1]) == 1 and title_at is None:
-                    self.titles[page["id"]] = core.plain_text(core.heading_title(heading))
+                    self.titles[page["id"]] = core.cell_text(core.heading_title(heading))
                     title_at = len(result) + 1
                 elif title_at is None and re.fullmatch(r"\s{0,3}=+\s*", line) and number - 1 in outside and lines[number - 2].strip():
-                    self.titles[page["id"]] = core.plain_text(lines[number - 2])
+                    self.titles[page["id"]] = core.cell_text(lines[number - 2])
                     title_at = len(result) + 1
                 line = self.links(page, line)
                 # Python-Markdown needs a blank line before a list. GitHub does not.
@@ -267,7 +289,8 @@ class Exporter:
         added = []
         if title_at is None:
             # Sites build their menus from titles, so a page without one gets a heading.
-            title_at = lines.index("---", 1) + 1 if lines[:1] == ["---"] and "---" in lines[1:] else 0
+            ends = [n for n, line in enumerate(lines[1:], 2) if line.strip() in {"---", "..."}] if lines[:1] == ["---"] else []
+            title_at = ends[0] if ends else 0
             match = next(filter(None, (re.match(r"""title:\s*(["']?)(.+?)\1\s*$""", line) for line in lines[1:title_at])), None)
             stem = PurePosixPath(page["_relative"]).stem
             self.titles[page["id"]] = title = match[2] if match else re.sub(r"[-_]+", " ", stem).strip().capitalize() or page["id"]
@@ -322,7 +345,7 @@ def mkdocs_files(name: str, groups: list) -> tuple[dict[str, str], dict[str, str
 def sphinx_files(name: str) -> tuple[dict[str, str], dict[str, str]]:
     own = "\n".join([
         '"""This file is yours: docanchor export writes it once and never changes it."""', "",
-        f"project = {ascii(name + ' handbook')}", 'extensions = ["myst_parser", "sphinxcontrib.mermaid"]',
+        f"project = {name + ' handbook'!a}", 'extensions = ["myst_parser", "sphinxcontrib.mermaid"]',
         'myst_fence_as_directive = ["mermaid"]', 'myst_enable_extensions = ["colon_fence"]', "myst_heading_anchors = 6",
         'mermaid_height = "auto"', "html_title = project", 'html_theme = "furo"',
         "# Pages written for GitHub can skip a heading level. Sphinx still builds them.", 'suppress_warnings = ["myst.header"]', ""])
@@ -336,6 +359,19 @@ def toctree(groups: list) -> str:
         if files:
             parts.append("\n".join(["", "```{toctree}", ":hidden:", *([f":caption: {title}"] if title else []), "", *files, "```", ""]))
     return "".join(parts)
+
+
+def signature(form: str) -> str:
+    return f"# docanchor export --to {form}"
+
+
+def own_folder(out: Path, form: str) -> bool:
+    """True for an export that was cloned: only the user's files and the .gitignore are in Git."""
+    path = out / ".gitignore"
+    try:
+        return not path.is_symlink() and path.read_text(encoding="utf-8").splitlines()[:1] == [signature(form)]
+    except (OSError, UnicodeError):
+        return False
 
 
 NEXT = {
@@ -363,7 +399,7 @@ def export(core, root: Path, config: dict, form: str, out: Path, template: str |
         if not isinstance(data, dict) or not isinstance(data.get("files"), list) or data.get("to") != form:
             raise core.DocanchorError(f"{out} holds another export. Name another folder with --out")
         previous = [name for name in data["files"] if isinstance(name, str)]
-    elif out.exists() and (not out.is_dir() or any(out.iterdir())):
+    elif not own_folder(out, form) and out.exists() and (not out.is_dir() or any(out.iterdir())):
         raise core.DocanchorError(f"{out} exists and is not a docanchor export. Name an empty folder with --out")
 
     pages = {f"docs/{exporter.names[page['_file']]}": exporter.page(page) for page in exporter.pages}
@@ -372,6 +408,8 @@ def export(core, root: Path, config: dict, form: str, out: Path, template: str |
         listing = [f"- [{re.sub(r'[][]', '', title)}]({quote(path, safe='/')})" for _, rows in groups for title, path in rows]
         pages["docs/index.md"] = "\n".join([f"# {root.name} handbook", "", *listing, ""])
         groups.insert(0, ("", [("Handbook", "index.md")]))
+    if freshness:
+        pages["docs/handbook-status.md"] = exporter.status_page()
     extra = out / "extra"
     copied: dict[str, Path] = {f"docs/{name}": path for name, path in exporter.assets.items()}
     more = []
@@ -380,19 +418,20 @@ def export(core, root: Path, config: dict, form: str, out: Path, template: str |
             name = path.relative_to(extra).as_posix()
             copied[f"docs/{name}"] = path
             pages.pop(f"docs/{name}", None)  # a file of the user's own replaces the generated one
-            if path.suffix.lower() == ".md" and name not in {file for _, rows in groups for _, file in rows}:
+            if name.lower() == "conf.py" and form == "sphinx":
+                raise core.DocanchorError("extra/conf.py would replace your docs/conf.py. Put its settings there")
+            if path.suffix.lower() == ".md" and name not in {"handbook-status.md"} | {file for _, rows in groups for _, file in rows}:
                 match = re.search(r"(?m)^#\s+(.+)$", core.read_text(path))
-                more.append((core.plain_text(match[1]) if match else path.stem, name))
+                more.append((core.cell_text(match[1]) if match else path.stem, name))
     if more:
         groups.append(("More", more))
     if freshness:
-        pages["docs/handbook-status.md"] = exporter.status_page()
         groups.append(("", [("Handbook status", "handbook-status.md")]))
     generated, own = mkdocs_files(root.name, groups) if form == "mkdocs" else sphinx_files(root.name) if form == "sphinx" else ({}, {})
     if form == "sphinx" and "docs/index.md" in pages:
         pages["docs/index.md"] += toctree(groups)
     generated.update(pages)
-    own[".gitignore"] = "# Generated pages and builds. Commit your configuration and the extra folder.\n" + (
+    own[".gitignore"] = signature(form) + "\n# Generated pages and builds. Commit this file, your configuration, and the extra folder.\n" + (
         "docs/*\n!docs/conf.py\n!docs/_static/\n!docs/_templates/\n" if form == "sphinx" else "docs/\n") + "docanchor.yml\nsite/\n_build/\n.cache/\n" + MANIFEST + "\n"
 
     def place(name: str) -> Path:

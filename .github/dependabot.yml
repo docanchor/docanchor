@@ -36,6 +36,12 @@ updates:
     groups:
       hooks:
         patterns: ["*"]
+    ignore:
+      # crate-ci/typos also tags its internal crates (varcon-core-v5.0.7 and
+      # similar), and Dependabot picks those up as typos "major" releases.
+      # The hook's own releases are v1.x.
+      - dependency-name: https://github.com/crate-ci/typos
+        update-types: ["version-update:semver-major"]
     commit-message:
       prefix: chore(deps)
     labels: [dependencies, "area: ci"]

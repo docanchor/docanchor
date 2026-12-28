@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Security
+
+- The documented `npx skills` commands use 1.11.0. Version 1.9.1 installs a `tar` release with known vulnerabilities.
+  The checker, plugin, and portable skill do not contain `tar`.
+
 ## 0.8.0 - 2026-12-27
 
 This release also contains 0.7.0, which was not published on its own. It fixes a security problem in 0.6.0: see 0.7.0 below.

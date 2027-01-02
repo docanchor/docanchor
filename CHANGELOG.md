@@ -4,7 +4,8 @@
 
 ### Security
 
-- The documented `npx skills` commands use 1.12.2. Version 1.9.1 installs a `tar` release with known vulnerabilities.
+- The documented `npx skills` commands use 1.12.2, except the one that removes Archlens, which uses 1.11.0.
+  Version 1.9.1 installs a `tar` release with known vulnerabilities.
   The checker, plugin, and portable skill do not contain `tar`.
 
 ### Changed

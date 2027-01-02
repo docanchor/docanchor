@@ -4,8 +4,14 @@
 
 ### Security
 
-- The documented `npx skills` commands use 1.11.0. Version 1.9.1 installs a `tar` release with known vulnerabilities.
+- The documented `npx skills` commands use 1.12.2. Version 1.9.1 installs a `tar` release with known vulnerabilities.
   The checker, plugin, and portable skill do not contain `tar`.
+
+### Changed
+
+- With `npx skills` 1.12.2, the portable skill for Roo Code, Windsurf, and Devin goes to the shared `.agents/skills`
+  directory. Copies that earlier versions put in `.roo/skills`, `.windsurf/skills`, and `.devin/skills` stay there until
+  you delete them. See [docs/installation.md](docs/installation.md#adapter-coverage).
 
 ## 0.8.0 - 2026-12-27
 

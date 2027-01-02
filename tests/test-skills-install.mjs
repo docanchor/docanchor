@@ -118,13 +118,6 @@ for (const global of [false, true]) {
       const paths = [
         join(base, ".agents", "skills", "docanchor"),
         join(base, ".claude", "skills", "docanchor"),
-        join(base, ".roo", "skills", "docanchor"),
-        global
-          ? join(base, ".codeium", "windsurf", "skills", "docanchor")
-          : join(base, ".windsurf", "skills", "docanchor"),
-        global
-          ? join(base, ".config", "devin", "skills", "docanchor")
-          : join(base, ".devin", "skills", "docanchor"),
       ];
       for (const path of paths) verifyBundle(path, true);
       verifyChecker(paths[0], context);

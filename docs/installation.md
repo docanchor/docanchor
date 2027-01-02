@@ -106,7 +106,7 @@ Review and remove those separately only if you no longer need them.
 In the project directory, install for the agent you use. This example uses Codex:
 
 ```text
-npx skills@1.11.0 add docanchor/docanchor --skill docanchor --agent codex --copy --yes
+npx skills@1.12.2 add docanchor/docanchor --skill docanchor --agent codex --copy --yes
 ```
 
 Replace `codex` with a selector from the table below. Omit `--agent`, `--copy`,
@@ -117,7 +117,7 @@ Review them before committing them. To install for your user account instead,
 add `--global`:
 
 ```text
-npx skills@1.11.0 add docanchor/docanchor --skill docanchor --agent codex --copy --global --yes
+npx skills@1.12.2 add docanchor/docanchor --skill docanchor --agent codex --copy --global --yes
 ```
 
 The CLI version above is pinned to the version exercised by Docanchor CI.
@@ -149,7 +149,7 @@ agent version and its settings.
 | GitHub Copilot | `github-copilot` | Supported locations vary by Copilot surface |
 | Gemini CLI | `gemini-cli` | Uses the shared `.agents/skills` alias |
 | OpenCode | `opencode` | Supports shared `.agents/skills` locations |
-| Roo Code | `roo` | Uses its `.roo/skills` location |
+| Roo Code | `roo` | Uses the shared `.agents/skills` location |
 | Devin for Terminal | `devin` | Use for current Devin environments |
 | Cline | `cline` | See the discovery caveat below |
 | Windsurf | `windsurf` | See the discovery caveat below |
@@ -166,24 +166,27 @@ Docanchor, copy the **whole** installed `docanchor` directory into the documente
 managed by `skills update` or `skills remove`; review and replace or remove it
 yourself when needed.
 
-**Windsurf and Devin:** the tested `windsurf` adapter installs to
-`.windsurf/skills` for projects and `~/.codeium/windsurf/skills` globally.
-Current [Devin Local documentation](https://docs.devin.ai/desktop/devin-local/customizations)
-also reads the legacy project path, but lists different global paths.
-For current Devin Local or Devin CLI, use the `devin` selector instead.
-Verify discovery in your particular Windsurf version.
+**Windsurf and Devin:** the tested `windsurf` and `devin` adapters install to the
+shared `.agents/skills` location, in the project or in your home directory.
+For current Devin Local or Devin CLI, use the `devin` selector.
+Verify discovery in your particular Windsurf or Devin version.
+
+**Installed with an earlier CLI version:** up to 1.11.0, the CLI placed the Roo Code,
+Windsurf, and Devin copies in their own directories, such as `.roo/skills`.
+Version 1.12.2 installs to `.agents/skills` and leaves those copies in place, also on
+`remove`. Install again with the command above, then delete the old `docanchor` directory yourself.
 
 ### Update or remove a portable skill
 
-From the project directory, use `npx skills@1.11.0 check` and
-`npx skills@1.11.0 update` to inspect and update installed skills.
-For user-level skills, use `npx skills@1.11.0 update --global`.
+From the project directory, use `npx skills@1.12.2 check` and
+`npx skills@1.12.2 update` to inspect and update installed skills.
+For user-level skills, use `npx skills@1.12.2 update --global`.
 These commands can update other skills in the selected scope too.
 
 Remove Docanchor from the project with:
 
 ```text
-npx skills@1.11.0 remove docanchor --yes
+npx skills@1.12.2 remove docanchor --yes
 ```
 
 Add `--global` to remove the user-level copy instead. A shared `.agents` copy

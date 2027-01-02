@@ -141,7 +141,7 @@ Reinstall the plugin or skill under the new name:
 /plugin install docanchor@docanchor
 ```
 
-For the portable skill, run `npx skills@1.12.2 remove archlens --yes`, then the `npx skills` command above.
+For the portable skill, run `npx skills@1.11.0 remove archlens --yes` (later versions leave some copies behind), then the `npx skills` command above.
 For pre-commit, change the repository URL to `https://github.com/docanchor/docanchor` and the hook
 IDs from `archlens*` to `docanchor*`. Rename `.archlens.json` to `.docanchor.json` when convenient.
 

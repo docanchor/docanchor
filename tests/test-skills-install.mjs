@@ -119,6 +119,10 @@ for (const global of [false, true]) {
         join(base, ".agents", "skills", "docanchor"),
         join(base, ".claude", "skills", "docanchor"),
       ];
+      const installed = readdirSync(base, { recursive: true, withFileTypes: true })
+        .filter((entry) => entry.isDirectory() && entry.name === "docanchor")
+        .map((entry) => join(entry.parentPath, entry.name));
+      assert.deepEqual(installed.sort(), [...paths].sort(), "Installed in other locations");
       for (const path of paths) verifyBundle(path, true);
       verifyChecker(paths[0], context);
       const unrelated = join(base, ".agents", "skills", "other-skill");

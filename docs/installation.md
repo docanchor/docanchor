@@ -171,10 +171,15 @@ shared `.agents/skills` location, in the project or in your home directory.
 For current Devin Local or Devin CLI, use the `devin` selector.
 Verify discovery in your particular Windsurf or Devin version.
 
-**Installed with an earlier CLI version:** up to 1.11.0, the CLI placed the Roo Code,
-Windsurf, and Devin copies in their own directories, such as `.roo/skills`.
-Version 1.12.2 installs to `.agents/skills` and leaves those copies in place, also on
-`remove`. Install again with the command above, then delete the old `docanchor` directory yourself.
+**Installed with an earlier CLI version:** up to 1.11.0, the CLI placed these copies in
+other directories. Version 1.12.2 leaves them in place, also on `remove`.
+Install again with the command above, then delete the old `docanchor` directory yourself:
+
+| Agent | Old project location | Old global location |
+|---|---|---|
+| Roo Code | `.roo/skills` | `~/.roo/skills` |
+| Windsurf | `.windsurf/skills` | `~/.codeium/windsurf/skills` |
+| Devin for Terminal | `.devin/skills` | `~/.config/devin/skills` |
 
 ### Update or remove a portable skill
 

@@ -10,8 +10,8 @@
 ### Changed
 
 - With `npx skills` 1.12.2, the portable skill for Roo Code, Windsurf, and Devin goes to the shared `.agents/skills`
-  directory. Copies that earlier versions put in `.roo/skills`, `.windsurf/skills`, and `.devin/skills` stay there until
-  you delete them. See [docs/installation.md](docs/installation.md#adapter-coverage).
+  directory. Copies that earlier versions put in other directories stay there until you delete them.
+  [docs/installation.md](docs/installation.md#adapter-coverage) lists those directories.
 
 ## 0.8.0 - 2026-12-27
 
